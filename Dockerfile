@@ -10,7 +10,7 @@ RUN bun ci
 COPY frontend/ ./
 RUN bun run build
 
-FROM golang:1.26-alpine AS backend-builder
+FROM golang:1.27.4-alpine AS backend-builder
 WORKDIR /workspace
 
 COPY go.mod go.sum ./

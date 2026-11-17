@@ -22,30 +22,30 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "hls.js": "^1.7.4",
-    "lucide-react": "^1.66.0",
-    "next": "^16.4.3",
+    "lucide-react": "^1.74.0",
+    "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/bun": "1.4.4",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.6.2",
-    "eslint": "^10.14.0",
-    "eslint-config-next": "^16.4.3",
-    "postcss": "^8.5.32",
-    "tailwindcss": "^4.3.3",
+    "eslint": "^10.15.0",
+    "eslint-config-next": "^16.4.6",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",
     "typescript-7": "npm:typescript@7.0.2"
   },
   "overrides": {
-    "@babel/core": "7.29.7",
-    "brace-expansion": "5.0.12",
-    "postcss": "^8.5.15"
+    "@babel/core": "7.29.13",
+    "brace-expansion": "5.0.13",
+    "postcss": "^8.5.33"
   }
 }
