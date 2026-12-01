@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChangeEvent, ReactNode } from "react";
-import { Clock, Eye, FileArchive, FileCode2, Languages, Pencil, Trash2 } from "lucide-react";
+import { Captions, Clock, Eye, FileCode2, Languages, Pencil, Trash2 } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
 import { subtitleLanguageDisplayText } from "@/lib/subtitle-language";
@@ -9,7 +9,7 @@ import type { PendingSubtitleAction, Subtitle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { rowActionIconClassName, rowActionTextClassName } from "@/components/ui/control-sizes";
+import { rowActionIconClassName } from "@/components/ui/control-sizes";
 
 import { RowActionsMenu } from "../shared/row-actions-menu";
 import { SpinnerIcon } from "../shared/pending-state";
@@ -94,40 +94,53 @@ export function SubtitleTrackCard({
   ];
 
   return (
-    <article aria-busy={rowBusy || undefined} className={cn("surface-panel p-3", rowBusy && "is-pending", className)}>
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] bg-surface-subtle text-foreground-muted sm:h-8 sm:w-8">
-          <FileArchive className="h-4 w-4" />
+    <article
+      aria-busy={rowBusy || undefined}
+      className={cn(
+        "surface-panel surface-transition p-4 hover:border-border/90 hover:bg-card/95",
+        rowBusy && "is-pending",
+        className
+      )}
+    >
+      <div className="flex items-start gap-3.5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+          <Captions className="h-5 w-5" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2">
-            <p className="min-w-0 flex-1 break-all text-sm font-semibold text-foreground" title={subtitle.fileName || undefined}>
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <p
+              className="min-w-0 flex-1 break-all text-sm font-semibold leading-snug text-foreground"
+              title={subtitle.fileName || undefined}
+            >
               {subtitle.fileName}
             </p>
-            <Badge variant="secondary" className="shrink-0">
+            <Badge variant="secondary" className="shrink-0 font-mono text-[11px] uppercase">
               {subtitle.format || "-"}
             </Badge>
           </div>
 
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <Languages className="h-3.5 w-3.5" />
-              <span title={subtitle.language || undefined}>{subtitleLanguageDisplayText(subtitle.language, t)}</span>
-            </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 font-medium text-foreground/90" title={subtitle.language || undefined}>
+              <Languages className="h-3.5 w-3.5 text-primary/80" />
+              {subtitleLanguageDisplayText(subtitle.language, t)}
+            </span>
+            <span className="text-border" aria-hidden>·</span>
             <div className="flex min-w-0 items-center gap-1">
               <span className="min-w-0 truncate" title={sourceText}>
                 {sourceText}
               </span>
               <SubtitleSourceDetailButton subtitle={subtitle} sourceLabel={sourceText} />
             </div>
-            <div>{formatSubtitleSize(subtitle.size)}</div>
-            <div>{formatTime(subtitle.modTime)}</div>
+            <span className="text-border" aria-hidden>·</span>
+            <span className="font-mono">{formatSubtitleSize(subtitle.size)}</span>
+            <span className="text-border" aria-hidden>·</span>
+            <span>{formatTime(subtitle.modTime)}</span>
           </div>
         </div>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <input
           ref={replaceInputRef}
           type="file"
@@ -141,27 +154,25 @@ export function SubtitleTrackCard({
         <Button
           type="button"
           variant="outline"
-          size="icon"
-          className={subtitleRowActionIconClassName}
+          size="sm"
+          className="h-8 gap-1.5 px-2.5 text-xs"
           disabled={busy || rowBusy}
           onClick={onPreview}
-          title={t("common.preview")}
-          aria-label={t("common.preview")}
         >
           <Eye className="h-3.5 w-3.5" />
+          <span>{t("common.preview")}</span>
         </Button>
 
         <Button
           type="button"
           variant="outline"
-          size="icon"
-          className={subtitleRowActionIconClassName}
+          size="sm"
+          className="h-8 gap-1.5 px-2.5 text-xs"
           disabled={busy || rowBusy}
           onClick={onReplaceClick}
-          title={replacePending ? t("common.replacing") : t("common.replace")}
-          aria-label={replacePending ? t("common.replacing") : t("common.replace")}
         >
           {replacePending ? <SpinnerIcon className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+          <span>{replacePending ? t("common.replacing") : t("common.replace")}</span>
         </Button>
 
         {canConvert ? (
@@ -169,12 +180,12 @@ export function SubtitleTrackCard({
             type="button"
             variant="outline"
             size="sm"
-            className={cn(rowActionTextClassName, "hidden sm:inline-flex")}
+            className="hidden h-8 gap-1.5 px-2.5 text-xs sm:inline-flex"
             disabled={busy || rowBusy}
             onClick={onConvert}
           >
             {convertPending ? <SpinnerIcon className="h-3.5 w-3.5" /> : <FileCode2 className="h-3.5 w-3.5" />}
-            {convertPending ? t("conversion.converting") : t("conversion.convertToAss")}
+            <span>{convertPending ? t("conversion.converting") : t("conversion.convertToAss")}</span>
           </Button>
         ) : null}
 
@@ -182,31 +193,26 @@ export function SubtitleTrackCard({
           <Button
             type="button"
             variant="outline"
-            size="icon"
-            className={cn(subtitleRowActionIconClassName, "hidden sm:inline-flex")}
+            size="sm"
+            className="hidden h-8 gap-1.5 px-2.5 text-xs sm:inline-flex"
             disabled={busy || rowBusy}
             onClick={onOffset}
-            title={offsetPending ? t("timing.offsetting") : t("timing.offset")}
-            aria-label={offsetPending ? t("timing.offsetting") : t("timing.offset")}
           >
             {offsetPending ? <SpinnerIcon className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+            <span>{offsetPending ? t("timing.offsetting") : t("timing.offset")}</span>
           </Button>
         ) : null}
 
         <Button
           type="button"
-          variant="outline"
-          size="icon"
-          className={cn(
-            subtitleRowActionIconClassName,
-            "hidden border-destructive-border text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted sm:inline-flex"
-          )}
+          variant="ghost"
+          size="sm"
+          className="ml-auto hidden h-8 gap-1.5 px-2.5 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted sm:inline-flex"
           disabled={busy || rowBusy}
           onClick={onDelete}
-          title={deletePending ? t("common.deleting") : t("common.delete")}
-          aria-label={deletePending ? t("common.deleting") : t("common.delete")}
         >
           {deletePending ? <SpinnerIcon className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
+          <span>{deletePending ? t("common.deleting") : t("common.delete")}</span>
         </Button>
 
         <div className="ml-auto sm:hidden">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CaseSensitive, Download, ListX, PackageSearch } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 
 import type { MissingEpisode, PendingSubtitleAction, SeasonCompleteness, TvSeasonOption, TvSeriesSummary, Video } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
@@ -9,13 +9,11 @@ import { emitToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type { SubtitleDetailsPanelProps } from "../types";
 import { InlinePending, PanelLoadingOverlay } from "../shared/pending-state";
 import { PlaybackStatusMark } from "../shared/playback-status-mark";
-import { NormalizeSubtitlesDialog, type NormalizeDialogScope } from "../subtitle/dialogs/normalize-subtitles-dialog";
 import { SubtitleDetailsPanel } from "../subtitle/subtitle-details-panel";
 import { formatSeasonEpisodeText, parseVideoSeasonEpisode } from "./batch-utils";
 
@@ -36,8 +34,6 @@ interface TvSubtitleManagementPanelProps {
   onPreviewSubtitle: SubtitleDetailsPanelProps["onPreviewSubtitle"];
   onSearchSubHD?: SubtitleDetailsPanelProps["onSearchSubHD"];
   onDownloadSubHD?: SubtitleDetailsPanelProps["onDownloadSubHD"];
-  onOpenSeasonBatch?: () => void;
-  onOpenBatchDelete?: () => void;
   onRefreshVideo?: (video: Video) => Promise<void>;
   onRefreshSeriesVideos?: (seriesPath: string) => Promise<void>;
   formatTime: SubtitleDetailsPanelProps["formatTime"];
@@ -58,7 +54,6 @@ export function TvSubtitleManagementPanel({
   selectedVideo,
   selectedVideoId,
   onSelectVideo,
-  onSeasonChange,
   onUpload,
   onReplace,
   onConvertSubtitle,
@@ -67,10 +62,6 @@ export function TvSubtitleManagementPanel({
   onPreviewSubtitle,
   onSearchSubHD,
   onDownloadSubHD,
-  onOpenSeasonBatch,
-  onOpenBatchDelete,
-  onRefreshVideo,
-  onRefreshSeriesVideos,
   formatTime,
   busy,
   uploading,
@@ -84,9 +75,8 @@ export function TvSubtitleManagementPanel({
   const [activeStep, setActiveStep] = useState<"episodes" | "subtitles">("episodes");
   const [completeness, setCompleteness] = useState<SeasonCompleteness | null>(null);
   const [completenessLoading, setCompletenessLoading] = useState(false);
-  const [normalizeOpen, setNormalizeOpen] = useState(false);
-  const [normalizeScope, setNormalizeScope] = useState<NormalizeDialogScope | null>(null);
   const [searching, setSearching] = useState(false);
+
   const selectedSeasonLabel = seasonOptions.find((option) => option.value === selectedSeason)?.label || t("tv.selectSeason");
   const seasonNumber = useMemo(() => {
     const option = seasonOptions.find((item) => item.value === selectedSeason);
@@ -100,6 +90,7 @@ export function TvSubtitleManagementPanel({
     const n = Number.parseInt(match[1], 10);
     return Number.isFinite(n) ? n : null;
   }, [seasonOptions, selectedSeason]);
+
   const searchKeyword = useMemo(() => {
     if (!selectedVideo) {
       return "";
@@ -245,74 +236,56 @@ export function TvSubtitleManagementPanel({
 
   const episodesPane = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-border px-4 py-3">
-        <div className="flex h-9 items-center gap-2">
-          <Select value={selectedSeason} onValueChange={onSeasonChange} disabled={!selectedSeries || busy || episodesPending}>
-            <SelectTrigger size="sm" className="min-w-0 flex-1">
-              <SelectValue placeholder={t("tv.selectSeason")} />
-            </SelectTrigger>
-            <SelectContent>
-              {seasonOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {onOpenBatchDelete ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              disabled={!selectedSeries || busy || episodesPending || uploading}
-              onClick={onOpenBatchDelete}
-              title={t("tv.batchDeleteAction")}
-              aria-label={t("tv.batchDeleteAction")}
-            >
-              <ListX className="h-3.5 w-3.5" />
-            </Button>
-          ) : null}
-          {onOpenSeasonBatch ? (
-            <Button
-              type="button"
-              size="icon-sm"
-              disabled={!selectedSeries || busy || episodesPending || uploading}
-              onClick={onOpenSeasonBatch}
-              title={t("tv.seasonBatchAction")}
-              aria-label={t("tv.seasonBatchAction")}
-            >
-              <PackageSearch className="h-3.5 w-3.5" />
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            disabled={!selectedSeries || busy || episodesPending || uploading || videos.length === 0}
-            onClick={() => {
-              if (!selectedSeries) return;
-              const seasonMatch = String(selectedSeason || "").match(/(\d{1,2})/);
-              const seasonNumber = seasonMatch ? Number(seasonMatch[1]) : 0;
-              setNormalizeScope({
-                kind: "season",
-                path: selectedSeries.path,
-                key: selectedSeries.key,
-                season: seasonNumber
-              });
-              setNormalizeOpen(true);
-            }}
-            title={t("tv.normalizeAction")}
-            aria-label={t("tv.normalizeAction")}
-          >
-            <CaseSensitive className="h-3.5 w-3.5" />
-          </Button>
+      {/* Compact episode list header + Sonarr completeness */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-2">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-foreground">{t("tv.episodesHeading")}</span>
+          <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+            {videos.length}
+          </span>
         </div>
-        {episodesPending && <InlinePending label={t("tv.loadingEpisodes")} />}
+
+        {showCompleteness ? (
+          completenessLoading ? (
+            <span className="text-[11px] text-muted-foreground">{t("tv.completeness.loading")}</span>
+          ) : !completeness?.matched ? (
+            <span className="text-[11px] text-muted-foreground">{t("tv.completeness.unmatched")}</span>
+          ) : completeness.complete ? (
+            <span className="surface-status-success rounded-full border px-2 py-0.5 text-[11px] font-medium">
+              {t("tv.completeness.complete")}
+            </span>
+          ) : missing.length > 0 ? (
+            <div className="flex items-center gap-1.5">
+              <span className="surface-status-warning rounded-full border px-2 py-0.5 text-[11px] font-medium">
+                {t("tv.completeness.missing", { count: String(missing.length) })}
+              </span>
+              {canDownloadMissing ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 gap-1 px-2 text-[11px]"
+                  disabled={busy || searching || episodesPending}
+                  onClick={() => void handleSonarrSearch({ allMissing: true })}
+                >
+                  <Download className="h-3 w-3" />
+                  <span>{t("tv.completeness.downloadMissing")}</span>
+                </Button>
+              ) : null}
+            </div>
+          ) : null
+        ) : null}
       </div>
+
+      {episodesPending ? (
+        <div className="shrink-0 border-b border-border/60 px-4 py-2">
+          <InlinePending label={t("tv.loadingEpisodes")} />
+        </div>
+      ) : null}
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ScrollArea className={cn("h-full", episodesPending && "is-pending")}>
-          <ul className="space-y-0.5 p-2">
+          <ul className="space-y-1 p-2.5">
             {episodeListItems.map((item) => {
               if (item.kind === "missing") {
                 const episodeCode =
@@ -323,23 +296,23 @@ export function TvSubtitleManagementPanel({
                 return (
                   <li key={`missing-${item.missing.sonarrEpisodeId || item.episode}`}>
                     <div
-                      className="flex w-full items-start gap-2 rounded-[var(--radius)] px-3 py-2.5 text-left opacity-70"
+                      className="flex w-full items-center gap-2.5 rounded-lg border border-dashed border-border/70 px-3 py-2.5 text-left opacity-75"
                       aria-disabled="true"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">{episodeCode}</span>
-                          <span className="rounded-full bg-warning-soft px-1.5 py-px text-xs font-medium leading-none text-warning-muted">
+                          <span className="surface-status-warning rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none">
                             {t("tv.completeness.missingBadge")}
                           </span>
                         </div>
-                        <div className="break-words text-sm font-medium leading-snug text-muted-foreground">{title}</div>
+                        <div className="truncate text-sm text-muted-foreground">{title}</div>
                       </div>
                       <Button
                         type="button"
                         size="icon"
                         variant="outline"
-                        className="mt-0.5 h-8 w-8 shrink-0"
+                        className="h-7 w-7 shrink-0"
                         disabled={busy || searching || episodesPending}
                         title={t("tv.completeness.downloadEpisode", { episode: String(item.episode).padStart(2, "0") })}
                         aria-label={t("tv.completeness.downloadEpisode", { episode: String(item.episode).padStart(2, "0") })}
@@ -364,24 +337,44 @@ export function TvSubtitleManagementPanel({
                     onClick={() => handleEpisodeSelect(video)}
                     disabled={busy || episodesPending}
                     className={cn(
-                      "focus-ring-inset surface-transition w-full rounded-[var(--radius)] px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-60",
+                      "focus-ring-inset surface-transition relative w-full rounded-lg px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-60",
                       active
-                        ? "bg-selection text-selection-foreground"
-                        : "bg-transparent hover:bg-surface-subtle",
+                        ? "bg-selection text-selection-foreground shadow-sm"
+                        : "bg-transparent hover:bg-surface-subtle/80",
                       itemBusy && "is-pending"
                     )}
                     aria-pressed={active}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
+                    {active ? (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" aria-hidden />
+                    ) : null}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-1.5">
-                          <div className="font-mono text-xs font-medium tabular-nums text-muted-foreground">{episodeCode}</div>
+                          <span
+                            className={cn(
+                              "font-mono text-xs font-semibold tabular-nums",
+                              active ? "text-selection-foreground" : "text-muted-foreground"
+                            )}
+                          >
+                            {episodeCode}
+                          </span>
                           <PlaybackStatusMark playback={video.playback} variant="pill" />
                         </div>
-                        <div className="break-words text-sm font-medium leading-snug">{video.title || "-"}</div>
+                        <div className={cn("line-clamp-2 break-words text-sm font-medium leading-snug", active ? "text-foreground" : "text-foreground/90")}>
+                          {video.title || "-"}
+                        </div>
                       </div>
-                      <div className="shrink-0 pt-0.5 text-right text-xs tabular-nums text-muted-foreground">
-                        {t("tv.subtitleCount", { count: video.subtitles.length })}
+                      <div className="shrink-0 pt-0.5 text-right">
+                        {video.subtitles.length === 0 ? (
+                          <span className="surface-status-warning inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium">
+                            {t("movie.missingSubtitle")}
+                          </span>
+                        ) : (
+                          <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                            {t("movie.subtitleTrackCount", { count: video.subtitles.length })}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -390,7 +383,7 @@ export function TvSubtitleManagementPanel({
             })}
 
             {episodeListItems.length === 0 && (
-              <li className="surface-panel m-1 p-6 text-center text-sm text-muted-foreground">
+              <li className="px-4 py-10 text-center text-sm text-muted-foreground">
                 {t("tv.noEpisodesInSeason", { season: selectedSeasonLabel })}
               </li>
             )}
@@ -398,47 +391,6 @@ export function TvSubtitleManagementPanel({
         </ScrollArea>
         {episodesPending && <PanelLoadingOverlay label={t("tv.refreshingEpisodes")} />}
       </div>
-
-      {showCompleteness ? (
-        <div className="shrink-0 border-t border-border px-4 py-2.5">
-          {completenessLoading ? (
-            <div className="text-xs text-muted-foreground">{t("tv.completeness.loading")}</div>
-          ) : !completeness?.matched ? (
-            <div className="text-xs text-muted-foreground">{t("tv.completeness.unmatched")}</div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="tabular-nums text-muted-foreground">
-                {t("tv.completeness.summary", {
-                  local: String(completeness.localCount),
-                  expected: String(completeness.expectedCount)
-                })}
-              </span>
-              {completeness.complete ? (
-                <span className="rounded-full bg-success-soft px-2 py-0.5 font-medium text-success-muted">
-                  {t("tv.completeness.complete")}
-                </span>
-              ) : missing.length > 0 ? (
-                <span className="rounded-full bg-warning-soft px-2 py-0.5 font-medium text-warning-muted">
-                  {t("tv.completeness.missing", { count: String(missing.length) })}
-                </span>
-              ) : null}
-              {canDownloadMissing ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1 px-2 text-xs"
-                  disabled={busy || searching || episodesPending}
-                  onClick={() => void handleSonarrSearch({ allMissing: true })}
-                >
-                  <Download className="h-3 w-3" />
-                  {t("tv.completeness.downloadMissing")}
-                </Button>
-              ) : null}
-            </div>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 
@@ -475,100 +427,76 @@ export function TvSubtitleManagementPanel({
     </div>
   );
 
-  const normalizeDialog = (
-    <NormalizeSubtitlesDialog
-      open={normalizeOpen}
-      onOpenChange={(open) => {
-        setNormalizeOpen(open);
-        if (!open) setNormalizeScope(null);
-      }}
-      scope={normalizeScope}
-      onApplied={async () => {
-        if (selectedSeries?.path && onRefreshSeriesVideos) {
-          await onRefreshSeriesVideos(selectedSeries.path);
-          return;
-        }
-        if (selectedVideo && onRefreshVideo) {
-          await onRefreshVideo(selectedVideo);
-        }
-      }}
-    />
-  );
-
   if (variant === "drawer") {
     return (
-      <>
-        <div className={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
-          <div className="tv-workspace-wide min-h-0 flex-1 overflow-hidden">
-            <div className="flex h-full min-h-0 w-[260px] shrink-0 flex-col overflow-hidden border-r border-border">{episodesPane}</div>
-            <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{subtitlesPane}</div>
+      <div className={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
+        <div className="tv-workspace-wide min-h-0 flex-1 overflow-hidden">
+          <div className="flex h-full min-h-0 w-[300px] shrink-0 flex-col overflow-hidden bg-sidebar/55 xl:w-[340px]">
+            {episodesPane}
           </div>
-
-          <div className="tv-workspace-narrow min-h-0 flex-1 flex-col overflow-hidden">
-            <Tabs value={activeStep} onValueChange={handleStepChange} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="shrink-0 border-b border-border px-4 py-2">
-                <TabsList className="h-9 w-full">
-                  <TabsTrigger value="episodes" className="h-full flex-1">
-                    {t("tv.stepEpisodes")}
-                  </TabsTrigger>
-                  <TabsTrigger value="subtitles" className="h-full flex-1">
-                    {t("tv.stepSubtitles")}
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <TabsContent value="episodes" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
-                {episodesPane}
-              </TabsContent>
-
-              <TabsContent value="subtitles" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
-                <div className="shrink-0 border-b border-border px-3 py-2">
-                  <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 px-2" onClick={() => setActiveStep("episodes")}>
-                    <ArrowLeft className="h-4 w-4" />
-                    {t("tv.backToEpisodes")}
-                  </Button>
-                </div>
-                {subtitlesPane}
-              </TabsContent>
-            </Tabs>
-          </div>
+          <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{subtitlesPane}</div>
         </div>
-        {normalizeDialog}
-      </>
+
+        <div className="tv-workspace-narrow min-h-0 flex-1 flex-col overflow-hidden">
+          <Tabs value={activeStep} onValueChange={handleStepChange} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="shrink-0 border-b border-border/70 px-4 py-2">
+              <TabsList className="h-9 w-full">
+                <TabsTrigger value="episodes" className="h-full flex-1">
+                  {t("tv.stepEpisodes")}
+                </TabsTrigger>
+                <TabsTrigger value="subtitles" className="h-full flex-1">
+                  {t("tv.stepSubtitles")}
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="episodes" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
+              {episodesPane}
+            </TabsContent>
+
+            <TabsContent value="subtitles" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
+              <div className="shrink-0 border-b border-border/70 px-3 py-2">
+                <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 px-2" onClick={() => setActiveStep("episodes")}>
+                  <ArrowLeft className="h-4 w-4" />
+                  {t("tv.backToEpisodes")}
+                </Button>
+              </div>
+              {subtitlesPane}
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
     );
   }
 
   return (
-    <>
-      <div className={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
-        <Tabs value={activeStep} onValueChange={handleStepChange} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="shrink-0 border-b border-border px-4 py-3">
-            <TabsList className="h-9 w-full sm:max-w-[360px]">
-              <TabsTrigger value="episodes" className="h-full flex-1">
-                {t("tv.stepEpisodes")}
-              </TabsTrigger>
-              <TabsTrigger value="subtitles" className="h-full flex-1">
-                {t("tv.stepSubtitles")}
-              </TabsTrigger>
-            </TabsList>
+    <div className={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
+      <Tabs value={activeStep} onValueChange={handleStepChange} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="shrink-0 border-b border-border/70 px-4 py-3">
+          <TabsList className="h-9 w-full sm:max-w-[360px]">
+            <TabsTrigger value="episodes" className="h-full flex-1">
+              {t("tv.stepEpisodes")}
+            </TabsTrigger>
+            <TabsTrigger value="subtitles" className="h-full flex-1">
+              {t("tv.stepSubtitles")}
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="episodes" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
+          {episodesPane}
+        </TabsContent>
+
+        <TabsContent value="subtitles" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
+          <div className="shrink-0 border-b border-border/70 px-3 py-2">
+            <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 px-2" onClick={() => setActiveStep("episodes")}>
+              <ArrowLeft className="h-4 w-4" />
+              {t("tv.backToEpisodes")}
+            </Button>
           </div>
-
-          <TabsContent value="episodes" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
-            {episodesPane}
-          </TabsContent>
-
-          <TabsContent value="subtitles" className="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
-            <div className="shrink-0 border-b border-border px-3 py-2">
-              <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 px-2" onClick={() => setActiveStep("episodes")}>
-                <ArrowLeft className="h-4 w-4" />
-                {t("tv.backToEpisodes")}
-              </Button>
-            </div>
-            {subtitlesPane}
-          </TabsContent>
-        </Tabs>
-      </div>
-      {normalizeDialog}
-    </>
+          {subtitlesPane}
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

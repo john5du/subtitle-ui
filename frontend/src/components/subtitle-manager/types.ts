@@ -20,7 +20,6 @@ export type DetectedBatchLanguageType =
   | "unknown";
 
 export type BatchLanguagePreference = "any" | DetectedBatchLanguageType;
-export type LibraryViewMode = "list" | "card";
 export type TvDrawerMode = "manage" | "batch";
 export type SeasonBatchMappingStatus = "auto" | "manual" | "unassigned" | "skipped";
 export type SeasonBatchMappingFilter = "all" | "pending" | "mapped" | "skipped";

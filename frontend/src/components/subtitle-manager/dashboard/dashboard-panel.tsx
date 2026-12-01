@@ -1,8 +1,9 @@
-import { useState } from "react";
+"use client";
 
-import { Database, PanelLeftClose, PanelLeftOpen, Search, ScrollText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, Clapperboard, Film, RefreshCw, ScanLine, Trash2, Tv } from "lucide-react";
 
-import { useI18n, type TranslateFn } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import type {
   DirectoryScanResult,
   OperationLog,
@@ -11,119 +12,61 @@ import type {
   UiPendingState,
   VersionInfo
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-import { DialogHelpTip } from "@/components/ui/dialog-help-tip";
-import {
-  JellyfinSettingsPanel,
-  LocaleSelect,
-  MCPSettingsPanel,
-  ScanSettingsPanel,
-  SonarrSettingsPanel,
-  SubHDSettingsPanel,
-  SubtitleConversionSettingsPanel
-} from "../shared/settings-controls";
-import { OperationLogsDialog } from "../shared/operation-logs-dialog";
-import { SpinnerIcon } from "../shared/pending-state";
-import { SettingsActionRow } from "../shared/settings-action-row";
-import { ThemeToggle } from "../shared/theme-toggle";
+import { EmptyPanel } from "../shared/empty-panel";
+import { PagerView } from "../shared/pager-view";
+import { PanelLoadingOverlay, SpinnerIcon } from "../shared/pending-state";
 
-function SettingsSection({
-  title,
-  help,
-  children
+function StatCard({
+  label,
+  value,
+  icon,
+  tone = "default"
 }: {
-  title: string;
-  help?: string;
-  children: React.ReactNode;
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  tone?: "default" | "warning" | "primary";
 }) {
   return (
-    <section className="space-y-3">
-      <div className="flex items-center gap-1.5">
-        <h2 className="text-display text-sm font-semibold text-foreground-muted">{title}</h2>
-        {help ? <DialogHelpTip text={help} /> : null}
+    <div className="surface-panel flex items-center justify-between gap-4 p-4">
+      <div className="min-w-0 space-y-1">
+        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+        <p
+          className={cn(
+            "font-mono text-2xl font-semibold tabular-nums tracking-tight",
+            tone === "warning" ? "text-warning-muted" : tone === "primary" ? "text-primary" : "text-foreground"
+          )}
+        >
+          {value}
+        </p>
       </div>
-      <div className="space-y-2">{children}</div>
-    </section>
-  );
-}
-
-function formatDatabaseType(databaseType: VersionInfo["databaseType"] | undefined, t: TranslateFn) {
-  switch (String(databaseType || "").toLowerCase()) {
-    case "postgres":
-      return t("settings.databaseType.postgres");
-    default:
-      return databaseType ? String(databaseType) : "-";
-  }
-}
-
-function StatusSummaryBar({
-  scanStatus,
-  directoryScan,
-  pending,
-  operationLocked,
-  scanPending,
-  triggerScan
-}: {
-  scanStatus: ScanStatus | null;
-  directoryScan: DirectoryScanResult;
-  pending: UiPendingState;
-  operationLocked: boolean;
-  scanPending: boolean;
-  triggerScan: () => Promise<void>;
-}) {
-  const { t } = useI18n();
-  const movieCount = directoryScan.movieCount || 0;
-  const tvSeriesCount = directoryScan.tvSeriesCount || 0;
-  const discoveredDirCount = movieCount + tvSeriesCount;
-  const warningCount = directoryScan.errors.length;
-  const scanning = Boolean(scanStatus?.running || scanPending);
-  const isPending = pending.scan || pending.bootstrapping;
-
-  const scanLabel = scanPending ? t("sidebar.scanningMediaLibrary") : t("sidebar.scanMediaLibrary");
-
-  return (
-    <div
-      className={cn(
-        "surface-panel flex items-start gap-2 p-3 sm:items-center sm:gap-4",
-        isPending && "is-pending"
-      )}
-    >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground">
-        <span className={cn("font-medium", scanning ? "text-info-muted" : "text-success-muted")}>
-          {scanning ? t("dashboard.scanInProgress") : t("dashboard.scannerIdle")}
-        </span>
-        <span className="text-border" aria-hidden>
-          ·
-        </span>
-        <span className="text-muted-foreground">{t("dashboard.statusVideos", { count: scanStatus?.videoCount ?? 0 })}</span>
-        <span className="text-border" aria-hidden>
-          ·
-        </span>
-        <span className="text-muted-foreground">
-          {t("dashboard.statusDirs", { count: discoveredDirCount })}
-          <span className="text-foreground-muted"> ({t("dashboard.movieTvCount", { movie: movieCount, tv: tvSeriesCount })})</span>
-        </span>
-        <span className="text-border" aria-hidden>
-          ·
-        </span>
-        <span className={warningCount > 0 ? "font-medium text-warning-muted" : "text-muted-foreground"}>
-          {t("dashboard.statusWarnings", { count: warningCount })}
-        </span>
-      </div>
-
-      <Button
-        type="button"
-        size="icon-sm"
-        onClick={() => void triggerScan()}
-        disabled={operationLocked}
-        aria-label={scanLabel}
-        title={scanLabel}
+      <div
+        className={cn(
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+          tone === "warning"
+            ? "bg-warning-soft text-warning-muted"
+            : tone === "primary"
+              ? "bg-primary/12 text-primary"
+              : "bg-surface-subtle text-muted-foreground"
+        )}
       >
-        {scanPending ? <SpinnerIcon className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-      </Button>
+        {icon}
+      </div>
     </div>
   );
 }
@@ -137,15 +80,11 @@ export function DashboardPanel({
   triggerScan,
   logs,
   logsPager,
-  versionInfo,
   onSetLogsPage,
   onRefreshLogs,
   onClearLogs,
   onLogsDialogOpenChange,
-  formatTime,
-  sidebarCollapsed,
-  sidebarToggleLabel,
-  onToggleSidebar
+  formatTime
 }: {
   scanStatus: ScanStatus | null;
   directoryScan: DirectoryScanResult;
@@ -161,123 +100,213 @@ export function DashboardPanel({
   onClearLogs: () => Promise<boolean>;
   onLogsDialogOpenChange?: (open: boolean) => void;
   formatTime: (value: string | undefined | null) => string;
-  sidebarCollapsed?: boolean;
-  sidebarToggleLabel?: string;
-  onToggleSidebar?: () => void;
 }) {
   const { t } = useI18n();
-  const [logsOpen, setLogsOpen] = useState(false);
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
+  const logsViewportRef = useRef<HTMLDivElement | null>(null);
 
-  function handleLogsOpenChange(open: boolean) {
-    setLogsOpen(open);
-    onLogsDialogOpenChange?.(open);
+  const movieCount = directoryScan.movieCount || 0;
+  const tvSeriesCount = directoryScan.tvSeriesCount || 0;
+  const warningCount = directoryScan.errors.length;
+  const scanning = Boolean(scanStatus?.running || scanPending);
+  const clearDisabled = pending.logs || logsPager.total <= 0;
+
+  useEffect(() => {
+    onLogsDialogOpenChange?.(true);
+    return () => onLogsDialogOpenChange?.(false);
+  }, [onLogsDialogOpenChange]);
+
+  useEffect(() => {
+    logsViewportRef.current?.scrollTo({ top: 0, left: 0 });
+  }, [logsPager.page]);
+
+  function confirmClearLogs() {
+    void (async () => {
+      const cleared = await onClearLogs();
+      if (cleared) {
+        setClearDialogOpen(false);
+      }
+    })();
   }
 
   return (
-    <div className="flex min-h-0 flex-1 gap-2 p-3 sm:p-4 lg:p-6 lg:h-full">
-      {onToggleSidebar && sidebarToggleLabel ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          className="mt-0.5 hidden shrink-0 self-start lg:inline-flex"
-          onClick={onToggleSidebar}
-          aria-label={sidebarToggleLabel}
-          title={sidebarToggleLabel}
-        >
-          {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-        </Button>
-      ) : null}
-      <div className="min-h-0 min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-          <StatusSummaryBar
-            scanStatus={scanStatus}
-            directoryScan={directoryScan}
-            pending={pending}
-            operationLocked={operationLocked}
-            scanPending={scanPending}
-            triggerScan={triggerScan}
-          />
-
-          <div className="animate-fade-in-up space-y-6">
-            <div className="space-y-1">
-              <h1 className="text-display text-[22px] leading-[30px] font-semibold text-foreground">{t("settings.title")}</h1>
-            </div>
-
-            <div className="grid gap-6">
-              <SettingsSection title={t("settings.appearance")}>
-                <div className="surface-panel divide-y divide-border">
-                  <SettingsActionRow label={t("locale.label")} bare>
-                    <LocaleSelect />
-                  </SettingsActionRow>
-                  <SettingsActionRow label={t("sidebar.changeTheme")} bare>
-                    <ThemeToggle />
-                  </SettingsActionRow>
-                </div>
-              </SettingsSection>
-
-              <SettingsSection title={t("settings.scan")} help={t("scan.settingsDescription")}>
-                <ScanSettingsPanel />
-              </SettingsSection>
-
-              <SettingsSection title={t("settings.subhd")} help={t("subhd.settingsDescription")}>
-                <SubHDSettingsPanel />
-              </SettingsSection>
-
-              <SettingsSection title={t("settings.sonarr")} help={t("sonarr.settingsDescription")}>
-                <SonarrSettingsPanel />
-              </SettingsSection>
-
-              <SettingsSection title={t("settings.jellyfin")} help={t("jellyfin.settingsDescription")}>
-                <JellyfinSettingsPanel />
-              </SettingsSection>
-
-              <SettingsSection title={t("settings.mcp")} help={t("mcp.settingsDescription")}>
-                <MCPSettingsPanel />
-              </SettingsSection>
-
-              <SettingsSection title={t("settings.subtitleConversion")} help={t("conversion.settingsDescription")}>
-                <SubtitleConversionSettingsPanel />
-              </SettingsSection>
-
-              <SettingsSection title={t("settings.system")}>
-                <div className="surface-panel divide-y divide-border">
-                  <SettingsActionRow label={t("settings.databaseType")} bare>
-                    <Badge variant="secondary" title={t("settings.databaseType")} aria-label={t("settings.databaseType")} className="gap-2 py-2">
-                      <Database className="h-3.5 w-3.5" />
-                      {formatDatabaseType(versionInfo?.databaseType, t)}
-                    </Badge>
-                  </SettingsActionRow>
-                  <SettingsActionRow label={t("logs.title")} bare>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      onClick={() => handleLogsOpenChange(true)}
-                      aria-label={t("settings.viewOperationLogs")}
-                      title={t("settings.viewOperationLogs")}
-                    >
-                      <ScrollText className="h-4 w-4" />
-                    </Button>
-                  </SettingsActionRow>
-                </div>
-              </SettingsSection>
-            </div>
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      {/* Sticky Header */}
+      <header className="shrink-0 bg-background/85 px-4 py-3 backdrop-blur-md sm:px-6 lg:flex lg:h-16 lg:items-center lg:py-0">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+              {t("overview.title")}
+            </h1>
           </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="hidden items-center gap-2 rounded-full border border-border/80 bg-surface-subtle/80 px-3 py-1 text-xs sm:inline-flex">
+              <span
+                className={cn(
+                  "h-2 w-2 rounded-full",
+                  scanning ? "animate-pulse bg-info" : "bg-success"
+                )}
+              />
+              <span className="font-medium text-foreground">
+                {scanning ? t("dashboard.scanInProgress") : t("dashboard.scannerIdle")}
+              </span>
+              {scanStatus?.lastFinishedAt ? (
+                <>
+                  <span className="text-border" aria-hidden>·</span>
+                  <span className="text-muted-foreground">
+                    {t("overview.lastScan")}: {formatTime(scanStatus.lastFinishedAt)}
+                  </span>
+                </>
+              ) : null}
+            </div>
+
+            <Button
+              type="button"
+              size="sm"
+              className="h-9 gap-2 px-4 shadow-sm"
+              onClick={() => void triggerScan()}
+              disabled={operationLocked}
+            >
+              {scanning ? <SpinnerIcon className="h-4 w-4" /> : <ScanLine className="h-4 w-4" />}
+              <span>{scanning ? t("overview.scanning") : t("overview.scanNow")}</span>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <div className="min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-6">
+          {/* Stat Cards */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <StatCard
+              label={t("overview.totalVideos")}
+              value={scanStatus?.videoCount ?? 0}
+              icon={<Clapperboard className="h-5 w-5" />}
+              tone="primary"
+            />
+            <StatCard
+              label={t("overview.movieDirs")}
+              value={movieCount}
+              icon={<Film className="h-5 w-5" />}
+            />
+            <StatCard
+              label={t("overview.tvSeries")}
+              value={tvSeriesCount}
+              icon={<Tv className="h-5 w-5" />}
+            />
+            <StatCard
+              label={t("overview.warnings")}
+              value={warningCount}
+              icon={<AlertTriangle className="h-5 w-5" />}
+              tone={warningCount > 0 ? "warning" : "default"}
+            />
+          </div>
+
+          {/* Embedded Operation Logs */}
+          <section className="surface-panel flex flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-sm font-semibold text-foreground">{t("overview.recentLogs")}</h2>
+                <Badge variant="secondary" className="font-mono text-xs">
+                  {t("dashboard.logCount", { count: logsPager.total })}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  disabled={pending.logs}
+                  onClick={() => void onRefreshLogs(logsPager.page || 1)}
+                >
+                  {pending.logs ? <SpinnerIcon className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                  <span>{t("sidebar.refreshTab", { tab: t("logs.title") })}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1.5 px-2.5 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted"
+                  disabled={clearDisabled}
+                  onClick={() => setClearDialogOpen(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{t("dashboard.clearLogs")}</span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="relative min-h-[16rem]">
+              <ScrollArea viewportRef={logsViewportRef} className={cn("max-h-[34rem]", pending.logs && "is-pending")}>
+                <ul className="divide-y divide-border/70">
+                  {logs.map((log) => (
+                    <li key={log.id} className="surface-transition flex flex-col gap-1.5 px-4 py-3.5 hover:bg-surface-subtle/60 sm:px-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="text-sm font-semibold text-foreground">{log.action}</span>
+                          <Badge
+                            variant={log.status === "ok" ? "success" : log.status === "error" ? "destructive" : "secondary"}
+                            className="text-[11px]"
+                          >
+                            {log.status}
+                          </Badge>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                          {formatTime(log.timestamp)}
+                        </span>
+                      </div>
+                      <p className="break-all font-mono text-xs text-foreground/85">
+                        {log.targetPath || log.videoId || "-"}
+                      </p>
+                      {log.message ? (
+                        <p className="break-all text-xs text-muted-foreground">
+                          {t("logs.details", { details: log.message })}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                  {logs.length === 0 ? (
+                    <li>
+                      <EmptyPanel className="min-h-[14rem] border-0 bg-transparent" padded>
+                        {t("logs.empty")}
+                      </EmptyPanel>
+                    </li>
+                  ) : null}
+                </ul>
+              </ScrollArea>
+              {pending.logs ? <PanelLoadingOverlay label={t("logs.refreshing")} /> : null}
+            </div>
+
+            <div className="px-2">
+              <PagerView pager={logsPager} onSetPage={onSetLogsPage} disabled={pending.logs} />
+            </div>
+          </section>
         </div>
       </div>
 
-      <OperationLogsDialog
-        open={logsOpen}
-        onOpenChange={handleLogsOpenChange}
-        logs={logs}
-        logsPager={logsPager}
-        onSetLogsPage={onSetLogsPage}
-        onRefreshLogs={onRefreshLogs}
-        onClearLogs={onClearLogs}
-        pending={pending}
-        formatTime={formatTime}
-      />
+      <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("dashboard.clearLogsTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("dashboard.clearLogsDescription")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending.logs}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={pending.logs}
+              onClick={(event) => {
+                event.preventDefault();
+                confirmClearLogs();
+              }}
+            >
+              {t("dashboard.clearLogsConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

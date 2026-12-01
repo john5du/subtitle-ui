@@ -58,7 +58,7 @@ export function PagerView({
   const summaryArgs = { page: pager.page, totalPages, total: pager.total };
 
   return (
-    <div className="flex shrink-0 justify-center border-t border-border px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="flex shrink-0 justify-center px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="flex w-full max-w-[720px] flex-wrap items-center justify-between gap-2 rounded-lg bg-card sm:w-auto sm:min-w-[420px]">
         <Button
           type="button"

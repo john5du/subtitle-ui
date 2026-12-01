@@ -1,5 +1,5 @@
 export type MediaType = "movie" | "tv";
-export type ActiveTab = "dashboard" | "movie" | "tv";
+export type ActiveTab = "dashboard" | "movie" | "tv" | "settings";
 export type SubtitleOperationKind = "upload" | "replace" | "delete" | "convert" | "offset" | "batch" | "download" | "normalize";
 
 export type SubtitleNormalizeStatus = "rename" | "noop" | "skip_conflict";

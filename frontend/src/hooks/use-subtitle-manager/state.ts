@@ -93,7 +93,8 @@ export function createInitialState(): SubtitleManagerState {
     loadedTabs: {
       dashboard: false,
       movie: false,
-      tv: false
+      tv: false,
+      settings: false
     }
   };
 }

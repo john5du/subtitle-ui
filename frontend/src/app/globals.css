@@ -3,48 +3,50 @@
 
 :root {
   color-scheme: light;
-  --background: #f5f6f8;
-  --sidebar: #edeef2;
+  --background: #f4f5f8;
+  --sidebar: #eceef4;
   --card: #ffffff;
   --popover: #ffffff;
-  --foreground: #222733;
-  --muted-foreground: #5e6675;
-  --foreground-subtle: #6b7280;
-  --border: #dde0e7;
-  --input: #7d8595;
-  --surface-subtle: #f0f1f5;
-  --surface-strong: #e9ebf1;
-  --surface-hover: #e9eaf0;
+  --foreground: #181c26;
+  --muted-foreground: #586071;
+  --foreground-subtle: #6e7688;
+  --border: rgb(15 23 42 / 0.08);
+  --input: rgb(15 23 42 / 0.2);
+  --surface-subtle: #eff1f6;
+  --surface-strong: #e6e9f1;
+  --surface-hover: #e7eaf2;
   --primary: #5653cc;
   --primary-foreground: #ffffff;
-  --primary-hover: #4d4ab8;
-  --primary-pressed: #4442a3;
-  --selection: #eeedff;
-  --selection-foreground: #5653cc;
-  --success: #166534;
+  --primary-hover: #4a47bd;
+  --primary-pressed: #3f3ca8;
+  --selection: #ecebff;
+  --selection-foreground: #4c49c2;
+  --success: #15803d;
   --success-foreground: #ffffff;
   --success-muted: #166534;
   --success-soft: #ecfdf3;
-  --success-border: color-mix(in srgb, var(--success) 25%, var(--success-soft));
-  --warning: #92400e;
+  --success-border: color-mix(in srgb, var(--success) 24%, var(--success-soft));
+  --warning: #b45309;
   --warning-foreground: #ffffff;
   --warning-muted: #92400e;
-  --warning-soft: #fff7e8;
-  --warning-border: color-mix(in srgb, var(--warning) 25%, var(--warning-soft));
-  --destructive: #b91c1c;
+  --warning-soft: #fff8eb;
+  --warning-border: color-mix(in srgb, var(--warning) 26%, var(--warning-soft));
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --destructive-muted: #b91c1c;
   --destructive-soft: #fef2f2;
   --destructive-border: color-mix(in srgb, var(--destructive) 25%, var(--destructive-soft));
-  --info: #1d4ed8;
+  --info: #2563eb;
   --info-foreground: #ffffff;
   --info-muted: #1d4ed8;
   --info-soft: #eff6ff;
   --info-border: color-mix(in srgb, var(--info) 25%, var(--info-soft));
-  --overlay: rgb(20 22 27 / 0.4);
-  --overlay-strong: rgb(20 22 27 / 0.48);
-  --shadow-menu: 0 4px 16px rgb(0 0 0 / 0.1);
-  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.16);
+  --overlay: rgb(12 14 20 / 0.45);
+  --overlay-strong: rgb(12 14 20 / 0.58);
+  --shadow-menu: 0 8px 24px rgb(15 18 28 / 0.12);
+  --shadow-dialog: 0 24px 64px rgb(15 18 28 / 0.18);
+  --shadow-poster: 0 6px 20px rgb(15 18 28 / 0.1);
+  --shadow-poster-hover: 0 14px 32px rgb(86 83 204 / 0.16), 0 4px 12px rgb(15 18 28 / 0.12);
   --secondary: var(--surface-subtle);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface-subtle);
@@ -54,88 +56,91 @@
   --popover-foreground: var(--foreground);
   --foreground-muted: var(--muted-foreground);
   --ring: var(--primary);
-  --ring-soft: color-mix(in srgb, var(--ring) 40%, transparent);
+  --ring-soft: color-mix(in srgb, var(--ring) 35%, transparent);
   --ring-offset: var(--card);
-  --radius: 0.5rem;
-  --radius-dialog: 0.75rem;
+  --radius: 0.625rem;
+  --radius-dialog: 0.875rem;
   --text-caption: 0.75rem;
   --text-micro: 0.75rem;
   --tracking-label: 0;
   --tracking-button: 0;
-  --tracking-display: 0;
+  --tracking-display: -0.01em;
   --tracking-section: 0;
-  --sidebar-width: 12.75rem;
+  --sidebar-width: 14rem;
   --sidebar-width-collapsed: 4.5rem;
-  --sidebar-width-xl: 12.75rem;
+  --sidebar-width-xl: 14.5rem;
   --table-actions-w: 22.5rem;
   --panel-min-h: 22.5rem;
-  --motion-fast: 120ms;
-  --motion-menu: 140ms;
-  --motion-base: 180ms;
-  --motion-slow: 220ms;
+  --motion-fast: 130ms;
+  --motion-menu: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 240ms;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --poster-badge-bg: rgba(0, 0, 0, 0.8);
-  --poster-badge-border: rgba(255, 255, 255, 0.22);
-  --poster-badge-fg: #ffffff;
+  --poster-badge-bg: rgb(10 12 18 / 0.72);
+  --poster-badge-border: rgb(255 255 255 / 0.16);
+  --poster-badge-fg: #f8fafc;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #14161b;
-  --sidebar: #101217;
-  --card: #1b1e25;
-  --popover: #222630;
-  --foreground: #edeff5;
-  --muted-foreground: #a9b0bf;
-  --foreground-subtle: #9ba4b5;
-  --border: #343945;
-  --input: #727c8f;
-  --surface-subtle: #20242d;
-  --surface-strong: #272c36;
-  --surface-hover: #2c313c;
-  --primary: #a5a0ff;
-  --primary-foreground: #1b173d;
-  --primary-hover: #b2aeff;
-  --primary-pressed: #c0bcff;
-  --selection: #302d4a;
-  --selection-foreground: #a5a0ff;
-  --success: #86efac;
-  --success-foreground: #173428;
+  --background: #0c0d12;
+  --sidebar: #08090d;
+  --card: #13151d;
+  --popover: #191c27;
+  --foreground: #f1f3f9;
+  --muted-foreground: #9ca4b8;
+  --foreground-subtle: #7f879d;
+  --border: rgb(255 255 255 / 0.07);
+  --input: rgb(255 255 255 / 0.18);
+  --surface-subtle: #181b25;
+  --surface-strong: #1f2330;
+  --surface-hover: #252a39;
+  --primary: #8b85ff;
+  --primary-foreground: #0e0c24;
+  --primary-hover: #9c97ff;
+  --primary-pressed: #ada8ff;
+  --selection: #232144;
+  --selection-foreground: #b4afff;
+  --success: #4ade80;
+  --success-foreground: #0c2618;
   --success-muted: #86efac;
-  --success-soft: #173428;
-  --success-border: color-mix(in srgb, var(--success) 25%, var(--success-soft));
-  --warning: #fcd34d;
-  --warning-foreground: #3c2d19;
+  --success-soft: #112a1e;
+  --success-border: color-mix(in srgb, var(--success) 24%, var(--success-soft));
+  --warning: #fbbf24;
+  --warning-foreground: #2e1d08;
   --warning-muted: #fcd34d;
-  --warning-soft: #3c2d19;
-  --warning-border: color-mix(in srgb, var(--warning) 25%, var(--warning-soft));
-  --destructive: #fca5a5;
-  --destructive-foreground: #3d2228;
+  --warning-soft: #2c2010;
+  --warning-border: color-mix(in srgb, var(--warning) 28%, var(--warning-soft));
+  --destructive: #f87171;
+  --destructive-foreground: #2f1215;
   --destructive-muted: #fca5a5;
-  --destructive-soft: #3d2228;
-  --destructive-border: color-mix(in srgb, var(--destructive) 25%, var(--destructive-soft));
-  --info: #93c5fd;
-  --info-foreground: #1f304b;
+  --destructive-soft: #31171b;
+  --destructive-border: color-mix(in srgb, var(--destructive) 26%, var(--destructive-soft));
+  --info: #60a5fa;
+  --info-foreground: #0f2038;
   --info-muted: #93c5fd;
-  --info-soft: #1f304b;
-  --info-border: color-mix(in srgb, var(--info) 25%, var(--info-soft));
-  --overlay: rgb(0 0 0 / 0.55);
-  --overlay-strong: rgb(0 0 0 / 0.65);
-  --shadow-menu: 0 4px 16px rgb(0 0 0 / 0.28);
-  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.4);
+  --info-soft: #13233b;
+  --info-border: color-mix(in srgb, var(--info) 26%, var(--info-soft));
+  --overlay: rgb(4 5 9 / 0.65);
+  --overlay-strong: rgb(4 5 9 / 0.78);
+  --shadow-menu: 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.62);
+  --shadow-poster: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-poster-hover: 0 16px 36px rgb(0 0 0 / 0.58), 0 0 0 1px rgb(139 133 255 / 0.35);
 }
 
 /* OLED keeps the dark foreground pairs and separates content from its black canvas. */
 html.oled {
   --background: #000000;
   --sidebar: #000000;
-  --card: #0b0d12;
-  --popover: #171b23;
-  --surface-subtle: #131720;
-  --surface-strong: #1b202b;
-  --surface-hover: #232a36;
-  --selection: #27233f;
+  --card: #090a0f;
+  --popover: #13151e;
+  --surface-subtle: #10121a;
+  --surface-strong: #171a24;
+  --surface-hover: #1e222f;
+  --selection: #1f1d3b;
+  --border: rgb(255 255 255 / 0.09);
 }
 
 * {
@@ -471,6 +476,43 @@ body {
     background: var(--poster-badge-bg);
     border: 1px solid var(--poster-badge-border);
     color: var(--poster-badge-fg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .poster-badge-warning {
+    background: rgb(180 83 9 / 0.85);
+    border: 1px solid rgb(251 191 36 / 0.35);
+    color: #fffbeb;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .poster-badge-success {
+    background: rgb(21 128 61 / 0.82);
+    border: 1px solid rgb(134 239 172 / 0.3);
+    color: #f0fdf4;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .cinema-poster-frame {
+    box-shadow: var(--shadow-poster);
+    transition:
+      box-shadow var(--motion-base) var(--motion-ease-out),
+      border-color var(--motion-fast) var(--motion-ease-soft),
+      transform var(--motion-base) var(--motion-ease-out);
+  }
+
+  .group:hover .cinema-poster-frame,
+  .group:focus-visible .cinema-poster-frame {
+    box-shadow: var(--shadow-poster-hover);
+  }
+
+  .cinema-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
   }
 
   .overlay-scrim {

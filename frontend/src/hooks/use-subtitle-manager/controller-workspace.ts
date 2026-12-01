@@ -63,9 +63,23 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
 
     try {
       if (tab === "dashboard") {
-        const results = await Promise.all([loadScanStatus(), loadDirectoryScanResult(), loadVersionInfo()]);
+        const results = await Promise.all([
+          loadScanStatus(),
+          loadDirectoryScanResult(),
+          loadVersionInfo(),
+          loadLogs({ page: runtime.state.logsPager.page || 1 })
+        ]);
         if (results.some((result) => result.status !== "success")) return;
         setters.setLoadedTabs((prev) => ({ ...prev, dashboard: true }));
+        return;
+      }
+
+      if (tab === "settings") {
+        if (!runtime.state.loadedTabs.settings) {
+          const result = await loadVersionInfo();
+          if (result.status !== "success") return;
+          setters.setLoadedTabs((prev) => ({ ...prev, settings: true }));
+        }
         return;
       }
 
@@ -181,10 +195,22 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
     setters.setPending((prev) => ({ ...prev, refreshTab: tab }));
     try {
       if (tab === "dashboard") {
-        const results = await Promise.all([loadScanStatus(), loadDirectoryScanResult(), loadVersionInfo()]);
+        const results = await Promise.all([
+          loadScanStatus(),
+          loadDirectoryScanResult(),
+          loadVersionInfo(),
+          loadLogs({ page: runtime.state.logsPager.page || 1 })
+        ]);
         if (generation !== refreshGeneration) return;
         if (results.some((result) => result.status !== "success")) return;
         notifySuccess(runtime.t("toast.dashboardRefreshedTitle"));
+        return;
+      }
+
+      if (tab === "settings") {
+        const result = await loadVersionInfo();
+        if (generation !== refreshGeneration) return;
+        if (result.status === "success") notifySuccess(runtime.t("toast.settingsRefreshedTitle"));
         return;
       }
 

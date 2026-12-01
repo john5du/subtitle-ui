@@ -50,14 +50,7 @@ const localeBootstrapScript = `
     const locale = storedLocale === "en" || storedLocale === "zh-CN"
       ? storedLocale
       : (String(window.navigator.language || "").toLowerCase().startsWith("zh") ? "zh-CN" : "en");
-    const viewKey = "subtitle-ui:library-view";
-    const storedView = window.localStorage.getItem(viewKey);
-    const libraryView = storedView === "list" ? "list" : "card";
     window.__subtitleUiLocale = locale;
-    window.__subtitleUiLibraryView = libraryView;
-    const sidebarKey = "subtitle-ui:sidebar-collapsed";
-    const storedSidebarCollapsed = window.localStorage.getItem(sidebarKey);
-    window.__subtitleUiSidebarCollapsed = storedSidebarCollapsed === "true";
     document.documentElement.lang = locale;
 
     const themeKey = "subtitle-ui:theme";
@@ -79,8 +72,6 @@ const localeBootstrapScript = `
     }
   } catch {
     window.__subtitleUiLocale = "zh-CN";
-    window.__subtitleUiLibraryView = "card";
-    window.__subtitleUiSidebarCollapsed = false;
     window.__subtitleUiTheme = "system";
     document.documentElement.lang = "zh-CN";
     document.documentElement.classList.add("dark");

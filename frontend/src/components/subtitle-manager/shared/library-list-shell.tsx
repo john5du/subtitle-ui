@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { PanelLeftClose, PanelLeftOpen, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Pager } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -16,45 +15,34 @@ import { PagerView } from "./pager-view";
 import { useDebouncedDraftQuery } from "./use-debounced-draft-query";
 
 export function LibraryListShell({
+  title,
   query,
   onQueryChange,
   searchAriaLabel,
   searchPlaceholder,
   sortControl,
-  viewToggle,
   onRefresh,
   refreshing,
   refreshDisabled,
   refreshLabel,
-  sidebarCollapsed = false,
-  sidebarToggleLabel,
-  onToggleSidebar,
   pending,
   pager,
   onSetPage,
-  scrollSoft = false,
   children
 }: {
+  title?: string;
   query: string;
   onQueryChange: (value: string) => void;
   searchAriaLabel: string;
   searchPlaceholder: string;
   sortControl: ReactNode;
-  viewToggle: ReactNode;
   onRefresh: () => void | Promise<void>;
   refreshing: boolean;
   refreshDisabled: boolean;
   refreshLabel: string;
-  sidebarCollapsed?: boolean;
-  sidebarToggleLabel?: string;
-  onToggleSidebar?: () => void;
   pending: boolean;
-  hasItems: boolean;
-  updatingLabel: string;
-  overlayLabel?: string;
   pager: Pager;
   onSetPage: (page: number) => void;
-  scrollSoft?: boolean;
   children: ReactNode;
 }) {
   const [draftQuery, setDraftQuery] = useDebouncedDraftQuery(query, onQueryChange);
@@ -67,26 +55,26 @@ export function LibraryListShell({
   }, [pager.page]);
 
   return (
-    <Card className="surface-panel flex h-full flex-col" aria-busy={busy || undefined}>
-      <CardHeader className="space-y-3 p-3 sm:p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="hidden items-center gap-2 lg:flex">
-            {onToggleSidebar && sidebarToggleLabel ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                onClick={onToggleSidebar}
-                aria-label={sidebarToggleLabel}
-                title={sidebarToggleLabel}
-              >
-                {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-              </Button>
+    <div className="flex h-full min-h-0 flex-col bg-background" aria-busy={busy || undefined}>
+      {/* Sticky cinema toolbar */}
+      <header className="shrink-0 bg-background/85 px-4 py-3 backdrop-blur-md sm:px-6 lg:flex lg:h-16 lg:items-center lg:py-0">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            {title ? (
+              <div className="flex min-w-0 items-baseline gap-2.5">
+                <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">{title}</h1>
+                {pager.total > 0 ? (
+                  <span className="shrink-0 rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+                    {pager.total}
+                  </span>
+                ) : null}
+              </div>
             ) : null}
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon-sm"
+              className="hidden text-muted-foreground hover:text-foreground lg:inline-flex"
               onClick={() => void onRefresh()}
               disabled={refreshDisabled}
               aria-label={refreshLabel}
@@ -95,7 +83,8 @@ export function LibraryListShell({
               {busy ? <SpinnerIcon className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
             </Button>
           </div>
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end xl:w-auto">
+
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
             <ClearableSearchInput
               value={draftQuery}
               onChange={setDraftQuery}
@@ -104,18 +93,19 @@ export function LibraryListShell({
             />
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               {sortControl}
-              {viewToggle}
             </div>
           </div>
         </div>
-      </CardHeader>
+      </header>
 
-      <CardContent className="relative flex min-h-0 flex-1 flex-col p-0">
-        <ScrollArea viewportRef={scrollViewportRef} className={cn("min-h-0 flex-1", scrollSoft && "surface-subtle")}>
-          <div className={cn(showPager && "pb-3")}>{children}</div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <ScrollArea viewportRef={scrollViewportRef} className="min-h-0 flex-1">
+          <div className={cn("px-4 py-4 sm:px-6 sm:py-5", showPager && "pb-6")}>{children}</div>
         </ScrollArea>
-        <PagerView pager={pager} onSetPage={onSetPage} disabled={pending} />
-      </CardContent>
-    </Card>
+        <div className="shrink-0 bg-background/90 px-2 backdrop-blur-sm">
+          <PagerView pager={pager} onSetPage={onSetPage} disabled={pending} />
+        </div>
+      </div>
+    </div>
   );
 }

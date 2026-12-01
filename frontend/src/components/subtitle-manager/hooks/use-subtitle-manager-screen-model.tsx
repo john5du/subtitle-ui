@@ -1,27 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Film, LayoutDashboard, Tv } from "lucide-react";
+import { Activity, Film, Settings, Tv } from "lucide-react";
 
 import { useSubtitleManager } from "@/hooks/use-subtitle-manager";
-import { DEFAULT_PAGE_SIZE } from "@/hooks/use-subtitle-manager/state";
 import { useI18n } from "@/lib/i18n";
 import type { ActiveTab, Video } from "@/lib/types";
 
-import type { LibraryViewMode, SubtitleDetailsPanelHandle, TvDrawerMode } from "../types";
-
-const LIBRARY_VIEW_STORAGE_KEY = "subtitle-ui:library-view";
-const SIDEBAR_COLLAPSED_STORAGE_KEY = "subtitle-ui:sidebar-collapsed";
-
-declare global {
-  interface Window {
-    __subtitleUiSidebarCollapsed?: boolean;
-  }
-}
-
-function isLibraryViewMode(value: string | null | undefined): value is LibraryViewMode {
-  return value === "list" || value === "card";
-}
+import type { SubtitleDetailsPanelHandle, TvDrawerMode } from "../types";
 
 export function useSubtitleManagerScreenModel() {
   const { t } = useI18n();
@@ -44,41 +30,14 @@ export function useSubtitleManagerScreenModel() {
   const [tvDrawerOpen, setTvDrawerOpen] = useState(false);
   const [tvDrawerMode, setTvDrawerMode] = useState<TvDrawerMode>("manage");
   const [pendingMovieUploadPick, setPendingMovieUploadPick] = useState(false);
-  const [libraryViewMode, setLibraryViewMode] = useState<LibraryViewMode>(() => {
-    if (typeof window === "undefined") {
-      return "card";
-    }
-    try {
-      const bootstrapView = window.__subtitleUiLibraryView;
-      if (isLibraryViewMode(bootstrapView)) {
-        return bootstrapView;
-      }
-      const storedView = window.localStorage.getItem(LIBRARY_VIEW_STORAGE_KEY);
-      return isLibraryViewMode(storedView) ? storedView : "card";
-    } catch {
-      return "card";
-    }
-  });
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    if (typeof window === "undefined") {
-      return false;
-    }
-    try {
-      if (typeof window.__subtitleUiSidebarCollapsed === "boolean") {
-        return window.__subtitleUiSidebarCollapsed;
-      }
-      return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "true";
-    } catch {
-      return false;
-    }
-  });
   const movieDetailsRef = useRef<SubtitleDetailsPanelHandle | null>(null);
 
-  const navItems = useMemo<Array<{ key: ActiveTab; icon: ReactNode; label: string }>>(
+  const navItems = useMemo<Array<{ key: ActiveTab; group: "library" | "system"; icon: ReactNode; label: string }>>(
     () => [
-      { key: "tv", icon: <Tv className="h-5 w-5" />, label: t("nav.tv") },
-      { key: "movie", icon: <Film className="h-5 w-5" />, label: t("nav.movie") },
-      { key: "dashboard", icon: <LayoutDashboard className="h-5 w-5" />, label: t("settings.title") }
+      { key: "tv", group: "library", icon: <Tv className="h-4 w-4" />, label: t("nav.tv") },
+      { key: "movie", group: "library", icon: <Film className="h-4 w-4" />, label: t("nav.movie") },
+      { key: "dashboard", group: "system", icon: <Activity className="h-4 w-4" />, label: t("nav.overview") },
+      { key: "settings", group: "system", icon: <Settings className="h-4 w-4" />, label: t("nav.settings") }
     ],
     [t]
   );
@@ -142,10 +101,6 @@ export function useSubtitleManagerScreenModel() {
     void tvLoadWorkspace(path);
   }, [tvSelectSeries, tvLoadWorkspace]);
 
-  const toggleSidebarCollapsed = useCallback(() => {
-    setSidebarCollapsed((current) => !current);
-  }, []);
-
   useEffect(() => {
     if (!movieManagerOpen || !pendingMovieUploadPick) {
       return;
@@ -159,63 +114,33 @@ export function useSubtitleManagerScreenModel() {
     return () => window.clearTimeout(timer);
   }, [movieManagerOpen, pendingMovieUploadPick]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    try {
-      window.localStorage.setItem(LIBRARY_VIEW_STORAGE_KEY, libraryViewMode);
-      window.__subtitleUiLibraryView = libraryViewMode;
-    } catch {
-      window.__subtitleUiLibraryView = libraryViewMode;
-    }
-  }, [libraryViewMode]);
-
-  const setMoviePageSize = movie.setPageSize;
-  const setTvPageSize = tv.setPageSize;
-
-  useEffect(() => {
-    if (libraryViewMode !== "list") {
-      return;
-    }
-    setMoviePageSize(DEFAULT_PAGE_SIZE);
-    setTvPageSize(DEFAULT_PAGE_SIZE);
-  }, [libraryViewMode, setMoviePageSize, setTvPageSize]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    try {
-      window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(sidebarCollapsed));
-      window.__subtitleUiSidebarCollapsed = sidebarCollapsed;
-    } catch {
-      window.__subtitleUiSidebarCollapsed = sidebarCollapsed;
-    }
-  }, [sidebarCollapsed]);
+  const handleSwitchTab = useCallback(
+    async (tab: ActiveTab) => {
+      setMovieManagerOpen(false);
+      setTvDrawerOpen(false);
+      await actions.switchTab(tab);
+    },
+    [actions]
+  );
 
   const shellModel = useMemo(() => ({
       activeTab,
       navItems,
-      sidebarCollapsed,
-      toggleSidebarCollapsed,
       operationLocked,
       scanPending,
       refreshPending,
-      switchTab: actions.switchTab,
+      switchTab: handleSwitchTab,
       triggerScan: actions.triggerScan,
       refreshActiveTab: actions.refreshActiveTab
     }), [
       actions.refreshActiveTab,
-      actions.switchTab,
       actions.triggerScan,
       activeTab,
+      handleSwitchTab,
       navItems,
       operationLocked,
       refreshPending,
-      scanPending,
-      sidebarCollapsed,
-      toggleSidebarCollapsed
+      scanPending
     ]);
 
   const dashboardModel = useMemo(() => ({
@@ -237,8 +162,6 @@ export function useSubtitleManagerScreenModel() {
       setQuery: movie.setQuery,
       videos: movie.videos,
       pager: movie.pager,
-      viewMode: libraryViewMode,
-      setViewMode: setLibraryViewMode,
       sortBy: movie.sortBy,
       sortOrder: movie.sortOrder,
       setSortBy: movie.setSortBy,
@@ -265,8 +188,7 @@ export function useSubtitleManagerScreenModel() {
       openMovieManager,
       openMovieUploadPicker,
       pending.movieList,
-      selectedMovie,
-      libraryViewMode
+      selectedMovie
     ]);
 
   const tvModel = useMemo(() => ({
@@ -274,8 +196,6 @@ export function useSubtitleManagerScreenModel() {
       setQuery: tv.setQuery,
       rows: tv.rows,
       pager: tv.pager,
-      viewMode: libraryViewMode,
-      setViewMode: setLibraryViewMode,
       sortBy: tv.sortBy,
       sortOrder: tv.sortOrder,
       setSortBy: tv.setSortBy,
@@ -328,8 +248,7 @@ export function useSubtitleManagerScreenModel() {
       tv.sortBy,
       tv.sortOrder,
       tv.toggleSortOrder,
-      tv.videos,
-      libraryViewMode
+      tv.videos
     ]);
 
   const subtitleActionsModel = useMemo(() => ({

@@ -34,6 +34,10 @@ export const enMessages = {
 
   "nav.movie": "Movie",
   "nav.tv": "TV",
+  "nav.overview": "Overview",
+  "nav.settings": "Settings",
+  "nav.libraryGroup": "Library",
+  "nav.systemGroup": "System",
 
   "sidebar.tagline": "Simple, efficient subtitle operations.",
   "sidebar.changeTheme": "Theme",
@@ -195,7 +199,8 @@ export const enMessages = {
   "toast.scanWarningsTitle": "Scan done with warnings",
   "toast.scanWarningsDetail": "{count} videos indexed, {warnings} directory warnings",
   "toast.scanSuccessMessage": "{count} videos indexed",
-  "toast.dashboardRefreshedTitle": "Settings refreshed",
+  "toast.dashboardRefreshedTitle": "Overview refreshed",
+  "toast.settingsRefreshedTitle": "Settings refreshed",
   "toast.logsClearedTitle": "Logs cleared",
   "toast.tvRefreshedTitle": "TV refreshed",
   "toast.movieRefreshedTitle": "Movies refreshed",
@@ -521,6 +526,41 @@ export const enMessages = {
   "logs.videoStatus": "videoId: {videoId} | status: {status}",
   "logs.details": "details: {details}",
   "logs.refreshing": "Refreshing logs...",
+
+  "overview.title": "Library Overview",
+  "overview.subtitle": "Monitor indexing status, library counts, and recent subtitle activity.",
+  "overview.scanNow": "Scan Library",
+  "overview.scanning": "Scanning…",
+  "overview.totalVideos": "Indexed Videos",
+  "overview.movieDirs": "Movie Folders",
+  "overview.tvSeries": "TV Series",
+  "overview.warnings": "Warnings",
+  "overview.recentLogs": "Recent Activity",
+  "overview.lastScan": "Last scan",
+  "overview.neverScanned": "Not yet scanned",
+
+  "settings.subtitle": "Configure appearance, scheduled scans, subtitle providers, and integrations.",
+  "settings.tab.general": "General",
+  "settings.tab.scan": "Library Scan",
+  "settings.tab.providers": "Providers",
+  "settings.tab.integrations": "Integrations",
+  "settings.tab.advanced": "Conversion & MCP",
+
+  "movie.missingSubtitle": "No Sub",
+  "movie.subtitleTrackCount": "{count} sub",
+  "movie.backToLibrary": "Back to Movies",
+  "tv.allSubtitled": "Complete",
+  "tv.missingSubtitlesBadge": "{count} missing",
+  "tv.workspaceSingle": "Episodes",
+  "tv.workspaceBatch": "Season Batch",
+  "tv.episodesHeading": "Episodes",
+  "tv.backToLibrary": "Back to TV",
+
+  "details.externalSubtitles": "External Subtitles",
+  "details.embeddedSubtitles": "Embedded Tracks",
+  "details.embeddedReadonly": "Read-only",
+  "details.searchSubhd": "Search SubHD",
+  "details.uploadSubtitle": "Upload",
 } as const;
 
 export type MessageKey = keyof typeof enMessages;

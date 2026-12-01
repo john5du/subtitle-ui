@@ -164,7 +164,7 @@ describe("logs and refresh outcomes", () => {
     });
   }
 
-  for (const tab of ["movie", "tv", "dashboard"] satisfies ActiveTab[]) {
+  for (const tab of ["movie", "tv", "dashboard", "settings"] satisfies ActiveTab[]) {
     for (const ok of [true, false]) {
       test(`${tab} refresh ${ok ? "reports success" : "does not report success on failure"}`, async () => {
         const h = harness(); const requests = deferredFetch(); h.setters.setActiveTab(tab);
@@ -192,7 +192,7 @@ describe("logs and refresh outcomes", () => {
     const h = harness(); const requests = deferredFetch(); h.setters.setActiveTab("dashboard");
     const first = h.workspace.refreshActiveTab();
     const second = h.workspace.refreshActiveTab();
-    expect(requests).toHaveLength(3);
+    expect(requests).toHaveLength(4);
     requests.forEach((request) => request.reply(page("fresh")));
     await Promise.all([first, second]);
     expect(h.successes).toHaveLength(1);

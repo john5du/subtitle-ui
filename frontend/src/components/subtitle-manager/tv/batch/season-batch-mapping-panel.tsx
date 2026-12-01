@@ -93,14 +93,13 @@ export function SeasonBatchMappingBody(props: MappingPanelProps) {
         <Button
           type="button"
           variant="outline"
-          size="icon"
-          className="h-8 w-8"
+          size="sm"
+          className="h-8 gap-1.5 px-3 text-xs"
           disabled={busy || batchPreparing || uploading}
           onClick={backToSelectStep}
-          title={t("batch.backToSelect")}
-          aria-label={t("batch.backToSelect")}
         >
           <ArrowLeft className="h-3.5 w-3.5" />
+          <span>{t("batch.backToSelect")}</span>
         </Button>
       </div>
 
@@ -210,7 +209,6 @@ export function SeasonBatchMappingFooter(props: MappingPanelProps) {
   const {
     t,
     busy,
-    uploading,
     batchPreparing,
     batchRawEntries,
     showBatchLanguageSelector,
@@ -232,81 +230,85 @@ export function SeasonBatchMappingFooter(props: MappingPanelProps) {
   } = props;
 
   return (
-    <div className="mt-4 shrink-0 space-y-3 border-t border-border pt-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        {showBatchLanguageSelector ? (
-          <div className="space-y-2 sm:w-[180px]">
-            <p className="text-caption font-semibold text-foreground-muted">
-              {t("common.language")}
-            </p>
-            <Select
-              value={batchLanguagePreference === "any" ? batchLanguageOptions[0] : batchLanguagePreference}
-              onValueChange={(value) => setBatchLanguagePreference(value as BatchLanguagePreference)}
-              disabled={Boolean(batchResult) || busy || batchPreparing || batchRawEntries.length === 0}
-            >
-              <SelectTrigger size="sm" className="w-full">
-                <SelectValue placeholder={t("common.language")} />
-              </SelectTrigger>
-              <SelectContent>
-                {batchLanguageOptions.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {formatLanguageTypeLabel(item, t)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
+    <div className="shrink-0 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:px-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          {showBatchLanguageSelector ? (
+            <div className="space-y-1.5 sm:w-[170px]">
+              <p className="text-caption font-medium text-muted-foreground">{t("common.language")}</p>
+              <Select
+                value={batchLanguagePreference === "any" ? batchLanguageOptions[0] : batchLanguagePreference}
+                onValueChange={(value) => setBatchLanguagePreference(value as BatchLanguagePreference)}
+                disabled={Boolean(batchResult) || busy || batchPreparing || batchRawEntries.length === 0}
+              >
+                <SelectTrigger size="sm" className="w-full">
+                  <SelectValue placeholder={t("common.language")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {batchLanguageOptions.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {formatLanguageTypeLabel(item, t)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
-        {showBatchFormatSelector ? (
-          <div className="space-y-2 sm:w-[140px]">
-            <p className="text-caption font-semibold text-foreground-muted">{t("common.format")}</p>
-            <Select
-              value={batchFormatPreference === "any" ? batchFormatOptions[0] : batchFormatPreference}
-              onValueChange={(value) => setBatchFormatPreference(normalizeSubtitleFormat(value))}
-              disabled={Boolean(batchResult) || busy || batchPreparing || batchRawEntries.length === 0}
-            >
-              <SelectTrigger size="sm" className="w-full">
-                <SelectValue placeholder={t("common.format")} />
-              </SelectTrigger>
-              <SelectContent>
-                {batchFormatOptions.map((ext) => (
-                  <SelectItem key={ext} value={ext}>
-                    {formatSubtitleExtLabel(ext)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
+          {showBatchFormatSelector ? (
+            <div className="space-y-1.5 sm:w-[130px]">
+              <p className="text-caption font-medium text-muted-foreground">{t("common.format")}</p>
+              <Select
+                value={batchFormatPreference === "any" ? batchFormatOptions[0] : batchFormatPreference}
+                onValueChange={(value) => setBatchFormatPreference(normalizeSubtitleFormat(value))}
+                disabled={Boolean(batchResult) || busy || batchPreparing || batchRawEntries.length === 0}
+              >
+                <SelectTrigger size="sm" className="w-full">
+                  <SelectValue placeholder={t("common.format")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {batchFormatOptions.map((ext) => (
+                    <SelectItem key={ext} value={ext}>
+                      {formatSubtitleExtLabel(ext)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
-        <div className="space-y-2 sm:w-[140px]">
-          <p className="text-caption font-semibold text-foreground-muted">{t("batch.label")}</p>
-          <Input
-            size="sm"
-            aria-label={t("batch.label")}
-            value={batchLabel}
-            maxLength={32}
-            placeholder="zh&en"
-            className="w-full"
-            disabled={Boolean(batchResult) || busy || batchPreparing}
-            onChange={(event) => setBatchLabel(event.target.value)}
-          />
+          <div className="space-y-1.5 sm:w-[140px]">
+            <p className="text-caption font-medium text-muted-foreground">{t("batch.label")}</p>
+            <Input
+              size="sm"
+              aria-label={t("batch.label")}
+              value={batchLabel}
+              maxLength={32}
+              placeholder="zh&en"
+              className="w-full"
+              disabled={Boolean(batchResult) || busy || batchPreparing}
+              onChange={(event) => setBatchLabel(event.target.value)}
+            />
+          </div>
         </div>
-      </div>
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:space-x-2 sm:gap-0">
-        <Button type="button" variant="outline" disabled={busy || batchPreparing || uploading} onClick={() => onComplete?.()}>
-          {t(batchResult ? "common.close" : "common.cancel")}
-        </Button>
-        <Button
-          type="button"
-          variant="default"
-          disabled={Boolean(batchResult) || busy || batchPreparing || batchSummary.mapped === 0 || (sourceMode === "subhd" && !subhdCacheToken)}
-          onClick={() => void submitSeasonBatch()}
-        >
-          {sourceMode === "subhd" ? t("batch.subhd.installMapped") : t("common.upload")}
-        </Button>
+        <div className="flex items-center justify-end gap-2">
+          {batchResult ? (
+            <Button type="button" variant="outline" size="sm" className="h-9 px-4" onClick={() => onComplete?.()}>
+              {t("tv.workspaceSingle")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              className="h-9 px-4 shadow-sm"
+              disabled={busy || batchPreparing || batchSummary.mapped === 0 || (sourceMode === "subhd" && !subhdCacheToken)}
+              onClick={() => void submitSeasonBatch()}
+            >
+              {sourceMode === "subhd" ? t("batch.subhd.installMapped") : t("common.upload")}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

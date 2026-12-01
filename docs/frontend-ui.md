@@ -25,7 +25,7 @@ settingsRowMinClassName  // min-h-[56px]
 
 ## Library list shell
 
-Movie / TV series lists share chrome via:
+Movie / TV series poster walls share chrome via:
 
 | Piece | Path |
 |-------|------|
@@ -34,24 +34,16 @@ Movie / TV series lists share chrome via:
 | Search input | `shared/clearable-search-input.tsx` |
 | Card grid math | `shared/card-grid.ts` + `use-card-grid-columns.ts` |
 | Poster card | `shared/library-poster-card.tsx` |
-| Sort / view | `shared/library-sort-control.tsx`, `library-view-toggle.tsx` |
+| Sort | `shared/library-sort-control.tsx` |
 | Pager | `shared/pager-view.tsx` |
 
-Feature panels (`movie-list-panel`, `tv-series-list-panel`) only supply columns, row/card renderers, and empty states.
+Feature panels (`movie-list-panel`, `tv-series-list-panel`) only supply sort options, card renderers, and empty states.
 
-## Drawers
+## Detail workspaces & navigation
 
-`DialogDrawerContent` accepts `size`:
-
-| Size | Desktop width | Use |
-|------|---------------|-----|
-| **md** | 680px / 760px xl | Movie subtitle manager |
-| **lg** | 840px / 1040px xl | Default dense drawer |
-| **xl** | 840px / 1240px xl | TV series workspace |
-
-Pass `className="p-0"` when the drawer body owns padding. Do not override width with one-off `sm:w-[min(...)]` unless updating tokens in `dialog.tsx` and this table.
-
-Close control is built into the drawer (top-right). See also `docs/frontend-dialogs.md` (Drawer section).
+- Desktop navigation uses a fixed compact icon rail with hover tooltips (`tv`, `movie`, `dashboard` overview/logs, `settings` tabbed configuration).
+- Movie and TV detail views (`MovieSubtitleDrawer`, `TvSubtitleDrawer`) render as full-workspace views (with cinema poster-backdrop hero, back button + `Esc` shortcut, and TV single-episode vs. season-batch mode toggle) rather than modal side drawers.
+- `DialogDrawerContent` remains available in `dialog.tsx` for any future drawer use cases (`md` 680/760px, `lg` 840/1040px, `xl` 840/1240px).
 
 ## Empty & settings rows
 

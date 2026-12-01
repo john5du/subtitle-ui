@@ -101,8 +101,6 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
 
   const uploadPending = subtitleAction?.kind === "upload" && subtitleAction.videoId === selectedVideo?.id;
   const downloadPending = subtitleAction?.kind === "download" && subtitleAction.videoId === selectedVideo?.id;
-  // When SubHD auto-download is available, local upload + site links live inside that dialog as fallbacks.
-  const showPrimaryUploadButton = showUploadButton && !canAutoDownload;
   const searchActionItems =
     showSearchLinks && !canAutoDownload && searchLinks
       ? [
@@ -112,13 +110,13 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
       : [];
   const hasActionToolbar =
     Boolean(selectedVideo) ||
-    showPrimaryUploadButton ||
+    showUploadButton ||
     canAutoDownload ||
     searchActionItems.length > 0 ||
     workflow.zipLoading ||
     Boolean(workflow.zipPickError);
   const detailsInfoGrid = selectedVideo ? (
-    <div className="flex flex-col divide-y divide-border overflow-hidden border border-border text-sm">
+    <div className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border text-sm">
       <InfoItem label={t("info.title")} value={selectedVideo.title || "-"} />
       <InfoItem label={t("info.year")} value={selectedVideo.year || "-"} />
       {showMediaType && <InfoItem label={t("info.mediaType")} value={selectedVideo.mediaType === "movie" ? t("info.movie") : t("info.tv")} />}
@@ -137,14 +135,14 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
 
   const rootClassName = cn(
     "flex h-full w-full min-h-0 flex-col",
-    embedded ? "bg-transparent" : "animate-fade-in-up rounded-lg bg-card text-card-foreground"
+    embedded ? "bg-background" : "animate-fade-in-up rounded-lg bg-card text-card-foreground"
   );
   const contentClassName = cn("flex min-h-0 flex-1 flex-col", embedded ? "gap-0" : "gap-4 p-4 pt-0");
 
   return (
     <div className={rootClassName}>
       {showHeader ? (
-        <div className={cn("shrink-0", embedded ? "border-b border-border px-4 py-3" : "flex flex-col space-y-1.5 p-4")}>
+        <div className={cn("shrink-0", embedded ? "border-b border-border/70 px-5 py-3.5" : "flex flex-col space-y-1.5 p-4")}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-2">
               {showPanelTitle && panelTitle ? (
@@ -176,16 +174,13 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
 
       <div className={contentClassName}>
         {!selectedVideo ? (
-          <div className={cn(
-            "flex flex-1 items-center justify-center p-6",
-            !embedded && "px-4"
-          )}>
+          <div className={cn("flex flex-1 items-center justify-center p-6", !embedded && "px-4")}>
             <EmptyPanel padded={false}>{emptyText}</EmptyPanel>
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
             {showMetaSection ? (
-              <div className={cn(embedded ? "border-b border-border px-4 py-3" : "mb-4")}>
+              <div className={cn(embedded ? "border-b border-border/70 px-5 py-3" : "mb-4")}>
                 {compactMeta ? (
                   <div className="surface-subtle space-y-3 rounded-[var(--radius)] p-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -217,142 +212,170 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
               aria-hidden
               onChange={workflow.onUploadFileChange}
             />
+
             {hasActionToolbar && (
-              <div className={cn(
-                "shrink-0",
-                embedded ? "border-b border-border px-4 py-3" : "mb-4 flex flex-col gap-3 surface-subtle p-3"
-              )}>
-                <div className="flex h-9 flex-wrap items-center gap-2">
-                  {canPlayPreview ? (
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="outline"
-                      disabled={busy || !selectedVideo}
-                      onClick={() => setPlayPreviewOpen(true)}
-                      title={t("common.playPreview")}
-                      aria-label={t("common.playPreview")}
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                    </Button>
+              <div
+                className={cn(
+                  "shrink-0",
+                  embedded ? "bg-background px-5 pt-4 pb-2 sm:px-6" : "mb-4 flex flex-col gap-3 surface-subtle p-3"
+                )}
+              >
+                <div className={cn(embedded && "mx-auto flex w-full max-w-4xl flex-col gap-3")}>
+                  {embedded ? (
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="truncate text-base font-semibold text-foreground" title={selectedVideo.title || selectedVideo.fileName}>
+                            {selectedVideo.title || selectedVideo.fileName}
+                          </h3>
+                          {selectedVideo.subtitles.length === 0 ? (
+                            <Badge variant="outline" className="surface-status-warning">
+                              {t("movie.missingSubtitle")}
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary">
+                              {t("tv.subtitleCount", { count: selectedVideo.subtitles.length })}
+                            </Badge>
+                          )}
+                          {canShowEmbedded ? (
+                            <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled compact />
+                          ) : null}
+                        </div>
+                        <p className="mt-1 truncate font-mono text-xs text-foreground-subtle" title={selectedVideo.fileName}>
+                          {selectedVideo.fileName}
+                        </p>
+                      </div>
+                    </div>
                   ) : null}
+
+                  <div className="flex flex-wrap items-center gap-2">
                   {canAutoDownload ? (
                     <Button
                       type="button"
-                      size="icon-sm"
+                      size="sm"
+                      className="h-8 gap-1.5 px-3 text-xs"
                       disabled={busy || workflow.zipLoading || !selectedVideo}
                       onClick={() => setDownloadDialogOpen(true)}
-                      title={downloadPending ? t("download.downloading") : t("common.search")}
-                      aria-label={downloadPending ? t("download.downloading") : t("common.search")}
                     >
                       {downloadPending ? <SpinnerIcon className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
+                      <span>{downloadPending ? t("download.downloading") : t("details.searchSubhd")}</span>
                     </Button>
                   ) : null}
-                  {showPrimaryUploadButton && (
+                  {showUploadButton ? (
                     <Button
                       type="button"
-                      size="icon-sm"
+                      size="sm"
                       variant={canAutoDownload ? "outline" : "default"}
+                      className="h-8 gap-1.5 px-3 text-xs"
                       disabled={busy || workflow.zipLoading}
                       onClick={workflow.openUploadPicker}
-                      title={uploadPending ? uploadingMessage || t("details.uploading") : t("movie.uploadSubtitleArchive")}
-                      aria-label={uploadPending ? uploadingMessage || t("details.uploading") : t("movie.uploadSubtitleArchive")}
                     >
-                      {uploadPending || workflow.zipLoading ? <SpinnerIcon className="h-3.5 w-3.5" /> : <UploadCloud className="h-3.5 w-3.5" />}
+                      {uploadPending || workflow.zipLoading ? (
+                        <SpinnerIcon className="h-3.5 w-3.5" />
+                      ) : (
+                        <UploadCloud className="h-3.5 w-3.5" />
+                      )}
+                      <span>{uploadPending ? uploadingMessage || t("details.uploading") : t("details.uploadSubtitle")}</span>
                     </Button>
-                  )}
-                  {workflow.zipLoading && <InlinePending label={t("details.parsingArchive")} />}
-                  {selectedVideo && embedded ? (
-                    <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
-                      <Badge variant="secondary" className="shrink-0">
-                        {t("tv.subtitleCount", { count: selectedVideo.subtitles.length })}
-                      </Badge>
-                      {canShowEmbedded ? (
-                        <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled compact />
-                      ) : null}
-                    </div>
                   ) : null}
+                  {canPlayPreview ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 gap-1.5 px-3 text-xs"
+                      disabled={busy || !selectedVideo}
+                      onClick={() => setPlayPreviewOpen(true)}
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      <span>{t("common.playPreview")}</span>
+                    </Button>
+                  ) : null}
+                  {workflow.zipLoading && <InlinePending label={t("details.parsingArchive")} />}
                   {searchActionItems.length > 0 && (
-                    <div className="ml-auto flex h-9 flex-wrap items-center justify-end gap-1.5">
+                    <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
                       {searchActionItems.map((item) => (
                         <Button
                           key={item.label}
                           type="button"
                           variant="outline"
-                          size="icon-sm"
-                          title={item.label}
-                          aria-label={item.label}
+                          size="sm"
+                          className="h-8 gap-1.5 px-2.5 text-xs"
                           asChild
                         >
                           <a href={item.href} target="_blank" rel="noreferrer">
                             <ExternalLink className="h-3.5 w-3.5" />
+                            <span>{item.label}</span>
                           </a>
                         </Button>
                       ))}
                     </div>
                   )}
                 </div>
-                {workflow.zipPickError && (
-                  <div className="surface-status-destructive mt-2 flex items-start gap-2 border p-2 text-sm">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                    <span className="min-w-0 break-words">{workflow.zipPickError}</span>
-                  </div>
-                )}
+                  {workflow.zipPickError && (
+                    <div className="surface-status-destructive flex items-start gap-2 rounded-lg border p-2.5 text-sm">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                      <span className="min-w-0 break-words">{workflow.zipPickError}</span>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
             <div className={cn("min-h-0 flex-1 overflow-hidden", !embedded && "surface-subtle", flashSubtitleList && "animate-highlight-flash")}>
               <ScrollArea className="h-full">
-                  <div className="space-y-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                    {selectedVideo.subtitles.length === 0 ? (
-                      <div className="px-2 py-8 text-center text-sm text-muted-foreground">{t("common.noSubtitles")}</div>
-                    ) : (
-                      selectedVideo.subtitles.map((subtitle) => {
-                        const deletePending = subtitleAction?.kind === "delete" && subtitleAction.subtitleId === subtitle.id;
-                        return (
-                          <SubtitleTrackCard
-                            key={subtitle.id}
-                            subtitle={subtitle}
-                            busy={busy}
-                            subtitleAction={subtitleAction}
-                            formatTime={formatTime}
-                            replaceInputRef={(node) => workflow.setReplaceInputNode(subtitle.id, node)}
-                            onReplaceFileChange={(event) => {
-                              void workflow.onReplaceFilePicked(subtitle, event);
-                            }}
-                            onPreview={() => void workflow.openStoredSubtitlePreview(subtitle)}
-                            onReplaceClick={() => workflow.replaceInputRef.current[subtitle.id]?.click()}
-                            onConvert={() => {
-                              workflow.setPendingConvertSubtitle(subtitle);
-                              workflow.setConvertSourceEncoding("auto");
-                            }}
-                            onOffset={() => {
-                              workflow.setPendingOffsetSubtitle(subtitle);
-                              workflow.setOffsetSeconds("");
-                            }}
-                            onDelete={() => workflow.setDeleteDialogSubtitleId(subtitle.id)}
-                            deleteDialog={
-                              <DeleteSubtitleDialog
-                                open={workflow.deleteDialogSubtitleId === subtitle.id}
-                                onOpenChange={(open) => {
-                                  if (!open) {
-                                    workflow.setDeleteDialogSubtitleId((current) => (current === subtitle.id ? null : current));
-                                    return;
-                                  }
-                                  workflow.setDeleteDialogSubtitleId(subtitle.id);
-                                }}
-                                subtitle={subtitle}
-                                deletePending={deletePending}
-                                onConfirm={() => {
-                                  void workflow.confirmDeleteSubtitle(subtitle);
-                                }}
-                              />
-                            }
-                          />
-                        );
-                      })
-                    )}
-                  </div>
+                <div className={cn("space-y-3 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6", embedded && "mx-auto w-full max-w-4xl")}>
+                  {selectedVideo.subtitles.length === 0 ? (
+                    <EmptyPanel className="min-h-0 px-6 py-10" padded={false}>
+                      {t("common.noSubtitles")}
+                    </EmptyPanel>
+                  ) : (
+                    selectedVideo.subtitles.map((subtitle) => {
+                      const deletePending = subtitleAction?.kind === "delete" && subtitleAction.subtitleId === subtitle.id;
+                      return (
+                        <SubtitleTrackCard
+                          key={subtitle.id}
+                          subtitle={subtitle}
+                          busy={busy}
+                          subtitleAction={subtitleAction}
+                          formatTime={formatTime}
+                          replaceInputRef={(node) => workflow.setReplaceInputNode(subtitle.id, node)}
+                          onReplaceFileChange={(event) => {
+                            void workflow.onReplaceFilePicked(subtitle, event);
+                          }}
+                          onPreview={() => void workflow.openStoredSubtitlePreview(subtitle)}
+                          onReplaceClick={() => workflow.replaceInputRef.current[subtitle.id]?.click()}
+                          onConvert={() => {
+                            workflow.setPendingConvertSubtitle(subtitle);
+                            workflow.setConvertSourceEncoding("auto");
+                          }}
+                          onOffset={() => {
+                            workflow.setPendingOffsetSubtitle(subtitle);
+                            workflow.setOffsetSeconds("");
+                          }}
+                          onDelete={() => workflow.setDeleteDialogSubtitleId(subtitle.id)}
+                          deleteDialog={
+                            <DeleteSubtitleDialog
+                              open={workflow.deleteDialogSubtitleId === subtitle.id}
+                              onOpenChange={(open) => {
+                                if (!open) {
+                                  workflow.setDeleteDialogSubtitleId((current) => (current === subtitle.id ? null : current));
+                                  return;
+                                }
+                                workflow.setDeleteDialogSubtitleId(subtitle.id);
+                              }}
+                              subtitle={subtitle}
+                              deletePending={deletePending}
+                              onConfirm={() => {
+                                void workflow.confirmDeleteSubtitle(subtitle);
+                              }}
+                            />
+                          }
+                        />
+                      );
+                    })
+                  )}
+                </div>
               </ScrollArea>
             </div>
           </div>
