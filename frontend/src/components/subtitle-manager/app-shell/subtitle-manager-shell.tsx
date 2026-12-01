@@ -1,10 +1,11 @@
 import { memo, useCallback, useState } from "react";
 
 import Image from "next/image";
-import { LogOut, RefreshCw } from "lucide-react";
+import { Contrast, LogOut, Monitor, Moon, Sun } from "lucide-react";
 
 import { APP_REPOSITORY_URL, APP_VERSION } from "@/lib/app-version";
 import { useI18n } from "@/lib/i18n";
+import { useTheme, type ThemePreference } from "@/lib/theme";
 import type { TvSeriesSummary } from "@/lib/types";
 import { emitToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -25,10 +26,54 @@ import { DashboardPanel } from "../dashboard/dashboard-panel";
 import { SettingsPanel } from "../settings/settings-panel";
 import { MovieListPanel } from "../movie/movie-list-panel";
 import { MovieSubtitleDrawer } from "../movie/movie-subtitle-drawer";
-import { SpinnerIcon } from "../shared/pending-state";
 import { UploadBlockingOverlay } from "../shared/upload-blocking-overlay";
 import { TvSubtitleDrawer } from "../tv/tv-subtitle-drawer";
 import { TvSeriesListPanel } from "../tv/tv-series-list-panel";
+
+const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark", "oled"];
+
+function TopBarThemeButton() {
+  const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
+
+  const currentLabel =
+    theme === "light"
+      ? t("theme.light")
+      : theme === "dark"
+        ? t("theme.dark")
+        : theme === "oled"
+          ? t("theme.oled")
+          : t("theme.system");
+
+  const nextTheme = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length];
+  const titleText = `${t("sidebar.changeTheme")}: ${currentLabel}`;
+
+  const icon =
+    theme === "light" ? (
+      <Sun className="h-4 w-4" />
+    ) : theme === "dark" ? (
+      <Moon className="h-4 w-4" />
+    ) : theme === "oled" ? (
+      <Contrast className="h-4 w-4" />
+    ) : (
+      <Monitor className="h-4 w-4" />
+    );
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+      onClick={() => setTheme(nextTheme)}
+      aria-label={titleText}
+      title={titleText}
+    >
+      {icon}
+      <span className="hidden xl:inline">{currentLabel}</span>
+    </Button>
+  );
+}
 
 const ActiveWorkspace = memo(function ActiveWorkspace({
   shell,
@@ -128,7 +173,6 @@ const ActiveWorkspace = memo(function ActiveWorkspace({
             triggerScan={shell.triggerScan}
             logs={dashboard.logs}
             logsPager={dashboard.logsPager}
-            versionInfo={dashboard.versionInfo}
             onSetLogsPage={dashboard.setLogsPage}
             onRefreshLogs={dashboard.refreshLogs}
             onClearLogs={dashboard.clearLogs}
@@ -281,7 +325,6 @@ export function SubtitleManagerShell({
   const { shell, dashboard, movie, tv, subtitleActions, dialogs } = model;
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const activeTabLabel = shell.navItems.find((item) => item.key === shell.activeTab)?.label ?? shell.activeTab;
-
   const signOutLabel = t("auth.signOut");
   const refreshDisabled = shell.operationLocked;
   const refreshLabel = shell.refreshPending
@@ -293,218 +336,78 @@ export function SubtitleManagerShell({
     onSignOut?.();
   }, [onSignOut]);
 
-  const libraryItems = shell.navItems.filter((item) => item.group === "library");
-  const systemItems = shell.navItems.filter((item) => item.group === "system");
-  const isScanning = Boolean(dashboard.scanStatus?.running || shell.scanPending);
 
   return (
-    <div className="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-background lg:flex-row">
-      {/* Mobile top navigation */}
-      <header className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/80 bg-sidebar/95 px-2.5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md lg:hidden">
-        <a
-          href={APP_REPOSITORY_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="surface-transition ui-control focus-ring block h-9 w-9 shrink-0 rounded-lg bg-surface-subtle p-1.5"
-          title={`Subtitle UI v${APP_VERSION}`}
-          aria-label={t("sidebar.githubAria", { version: APP_VERSION })}
-        >
-          <Image src="/icon.svg" alt="" aria-hidden width={32} height={32} className="h-full w-full" />
-        </a>
-        <div
-          role="tablist"
-          aria-label={t("sidebar.nav")}
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
-        >
-          {shell.navItems.map((item) => {
-            const active = shell.activeTab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={item.label}
-                className={cn(
-                  "ui-control focus-ring-inset surface-transition inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60",
-                  active
-                    ? "bg-selection text-selection-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-                )}
-                disabled={subtitleActions.uploading || model.dashboard.pending.tabSwitch}
-                onClick={() => void shell.switchTab(item.key)}
-              >
-                <span className="flex h-4 w-4 items-center justify-center">{item.icon}</span>
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={refreshDisabled}
-          aria-label={refreshLabel}
-          title={refreshLabel}
-          onClick={() => void shell.refreshActiveTab()}
-        >
-          {shell.refreshPending ? <SpinnerIcon className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
-        </Button>
-        {showSignOut && onSignOut ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={signOutLabel}
-            title={signOutLabel}
-            onClick={openSignOutConfirm}
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
-        ) : null}
-      </header>
-
-      {/* Desktop compact cinema icon rail with hover tooltips */}
-      <aside className="relative z-30 hidden shrink-0 flex-col border-r border-border bg-sidebar lg:flex lg:h-full lg:w-[var(--sidebar-width-collapsed)]">
-        <div className="flex h-16 shrink-0 items-center justify-center px-2">
+    <div className="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-background">
+      {/* Unified Cinema Top Navigation Bar */}
+      <header className="relative z-30 shrink-0 bg-sidebar/85 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-xl sm:px-6 lg:py-0">
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 lg:h-14 lg:flex-nowrap">
+          {/* Left: Brand */}
           <a
             href={APP_REPOSITORY_URL}
             target="_blank"
             rel="noreferrer"
-            className="group surface-transition focus-ring relative flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 p-1.5 ring-1 ring-primary/25 hover:bg-primary/20"
+            className="surface-transition focus-ring flex shrink-0 items-center gap-2.5 rounded-lg p-1 text-foreground hover:opacity-90"
+            title={`Subtitle UI v${APP_VERSION}`}
             aria-label={t("sidebar.githubAria", { version: APP_VERSION })}
           >
-            <Image src="/icon.svg" alt="" aria-hidden width={28} height={28} className="h-full w-full" />
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-[var(--shadow-menu)] transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
-            >
-              <span>Subtitle UI</span>
-              <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">{`v${APP_VERSION}`}</span>
+            <Image src="/icon.svg" alt="" aria-hidden width={32} height={32} className="h-8 w-8 shrink-0" />
+            <span className="hidden text-sm font-semibold tracking-tight text-foreground sm:inline">
+              Subtitle UI
             </span>
           </a>
-        </div>
 
-        <nav role="tablist" aria-label={t("sidebar.nav")} className="flex min-h-0 flex-1 flex-col items-center gap-4 px-2 py-4">
-          {/* Library group */}
-          <div className="flex w-full flex-col items-center gap-1.5">
-            {libraryItems.map((item) => {
-              const active = shell.activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-label={item.label}
-                  className={cn(
-                    "group ui-control focus-ring-inset surface-transition relative flex h-10 w-10 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-60",
-                    active
-                      ? "bg-selection text-selection-foreground"
-                      : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-                  )}
-                  disabled={subtitleActions.uploading || model.dashboard.pending.tabSwitch}
-                  onClick={() => void shell.switchTab(item.key)}
-                >
-                  {active ? (
-                    <span className="absolute -left-2 top-2 bottom-2 w-1 rounded-r-full bg-primary" aria-hidden />
-                  ) : null}
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">{item.icon}</span>
-                  <span
-                    role="tooltip"
-                    className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-[var(--shadow-menu)] transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
-                  >
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="h-px w-7 bg-border/70" aria-hidden />
-
-          {/* System group */}
-          <div className="flex w-full flex-col items-center gap-1.5">
-            {systemItems.map((item) => {
-              const active = shell.activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-label={item.label}
-                  className={cn(
-                    "group ui-control focus-ring-inset surface-transition relative flex h-10 w-10 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-60",
-                    active
-                      ? "bg-selection text-selection-foreground"
-                      : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-                  )}
-                  disabled={subtitleActions.uploading || model.dashboard.pending.tabSwitch}
-                  onClick={() => void shell.switchTab(item.key)}
-                >
-                  {active ? (
-                    <span className="absolute -left-2 top-2 bottom-2 w-1 rounded-r-full bg-primary" aria-hidden />
-                  ) : null}
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">{item.icon}</span>
-                  <span
-                    role="tooltip"
-                    className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-[var(--shadow-menu)] transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
-                  >
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        {/* Sidebar footer */}
-        <div className="flex shrink-0 flex-col items-center gap-2 p-2.5 pb-3">
-          <button
-            type="button"
-            onClick={() => void shell.switchTab("dashboard")}
-            aria-label={isScanning ? t("dashboard.scanInProgress") : t("dashboard.scannerIdle")}
-            className="group surface-transition focus-ring-inset relative flex h-9 w-9 items-center justify-center rounded-lg bg-surface-subtle/80 hover:bg-surface-hover"
+          {/* Center: Main Navigation Pills */}
+          <nav
+            role="tablist"
+            aria-label={t("sidebar.nav")}
+            className="order-3 flex w-full items-center justify-start gap-1 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:justify-center sm:pb-0"
           >
-            <span
-              className={cn(
-                "h-2.5 w-2.5 shrink-0 rounded-full",
-                isScanning ? "animate-pulse bg-info" : "bg-success"
-              )}
-            />
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-[var(--shadow-menu)] transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
-            >
-              <span>{isScanning ? t("dashboard.scanInProgress") : t("dashboard.scannerIdle")}</span>
-              {dashboard.scanStatus ? (
-                <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
-                  {dashboard.scanStatus.videoCount}
-                </span>
-              ) : null}
-            </span>
-          </button>
+            {shell.navItems.map((item) => {
+              const active = shell.activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={item.label}
+                  className={cn(
+                    "ui-control focus-ring-inset surface-transition inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60",
+                    active
+                      ? "bg-selection text-selection-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                  )}
+                  disabled={subtitleActions.uploading || model.dashboard.pending.tabSwitch}
+                  onClick={() => void shell.switchTab(item.key)}
+                >
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center">{item.icon}</span>
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-          {showSignOut && onSignOut ? (
-            <button
-              type="button"
-              aria-label={signOutLabel}
-              onClick={openSignOutConfirm}
-              className="group ui-control focus-ring-inset surface-transition relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-            >
-              <LogOut className="h-4 w-4 shrink-0" />
-              <span
-                role="tooltip"
-                className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-[var(--shadow-menu)] transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+          {/* Right: Theme switcher + Sign out */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <TopBarThemeButton />
+
+            {showSignOut && onSignOut ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="h-8 w-8 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                aria-label={signOutLabel}
+                title={signOutLabel}
+                onClick={openSignOutConfirm}
               >
-                {signOutLabel}
-              </span>
-            </button>
-          ) : null}
+                <LogOut className="h-4 w-4" />
+              </Button>
+            ) : null}
+          </div>
         </div>
-      </aside>
+      </header>
 
       {showSignOut && onSignOut ? (
         <AlertDialog open={signOutConfirmOpen} onOpenChange={setSignOutConfirmOpen}>

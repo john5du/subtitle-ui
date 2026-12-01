@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Clapperboard, Film, RefreshCw, ScanLine, Trash2, Tv } from "lucide-react";
+import { AlertTriangle, Clapperboard, Clock, Film, RefreshCw, ScanLine, Trash2, Tv } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
 import type {
@@ -9,8 +9,7 @@ import type {
   OperationLog,
   Pager,
   ScanStatus,
-  UiPendingState,
-  VersionInfo
+  UiPendingState
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
@@ -43,29 +42,36 @@ function StatCard({
   tone?: "default" | "warning" | "primary";
 }) {
   return (
-    <div className="surface-panel flex items-center justify-between gap-4 p-4">
-      <div className="min-w-0 space-y-1">
-        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
-        <p
+    <div
+      className={cn(
+        "surface-panel surface-transition relative overflow-hidden rounded-xl p-4 sm:p-5",
+        tone === "primary" && "bg-gradient-to-br from-primary/10 via-card to-card"
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1.5">
+          <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+          <p
+            className={cn(
+              "font-mono text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl",
+              tone === "warning" ? "text-warning-muted" : tone === "primary" ? "text-primary" : "text-foreground"
+            )}
+          >
+            {value}
+          </p>
+        </div>
+        <div
           className={cn(
-            "font-mono text-2xl font-semibold tabular-nums tracking-tight",
-            tone === "warning" ? "text-warning-muted" : tone === "primary" ? "text-primary" : "text-foreground"
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+            tone === "warning"
+              ? "bg-warning-soft text-warning-muted"
+              : tone === "primary"
+                ? "bg-primary/15 text-primary ring-1 ring-primary/20"
+                : "bg-surface-subtle text-muted-foreground"
           )}
         >
-          {value}
-        </p>
-      </div>
-      <div
-        className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-          tone === "warning"
-            ? "bg-warning-soft text-warning-muted"
-            : tone === "primary"
-              ? "bg-primary/12 text-primary"
-              : "bg-surface-subtle text-muted-foreground"
-        )}
-      >
-        {icon}
+          {icon}
+        </div>
       </div>
     </div>
   );
@@ -94,7 +100,6 @@ export function DashboardPanel({
   triggerScan: () => Promise<void>;
   logs: OperationLog[];
   logsPager: Pager;
-  versionInfo: VersionInfo | null;
   onSetLogsPage: (page: number) => void;
   onRefreshLogs: (page?: number) => Promise<void>;
   onClearLogs: () => Promise<boolean>;
@@ -131,54 +136,50 @@ export function DashboardPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      {/* Sticky Header */}
-      <header className="shrink-0 bg-background/85 px-4 py-3 backdrop-blur-md sm:px-6 lg:flex lg:h-16 lg:items-center lg:py-0">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
+          {/* Page Header & Scan CTA */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight text-foreground">
               {t("overview.title")}
             </h1>
-          </div>
 
-          <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-2 rounded-full border border-border/80 bg-surface-subtle/80 px-3 py-1 text-xs sm:inline-flex">
-              <span
-                className={cn(
-                  "h-2 w-2 rounded-full",
-                  scanning ? "animate-pulse bg-info" : "bg-success"
-                )}
-              />
-              <span className="font-medium text-foreground">
-                {scanning ? t("dashboard.scanInProgress") : t("dashboard.scannerIdle")}
-              </span>
-              {scanStatus?.lastFinishedAt ? (
-                <>
-                  <span className="text-border" aria-hidden>·</span>
-                  <span className="text-muted-foreground">
-                    {t("overview.lastScan")}: {formatTime(scanStatus.lastFinishedAt)}
-                  </span>
-                </>
-              ) : null}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center gap-2 rounded-full bg-surface-subtle/80 px-3 py-1.5 text-xs">
+                <span
+                  className={cn(
+                    "h-2 w-2 shrink-0 rounded-full",
+                    scanning ? "animate-pulse bg-info" : "bg-success"
+                  )}
+                />
+                <span className="font-medium text-foreground">
+                  {scanning ? t("dashboard.scanInProgress") : t("dashboard.scannerIdle")}
+                </span>
+                {scanStatus?.lastFinishedAt ? (
+                  <>
+                    <span className="text-foreground-subtle" aria-hidden>·</span>
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                      <Clock className="h-3 w-3" />
+                      {formatTime(scanStatus.lastFinishedAt)}
+                    </span>
+                  </>
+                ) : null}
+              </div>
+
+              <Button
+                type="button"
+                size="sm"
+                className="h-9 gap-2 px-4 shadow-sm"
+                onClick={() => void triggerScan()}
+                disabled={operationLocked}
+              >
+                {scanning ? <SpinnerIcon className="h-4 w-4" /> : <ScanLine className="h-4 w-4" />}
+                <span>{scanning ? t("overview.scanning") : t("overview.scanNow")}</span>
+              </Button>
             </div>
-
-            <Button
-              type="button"
-              size="sm"
-              className="h-9 gap-2 px-4 shadow-sm"
-              onClick={() => void triggerScan()}
-              disabled={operationLocked}
-            >
-              {scanning ? <SpinnerIcon className="h-4 w-4" /> : <ScanLine className="h-4 w-4" />}
-              <span>{scanning ? t("overview.scanning") : t("overview.scanNow")}</span>
-            </Button>
           </div>
-        </div>
-      </header>
 
-      {/* Main Content */}
-      <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-6">
-          {/* Stat Cards */}
+          {/* KPI Stat Grid */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <StatCard
               label={t("overview.totalVideos")}
@@ -204,21 +205,47 @@ export function DashboardPanel({
             />
           </div>
 
-          {/* Embedded Operation Logs */}
-          <section className="surface-panel flex flex-col overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-sm font-semibold text-foreground">{t("overview.recentLogs")}</h2>
-                <Badge variant="secondary" className="font-mono text-xs">
-                  {t("dashboard.logCount", { count: logsPager.total })}
-                </Badge>
+          {/* Directory Scan Warnings (only when present) */}
+          {warningCount > 0 ? (
+            <div className="surface-status-warning rounded-xl border px-4 py-3.5">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="text-xs font-semibold">
+                    {t("overview.warnings")} ({warningCount})
+                  </p>
+                  <ul className="space-y-1 font-mono text-xs opacity-90">
+                    {directoryScan.errors.slice(0, 5).map((err) => (
+                      <li key={err} className="break-all">
+                        {err}
+                      </li>
+                    ))}
+                    {warningCount > 5 ? (
+                      <li className="font-sans text-xs opacity-80">
+                        {t("batch.summary.more", { count: warningCount - 5 })}
+                      </li>
+                    ) : null}
+                  </ul>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
+            </div>
+          ) : null}
+
+          {/* Recent Activity Feed */}
+          <section className="surface-panel flex flex-col overflow-hidden rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-5">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-base font-semibold tracking-tight text-foreground">{t("overview.recentLogs")}</h2>
+                <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+                  {t("dashboard.logCount", { count: logsPager.total })}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
                   disabled={pending.logs}
                   onClick={() => void onRefreshLogs(logsPager.page || 1)}
                 >
@@ -241,28 +268,31 @@ export function DashboardPanel({
 
             <div className="relative min-h-[16rem]">
               <ScrollArea viewportRef={logsViewportRef} className={cn("max-h-[34rem]", pending.logs && "is-pending")}>
-                <ul className="divide-y divide-border/70">
+                <ul className="divide-y divide-border">
                   {logs.map((log) => (
-                    <li key={log.id} className="surface-transition flex flex-col gap-1.5 px-4 py-3.5 hover:bg-surface-subtle/60 sm:px-5">
+                    <li
+                      key={log.id}
+                      className="surface-transition flex flex-col gap-1.5 px-4 py-3.5 hover:bg-surface-subtle/50 sm:px-5"
+                    >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="text-sm font-semibold text-foreground">{log.action}</span>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="text-sm font-medium text-foreground">{log.action}</span>
                           <Badge
                             variant={log.status === "ok" ? "success" : log.status === "error" ? "destructive" : "secondary"}
-                            className="text-[11px]"
+                            className="px-2 py-0 text-[11px]"
                           >
                             {log.status}
                           </Badge>
                         </div>
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                        <span className="shrink-0 font-mono text-xs text-foreground-subtle">
                           {formatTime(log.timestamp)}
                         </span>
                       </div>
-                      <p className="break-all font-mono text-xs text-foreground/85">
+                      <p className="break-all font-mono text-xs text-muted-foreground">
                         {log.targetPath || log.videoId || "-"}
                       </p>
                       {log.message ? (
-                        <p className="break-all text-xs text-muted-foreground">
+                        <p className="break-all text-xs text-foreground-subtle">
                           {t("logs.details", { details: log.message })}
                         </p>
                       ) : null}
@@ -280,7 +310,7 @@ export function DashboardPanel({
               {pending.logs ? <PanelLoadingOverlay label={t("logs.refreshing")} /> : null}
             </div>
 
-            <div className="px-2">
+            <div className="px-2 pb-1">
               <PagerView pager={logsPager} onSetPage={onSetLogsPage} disabled={pending.logs} />
             </div>
           </section>

@@ -32,12 +32,12 @@ export function useSubtitleManagerScreenModel() {
   const [pendingMovieUploadPick, setPendingMovieUploadPick] = useState(false);
   const movieDetailsRef = useRef<SubtitleDetailsPanelHandle | null>(null);
 
-  const navItems = useMemo<Array<{ key: ActiveTab; group: "library" | "system"; icon: ReactNode; label: string }>>(
+  const navItems = useMemo<Array<{ key: ActiveTab; icon: ReactNode; label: string }>>(
     () => [
-      { key: "tv", group: "library", icon: <Tv className="h-4 w-4" />, label: t("nav.tv") },
-      { key: "movie", group: "library", icon: <Film className="h-4 w-4" />, label: t("nav.movie") },
-      { key: "dashboard", group: "system", icon: <Activity className="h-4 w-4" />, label: t("nav.overview") },
-      { key: "settings", group: "system", icon: <Settings className="h-4 w-4" />, label: t("nav.settings") }
+      { key: "tv", icon: <Tv className="h-4 w-4" />, label: t("nav.tv") },
+      { key: "movie", icon: <Film className="h-4 w-4" />, label: t("nav.movie") },
+      { key: "dashboard", icon: <Activity className="h-4 w-4" />, label: t("nav.overview") },
+      { key: "settings", icon: <Settings className="h-4 w-4" />, label: t("nav.settings") }
     ],
     [t]
   );

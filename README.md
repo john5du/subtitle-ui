@@ -11,7 +11,7 @@ A Go + Next.js web application for managing subtitle files alongside a Jellyfin-
 ## Features
 
 - **Movie and TV libraries** — split browsing for `movies/` and `tv/` roots, with per-series season and episode drilldowns.
-- **Card and list views** — toggleable poster grid or compact table, with pagination and year sort.
+- **Cinema poster wall & floating pagination** — full-width 2:3 poster wall with frosted-glass subtitle status badges, floating bottom pagination capsule, and multi-field sorting.
 - **Chinese subtitle workflow** — Chinese UI support plus quick links to common Chinese subtitle search sites.
 - **One-click external search** — open Zimuku (`zimuku.org`) or SubHD (`subhd.tv`) in the browser from the selected title.
 - **SubHD in-app search/download** — backend provider (on by default): search, download, and install sidecars; TV season packs with prepare/install.
@@ -26,9 +26,9 @@ A Go + Next.js web application for managing subtitle files alongside a Jellyfin-
 - **Jellyfin (optional)** — notify library after subtitle changes; embedded track list; video play-preview via stream-ticket proxy (progressive or HLS).
 - **Posters** — reads `poster.*` / `folder.*` / `fanart.*` / `<base>-poster.*` next to the video (or at series root for TV) in `.jpg` / `.png` / `.bmp`.
 - **Automatic library scan** — startup full scan plus interval incremental rescan (default on, 1h; Settings / `GET|PUT /api/config/scan`).
-- **Dashboard** — scan status, discovered directory summary, recent operation log, provider settings (SubHD / Sonarr / Jellyfin).
+- **Overview & dedicated Settings** — Overview shows scan status, library stats, directory warnings, and embedded operation logs; Settings splits into 6 categories (General, Library Scan, Providers, Integrations, Subtitle Conversion, MCP).
 - **i18n** — English and 简体中文; preference persisted in `localStorage`.
-- **Theme** — light / dark / follow system, persisted in `localStorage`.
+- **Theme** — light / dark / OLED black / follow system, with one-click top-bar switching persisted in `localStorage`.
 
 ## Release process
 

@@ -18,7 +18,7 @@ export function SettingsActionRow({
   return (
     <div
       className={cn(
-        "flex flex-col items-stretch justify-between gap-3 p-3 sm:flex-row sm:items-center",
+        "flex flex-col items-stretch justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center",
         settingsRowMinClassName,
         !bare && "surface-panel",
         className

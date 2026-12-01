@@ -528,7 +528,6 @@ export const enMessages = {
   "logs.refreshing": "Refreshing logs...",
 
   "overview.title": "Library Overview",
-  "overview.subtitle": "Monitor indexing status, library counts, and recent subtitle activity.",
   "overview.scanNow": "Scan Library",
   "overview.scanning": "Scanning…",
   "overview.totalVideos": "Indexed Videos",
@@ -539,12 +538,10 @@ export const enMessages = {
   "overview.lastScan": "Last scan",
   "overview.neverScanned": "Not yet scanned",
 
-  "settings.subtitle": "Configure appearance, scheduled scans, subtitle providers, and integrations.",
   "settings.tab.general": "General",
   "settings.tab.scan": "Library Scan",
   "settings.tab.providers": "Providers",
   "settings.tab.integrations": "Integrations",
-  "settings.tab.advanced": "Conversion & MCP",
 
   "movie.missingSubtitle": "No Sub",
   "movie.subtitleTrackCount": "{count} sub",

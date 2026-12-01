@@ -47,7 +47,7 @@ export function LibraryListShell({
 }) {
   const [draftQuery, setDraftQuery] = useDebouncedDraftQuery(query, onQueryChange);
   const scrollViewportRef = useRef<HTMLDivElement | null>(null);
-  const showPager = Math.max(1, pager.totalPages) > 1 || pager.total > 0;
+  const hasMultiplePages = Math.max(1, pager.totalPages) > 1;
   const busy = pending || refreshing;
 
   useEffect(() => {
@@ -56,13 +56,13 @@ export function LibraryListShell({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background" aria-busy={busy || undefined}>
-      {/* Sticky cinema toolbar */}
-      <header className="shrink-0 bg-background/85 px-4 py-3 backdrop-blur-md sm:px-6 lg:flex lg:h-16 lg:items-center lg:py-0">
+      {/* Lightweight filter & sort bar (no double topbar) */}
+      <div className="shrink-0 px-4 pt-4 pb-2 sm:px-6">
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             {title ? (
-              <div className="flex min-w-0 items-baseline gap-2.5">
-                <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">{title}</h1>
+              <div className="flex min-w-0 items-baseline gap-2">
+                <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">{title}</h1>
                 {pager.total > 0 ? (
                   <span className="shrink-0 rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                     {pager.total}
@@ -74,7 +74,7 @@ export function LibraryListShell({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="hidden text-muted-foreground hover:text-foreground lg:inline-flex"
+              className="text-muted-foreground hover:text-foreground"
               onClick={() => void onRefresh()}
               disabled={refreshDisabled}
               aria-label={refreshLabel}
@@ -96,15 +96,15 @@ export function LibraryListShell({
             </div>
           </div>
         </div>
-      </header>
+      </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ScrollArea viewportRef={scrollViewportRef} className="min-h-0 flex-1">
-          <div className={cn("px-4 py-4 sm:px-6 sm:py-5", showPager && "pb-6")}>{children}</div>
+          <div className={cn("px-4 py-3 sm:px-6 sm:py-4", hasMultiplePages ? "pb-24" : "pb-6")}>
+            {children}
+          </div>
         </ScrollArea>
-        <div className="shrink-0 bg-background/90 px-2 backdrop-blur-sm">
-          <PagerView pager={pager} onSetPage={onSetPage} disabled={pending} />
-        </div>
+        <PagerView pager={pager} onSetPage={onSetPage} disabled={pending} variant="floating" />
       </div>
     </div>
   );

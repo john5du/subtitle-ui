@@ -217,10 +217,10 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
               <div
                 className={cn(
                   "shrink-0",
-                  embedded ? "bg-background px-5 pt-4 pb-2 sm:px-6" : "mb-4 flex flex-col gap-3 surface-subtle p-3"
+                  embedded ? "bg-background pt-1 pb-3" : "mb-4 flex flex-col gap-3 surface-subtle p-3"
                 )}
               >
-                <div className={cn(embedded && "mx-auto flex w-full max-w-4xl flex-col gap-3")}>
+                <div className={cn(embedded && "flex w-full flex-col gap-3")}>
                   {embedded ? (
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -324,7 +324,7 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
 
             <div className={cn("min-h-0 flex-1 overflow-hidden", !embedded && "surface-subtle", flashSubtitleList && "animate-highlight-flash")}>
               <ScrollArea className="h-full">
-                <div className={cn("space-y-3 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6", embedded && "mx-auto w-full max-w-4xl")}>
+                <div className={cn("space-y-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]", embedded ? "pt-1 pr-1" : "p-5 sm:px-6")}>
                   {selectedVideo.subtitles.length === 0 ? (
                     <EmptyPanel className="min-h-0 px-6 py-10" padded={false}>
                       {t("common.noSubtitles")}

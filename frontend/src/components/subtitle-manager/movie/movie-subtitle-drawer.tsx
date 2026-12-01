@@ -117,33 +117,6 @@ export const MovieSubtitleDrawer = forwardRef<SubtitleDetailsPanelHandle, MovieS
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-background">
-      {/* Top bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 bg-background/85 px-4 backdrop-blur-md sm:h-16 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          {onBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 px-2.5 text-muted-foreground hover:text-foreground"
-              onClick={onBack}
-              disabled={uploading}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>{t("movie.backToLibrary")}</span>
-            </Button>
-          ) : null}
-          {selectedVideo ? (
-            <span className="hidden truncate text-xs text-foreground-subtle sm:inline" title={selectedVideo.path}>
-              {selectedVideo.fileName}
-            </span>
-          ) : null}
-        </div>
-        {selectedVideo ? (
-          <MediaExternalLinks imdbId={selectedVideo.imdbId} tmdbId={selectedVideo.tmdbId} mediaType="movie" />
-        ) : null}
-      </header>
-
       <input
         ref={workflow.uploadInputRef}
         type="file"
@@ -159,7 +132,7 @@ export const MovieSubtitleDrawer = forwardRef<SubtitleDetailsPanelHandle, MovieS
       ) : (
         <ScrollArea className="min-h-0 flex-1">
           <div className="pb-[max(2rem,env(safe-area-inset-bottom))]">
-            {/* Cinema Backdrop Hero */}
+            {/* Cinema Backdrop Hero (seamless under global topbar) */}
             <section className="cinema-hero">
               {selectedVideo.posterUrl ? (
                 <>
@@ -177,7 +150,27 @@ export const MovieSubtitleDrawer = forwardRef<SubtitleDetailsPanelHandle, MovieS
                 aria-hidden
               />
 
-              <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:flex-row sm:items-end sm:gap-7 sm:px-6 sm:py-8">
+              <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-8">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                  {onBack ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-2 h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle/80 hover:text-foreground"
+                      onClick={onBack}
+                      disabled={uploading}
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>{t("movie.backToLibrary")}</span>
+                    </Button>
+                  ) : (
+                    <div />
+                  )}
+                  <MediaExternalLinks imdbId={selectedVideo.imdbId} tmdbId={selectedVideo.tmdbId} mediaType="movie" />
+                </div>
+
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
                 <div className="cinema-poster-frame w-28 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card sm:w-36">
                   <PosterThumbnail
                     src={selectedVideo.posterUrl}
@@ -291,10 +284,11 @@ export const MovieSubtitleDrawer = forwardRef<SubtitleDetailsPanelHandle, MovieS
                   {workflow.zipPickError ? <p className="text-sm text-destructive-muted">{workflow.zipPickError}</p> : null}
                 </div>
               </div>
+              </div>
             </section>
 
             {/* Subtitle Tracks Body */}
-            <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6 sm:px-6">
+            <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-foreground">
                   {t("details.externalSubtitles")}

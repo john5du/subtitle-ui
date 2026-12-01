@@ -231,7 +231,7 @@ export function SeasonBatchMappingFooter(props: MappingPanelProps) {
 
   return (
     <div className="shrink-0 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:px-6">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           {showBatchLanguageSelector ? (
             <div className="space-y-1.5 sm:w-[170px]">

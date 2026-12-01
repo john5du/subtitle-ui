@@ -430,8 +430,8 @@ export function TvSubtitleManagementPanel({
   if (variant === "drawer") {
     return (
       <div className={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
-        <div className="tv-workspace-wide min-h-0 flex-1 overflow-hidden">
-          <div className="flex h-full min-h-0 w-[300px] shrink-0 flex-col overflow-hidden bg-sidebar/55 xl:w-[340px]">
+        <div className="tv-workspace-wide min-h-0 flex-1 gap-6 overflow-hidden pt-2">
+          <div className="flex h-full min-h-0 w-[290px] shrink-0 flex-col overflow-hidden rounded-xl bg-sidebar/55 xl:w-[320px]">
             {episodesPane}
           </div>
           <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{subtitlesPane}</div>

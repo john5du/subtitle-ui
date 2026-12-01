@@ -52,9 +52,7 @@ export function LoginPage({
         onSubmit={handleSubmit}
       >
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15 p-2 ring-1 ring-primary/25">
-            <Image src="/icon.svg" alt="Subtitle UI" width={40} height={40} priority className="h-full w-full" />
-          </div>
+          <Image src="/icon.svg" alt="Subtitle UI" width={48} height={48} priority className="h-12 w-12 shrink-0" />
           <div className="min-w-0">
             <p className="text-base font-semibold tracking-tight text-foreground">Subtitle UI</p>
             <p className="font-mono text-xs text-muted-foreground">{`v${APP_VERSION}`}</p>

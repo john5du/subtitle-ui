@@ -177,7 +177,7 @@ export function TvSubtitleDrawer({
           aria-hidden
         />
 
-        <div className="px-4 pt-3 pb-3 sm:px-6 sm:pt-4">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-4 sm:px-6 sm:pt-5">
           {/* Row 1: Back link & external metadata links */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             {onBack ? (
@@ -376,7 +376,7 @@ export function TvSubtitleDrawer({
           />
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 overflow-hidden px-4 pb-4 sm:px-6">
           <TvSubtitleManagementPanel
             className="min-h-0 h-full flex-1 overflow-hidden"
             variant="drawer"

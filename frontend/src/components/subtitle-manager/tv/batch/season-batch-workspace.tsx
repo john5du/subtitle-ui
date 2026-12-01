@@ -48,7 +48,7 @@ export function TvSeasonBatchUploadWorkspace(props: TvSeasonBatchUploadWorkspace
 
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+          <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6">
             {batchPreparing || uploading || subhdSearching ? (
               <div className="flex flex-wrap items-center gap-2">
                 {batchPreparing ? <InlinePending label={t("batch.preparing")} /> : null}
@@ -76,7 +76,7 @@ export function TvSeasonBatchUploadWorkspace(props: TvSeasonBatchUploadWorkspace
 
       {showSelectStep && sourceMode === "subhd" ? (
         <div className="shrink-0 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 truncate text-xs text-muted-foreground">
               {selectedPack ? selectedPack.version || selectedPack.title || selectedPack.sid : t("batch.subhd.selectResult")}
             </p>

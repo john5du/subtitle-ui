@@ -530,7 +530,6 @@ export const zhCNMessages: MessageDictionary = {
   "logs.refreshing": "正在刷新日志...",
 
   "overview.title": "媒体库概览",
-  "overview.subtitle": "查看媒体库索引状态、扫描目录统计与近期字幕操作记录。",
   "overview.scanNow": "扫描媒体库",
   "overview.scanning": "扫描中…",
   "overview.totalVideos": "已索引视频",
@@ -541,12 +540,10 @@ export const zhCNMessages: MessageDictionary = {
   "overview.lastScan": "上次扫描",
   "overview.neverScanned": "尚未扫描",
 
-  "settings.subtitle": "管理外观偏好、定时扫描、字幕源与媒体服务器集成。",
   "settings.tab.general": "通用与外观",
   "settings.tab.scan": "媒体扫描",
   "settings.tab.providers": "字幕源",
   "settings.tab.integrations": "媒体服务",
-  "settings.tab.advanced": "转换与 MCP",
 
   "movie.missingSubtitle": "缺字幕",
   "movie.subtitleTrackCount": "{count} 轨",
