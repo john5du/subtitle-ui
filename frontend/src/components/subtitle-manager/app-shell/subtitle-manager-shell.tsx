@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -413,9 +414,16 @@ export function SubtitleManagerShell({
         <AlertDialog open={signOutConfirmOpen} onOpenChange={setSignOutConfirmOpen}>
           <AlertDialogContent size="sm">
             <AlertDialogHeader>
-              <AlertDialogTitle>{t("auth.signOutConfirmTitle")}</AlertDialogTitle>
-              <AlertDialogDescription>{t("auth.signOutConfirmDescription")}</AlertDialogDescription>
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
+                  <LogOut className="h-4 w-4" aria-hidden />
+                </span>
+                <AlertDialogTitle>{t("auth.signOutConfirmTitle")}</AlertDialogTitle>
+              </div>
             </AlertDialogHeader>
+            <AlertDialogBody>
+              <AlertDialogDescription>{t("auth.signOutConfirmDescription")}</AlertDialogDescription>
+            </AlertDialogBody>
             <AlertDialogFooter>
               <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction onClick={confirmSignOut}>{t("auth.signOut")}</AlertDialogAction>

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -320,9 +321,16 @@ export function DashboardPanel({
       <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("dashboard.clearLogsTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("dashboard.clearLogsDescription")}</AlertDialogDescription>
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
+                <Trash2 className="h-4 w-4" aria-hidden />
+              </span>
+              <AlertDialogTitle>{t("dashboard.clearLogsTitle")}</AlertDialogTitle>
+            </div>
           </AlertDialogHeader>
+          <AlertDialogBody>
+            <AlertDialogDescription>{t("dashboard.clearLogsDescription")}</AlertDialogDescription>
+          </AlertDialogBody>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending.logs}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction

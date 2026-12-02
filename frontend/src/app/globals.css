@@ -539,10 +539,10 @@ a:not(.artplayer-app a):focus-visible {
   outline-offset: 2px;
 }
 
-/* Reserve the scrollable body for short forms as well as dense dialogs. */
-[data-dialog-size="sm"] { overflow-y: auto; }
-[data-dialog-content] { --ring-offset: var(--popover); }
-[data-alert-dialog-content] { --ring-offset: var(--popover); }
+/* Keep sm modal bodies scrollable while header/footer stay pinned. */
+[data-dialog-size="sm"] { overflow: hidden; }
+[data-dialog-content] { --ring-offset: var(--background); }
+[data-alert-dialog-content] { --ring-offset: var(--background); }
 [data-dialog-size="md"],
 [data-dialog-size="lg"],
 [data-dialog-size="xl"] {

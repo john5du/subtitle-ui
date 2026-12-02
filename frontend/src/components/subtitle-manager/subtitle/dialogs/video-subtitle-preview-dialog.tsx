@@ -2,7 +2,9 @@
 
 import { useCommittedValue } from "@/hooks/use-committed-value";
 import { useEffect, useMemo, useState } from "react";
+import { Captions, Play } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogBody,
@@ -161,16 +163,26 @@ export function VideoSubtitlePreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="xl" className="gap-3">
+      <DialogContent size="xl">
         <DialogHeader>
-          <DialogTitle>{t("playback.previewTitleWithName", { name: title })}</DialogTitle>
+          <div className="flex items-center gap-3 pr-10">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+              <Play className="h-4 w-4" aria-hidden />
+            </span>
+            <DialogTitle className="truncate pr-0" title={title}>
+              {t("playback.previewTitleWithName", { name: title })}
+            </DialogTitle>
+          </div>
         </DialogHeader>
 
-        <DialogBody className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted-foreground">{t("playback.subtitleTrack")}</span>
+        <DialogBody className="gap-3 overflow-hidden">
+          <div className="surface-panel flex shrink-0 flex-wrap items-center gap-2.5 rounded-xl px-3.5 py-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Captions className="h-3.5 w-3.5 text-primary/80" aria-hidden />
+              <span>{t("playback.subtitleTrack")}</span>
+            </span>
             <Select value={selectedSubtitleId} onValueChange={setSelectedSubtitleId}>
-              <SelectTrigger className="h-9 w-[min(100%,20rem)]" size="sm">
+              <SelectTrigger className="w-[min(100%,22rem)]" size="sm">
                 <SelectValue placeholder={t("playback.noSubtitle")} />
               </SelectTrigger>
               <SelectContent>
@@ -184,32 +196,40 @@ export function VideoSubtitlePreviewDialog({
             </Select>
             {subtitleStatus === "loading" ? <InlinePending label={t("playback.subtitleLoading")} /> : null}
             {subtitleStatus === "error" ? (
-              <span className="text-xs text-destructive">{t("playback.subtitleFailed", { error: subtitleError })}</span>
+              <Badge variant="destructive" className="text-[11px]">
+                {t("playback.subtitleFailed", { error: subtitleError })}
+              </Badge>
             ) : null}
             {subtitleStatus === "empty" ? (
-              <span className="text-xs text-muted-foreground">{t("playback.subtitleEmpty")}</span>
+              <Badge variant="secondary" className="text-[11px]">
+                {t("playback.subtitleEmpty")}
+              </Badge>
             ) : null}
             {subtitleStatus === "unsupported" ? (
-              <span className="text-xs text-muted-foreground">{t("playback.subtitleUnsupported")}</span>
+              <Badge variant="warning" className="text-[11px]">
+                {t("playback.subtitleUnsupported")}
+              </Badge>
             ) : null}
           </div>
 
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[var(--radius)] border border-border bg-black">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-border/80 bg-black shadow-lg">
             {streamStatus === "loading" || streamStatus === "idle" ? (
               <div className="flex h-full min-h-[16rem] items-center justify-center">
                 <InlinePending label={t("playback.streamLoading")} />
               </div>
             ) : null}
             {streamStatus === "error" ? (
-              <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-2 p-4 text-center text-sm text-destructive">
-                <p>
-                  {/preview unavailable|unplayable|HDR|tonemap/i.test(streamError || "")
-                    ? t("playback.streamUnplayable")
-                    : t("playback.streamFailed", { error: streamError || "-" })}
-                </p>
-                {/preview unavailable|unplayable|HDR|tonemap/i.test(streamError || "") && streamError ? (
-                  <p className="max-w-lg text-xs text-muted-foreground">{streamError}</p>
-                ) : null}
+              <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-2 p-6 text-center">
+                <div className="surface-status-destructive max-w-lg space-y-1.5 rounded-xl border px-4 py-3 text-sm">
+                  <p>
+                    {/preview unavailable|unplayable|HDR|tonemap/i.test(streamError || "")
+                      ? t("playback.streamUnplayable")
+                      : t("playback.streamFailed", { error: streamError || "-" })}
+                  </p>
+                  {/preview unavailable|unplayable|HDR|tonemap/i.test(streamError || "") && streamError ? (
+                    <p className="text-xs opacity-85">{streamError}</p>
+                  ) : null}
+                </div>
               </div>
             ) : null}
             {showPlayer ? (
@@ -225,7 +245,7 @@ export function VideoSubtitlePreviewDialog({
               />
             ) : null}
             {playerError ? (
-              <div className="absolute inset-x-0 bottom-0 bg-black/70 p-2 text-center text-xs text-amber-200">
+              <div className="absolute inset-x-0 bottom-0 bg-black/75 px-3 py-2 text-center text-xs text-amber-200 backdrop-blur-md">
                 {t("playback.playerError", { error: playerError })}
               </div>
             ) : null}

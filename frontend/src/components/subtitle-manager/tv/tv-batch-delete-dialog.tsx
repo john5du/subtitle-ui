@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Trash2 } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
 import { subtitleLanguageDisplayText } from "@/lib/subtitle-language";
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -16,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +31,7 @@ import { DialogTitleWithHelp } from "@/components/ui/dialog-title-with-help";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+import { EmptyPanel } from "../shared/empty-panel";
 import { formatSeasonEpisodeText, parseVideoSeasonEpisode } from "./batch-utils";
 
 interface BatchDeleteRow {
@@ -173,18 +177,33 @@ export function TvBatchDeleteDialog({
       >
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitleWithHelp
-              title={t("tv.batchDeleteTitle")}
-              help={t("tv.batchDeleteDescription", {
-                series: seriesTitle || "-",
-                count: rows.length
-              })}
-            />
+            <div className="flex items-center gap-3 pr-10">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
+                <Trash2 className="h-4 w-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <DialogTitleWithHelp
+                  title={t("tv.batchDeleteTitle")}
+                  help={t("tv.batchDeleteDescription", {
+                    series: seriesTitle || "-",
+                    count: rows.length
+                  })}
+                  className="pr-0"
+                />
+              </div>
+            </div>
           </DialogHeader>
 
-          <DialogBody>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={operationBusy || rows.length === 0} onClick={allSelected ? clearSelection : selectAll}>
+          <DialogBody className="gap-3.5 overflow-hidden">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 px-3 text-xs"
+                disabled={operationBusy || rows.length === 0}
+                onClick={allSelected ? clearSelection : selectAll}
+              >
                 {allSelected ? t("tv.batchDeleteClearSelection") : t("tv.batchDeleteSelectAll")}
               </Button>
               {seasonOptions.map((option) => (
@@ -193,25 +212,26 @@ export function TvBatchDeleteDialog({
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="h-8 px-3 text-xs"
                   disabled={operationBusy || rows.length === 0 || option.season == null}
                   onClick={() => selectSeason(option.season)}
                 >
                   {t("tv.batchDeleteSelectSeason", { season: option.label })}
                 </Button>
               ))}
-              <span className="ml-auto text-xs text-muted-foreground">
+              <span className="ml-auto rounded-full bg-surface-subtle px-2.5 py-1 font-mono text-xs text-muted-foreground">
                 {t("tv.batchDeleteSelected", { selected: selectedCount, total: rows.length })}
               </span>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-hidden">
+            <div className="surface-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
               {rows.length === 0 ? (
-                <div className="surface-panel flex h-full min-h-[200px] items-center justify-center p-6 text-sm text-muted-foreground">
+                <EmptyPanel className="min-h-0 flex-1 border-0 bg-transparent p-6" padded={false}>
                   {t("common.noSubtitles")}
-                </div>
+                </EmptyPanel>
               ) : (
-                <ScrollArea className="h-full">
-                  <Table>
+                <ScrollArea className="min-h-0 flex-1">
+                  <Table containerClassName="border-0 rounded-none">
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-10" />
@@ -227,7 +247,8 @@ export function TvBatchDeleteDialog({
                         return (
                           <TableRow
                             key={row.key}
-                            className={cn(checked && "bg-surface-subtle")}
+                            data-state={checked ? "selected" : undefined}
+                            className={cn("cursor-pointer", checked && "bg-selection/55")}
                             onClick={() => {
                               if (!operationBusy) {
                                 toggleKey(row.key);
@@ -237,7 +258,7 @@ export function TvBatchDeleteDialog({
                             <TableCell className="w-10">
                               <input
                                 type="checkbox"
-                                className="h-4 w-4 accent-foreground"
+                                className="h-4 w-4 accent-primary"
                                 checked={checked}
                                 disabled={operationBusy}
                                 onChange={() => toggleKey(row.key)}
@@ -246,24 +267,26 @@ export function TvBatchDeleteDialog({
                               />
                             </TableCell>
                             <TableCell>
-                              <div className="text-xs font-semibold text-muted-foreground">{row.episodeCode}</div>
-                              <div className="max-w-[220px] truncate text-sm font-medium" title={row.episodeTitle}>
+                              <div className="font-mono text-xs font-semibold text-muted-foreground">{row.episodeCode}</div>
+                              <div className="max-w-[220px] truncate text-sm font-medium text-foreground" title={row.episodeTitle}>
                                 {row.episodeTitle}
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="max-w-[280px] truncate text-sm" title={row.subtitle.fileName}>
+                              <div className="max-w-[280px] truncate font-mono text-xs text-foreground/90" title={row.subtitle.fileName}>
                                 {row.subtitle.fileName}
                               </div>
                             </TableCell>
                             <TableCell
-                              className="hidden sm:table-cell text-sm text-muted-foreground"
+                              className="hidden sm:table-cell text-xs text-muted-foreground"
                               title={row.subtitle.language || undefined}
                             >
                               {subtitleLanguageDisplayText(row.subtitle.language, t)}
                             </TableCell>
-                            <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                              {row.subtitle.format || "-"}
+                            <TableCell className="hidden md:table-cell">
+                              <Badge variant="secondary" className="font-mono text-[11px] uppercase">
+                                {row.subtitle.format || "-"}
+                              </Badge>
                             </TableCell>
                           </TableRow>
                         );
@@ -275,7 +298,7 @@ export function TvBatchDeleteDialog({
             </div>
 
             {uploading || deleting ? (
-              <p className="text-xs text-muted-foreground">{uploadingMessage || t("status.deletingSubtitlesProgress", { current: 0, total: selectedCount })}</p>
+              <p className="shrink-0 text-xs text-muted-foreground">{uploadingMessage || t("status.deletingSubtitlesProgress", { current: 0, total: selectedCount })}</p>
             ) : null}
           </DialogBody>
 
@@ -285,8 +308,7 @@ export function TvBatchDeleteDialog({
             </Button>
             <Button
               type="button"
-              variant="default"
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               disabled={operationBusy || selectedCount === 0}
               onClick={() => setConfirmOpen(true)}
             >
@@ -299,11 +321,18 @@ export function TvBatchDeleteDialog({
       <AlertDialog open={confirmOpen} onOpenChange={(next) => !operationBusy && setConfirmOpen(next)}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("tv.batchDeleteConfirmTitle")}</AlertDialogTitle>
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
+                <Trash2 className="h-4 w-4" aria-hidden />
+              </span>
+              <AlertDialogTitle>{t("tv.batchDeleteConfirmTitle")}</AlertDialogTitle>
+            </div>
+          </AlertDialogHeader>
+          <AlertDialogBody>
             <AlertDialogDescription>
               {t("tv.batchDeleteConfirmDescription", { count: selectedCount })}
             </AlertDialogDescription>
-          </AlertDialogHeader>
+          </AlertDialogBody>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={operationBusy}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction

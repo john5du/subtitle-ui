@@ -15,12 +15,14 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
+  DialogFooter,
   DialogHeader
 } from "@/components/ui/dialog";
 import { DialogTitleWithHelp } from "@/components/ui/dialog-title-with-help";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
+import { EmptyPanel } from "../../shared/empty-panel";
 import { InlinePending, SpinnerIcon } from "../../shared/pending-state";
 import { ArchiveEntryPickerDialog } from "./archive-entry-picker-dialog";
 
@@ -195,197 +197,214 @@ export function SubHDDownloadDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitleWithHelp title={t("download.title")} help={t("download.description", { name: videoName })} />
+            <div className="flex items-center gap-3 pr-10">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+                <Search className="h-4 w-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <DialogTitleWithHelp
+                  title={t("download.title")}
+                  help={t("download.description", { name: videoName })}
+                  className="pr-0"
+                />
+              </div>
+            </div>
           </DialogHeader>
 
-          <DialogBody>
-          <form className="flex gap-2" onSubmit={handleSearchSubmit}>
-            <Input
-              size="sm"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("download.searchPlaceholder")}
-              disabled={locked}
-            />
-            <Button
-              type="submit"
-              variant="outline"
-              size="icon-sm"
-              disabled={locked}
-              title={t("common.search")}
-              aria-label={t("common.search")}
-            >
-              {loading ? <SpinnerIcon className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-            </Button>
-          </form>
+          <DialogBody className="gap-3 overflow-hidden">
+            <div className="shrink-0 space-y-2">
+              <form className="flex gap-2" onSubmit={handleSearchSubmit}>
+                <Input
+                  size="sm"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={t("download.searchPlaceholder")}
+                  disabled={locked}
+                />
+                <Button
+                  type="submit"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 gap-1.5 px-3"
+                  disabled={locked}
+                >
+                  {loading ? <SpinnerIcon className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
+                  <span>{t("common.search")}</span>
+                </Button>
+              </form>
 
-          {page?.query ? (
-            <p className="text-xs text-muted-foreground">
-              {t("download.queryUsed", { query: page.query })}
-              {page.total ? ` · ${t("download.resultsTotal", { total: page.total })}` : null}
-            </p>
-          ) : null}
+              {page?.query ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="truncate">{t("download.queryUsed", { query: page.query })}</span>
+                  {page.total ? (
+                    <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                      {t("download.resultsTotal", { total: page.total })}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
 
-          {page?.warning ? (
-            <div className="surface-status-warning border p-3 text-sm">
-              {page.warning === "html_layout_changed"
-                ? t("download.warningHtmlLayout")
-                : page.warning === "cards_unparsed"
-                  ? t("download.warningCardsUnparsed")
-                  : t("download.warningGeneric")}
+              {page?.warning ? (
+                <div className="surface-status-warning rounded-xl border px-3.5 py-2.5 text-xs">
+                  {page.warning === "html_layout_changed"
+                    ? t("download.warningHtmlLayout")
+                    : page.warning === "cards_unparsed"
+                      ? t("download.warningCardsUnparsed")
+                      : t("download.warningGeneric")}
+                </div>
+              ) : null}
             </div>
-          ) : null}
 
-          <div className="min-h-0 flex-1">
-            {loading && !page ? (
-              <div className="flex items-center justify-center py-12">
-                <InlinePending label={t("download.searching")} />
-              </div>
-            ) : error ? (
-              <div className="surface-status-destructive border p-3 text-sm">{error}</div>
-            ) : !page || page.items.length === 0 ? (
-              <div className="surface-panel px-4 py-10 text-center text-sm text-muted-foreground">{t("common.noSubtitles")}</div>
-            ) : (
-              <ScrollArea className="h-[min(420px,50vh)]">
-                <ul className="space-y-2 pr-3">
-                  {page.items.map((item) => {
-                    const rowDownloading = downloading && activeSid === item.sid;
-                    const disabled = !item.installable || locked;
-                    return (
-                      <li
-                        key={item.sid}
-                        className={cn(
-                          "surface-panel flex flex-col gap-2 p-3 sm:flex-row sm:items-start sm:justify-between",
-                          rowDownloading && "is-pending"
-                        )}
-                      >
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="min-w-0 truncate text-sm font-semibold" title={item.title || item.version}>
-                              {item.title || item.version || item.sid}
-                            </p>
-                            {item.format ? <Badge variant="secondary">{item.format}</Badge> : null}
-                            {item.sourceTag ? <Badge variant="secondary">{item.sourceTag}</Badge> : null}
-                            {!item.installable ? (
-                              <Badge variant="secondary" className="text-muted-foreground">
-                                {t("download.notInstallable")}
-                              </Badge>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              {loading && !page ? (
+                <div className="surface-panel flex min-h-0 flex-1 items-center justify-center rounded-xl p-6">
+                  <InlinePending label={t("download.searching")} />
+                </div>
+              ) : error ? (
+                <div className="surface-status-destructive rounded-xl border px-4 py-3 text-sm">{error}</div>
+              ) : !page || page.items.length === 0 ? (
+                <EmptyPanel className="min-h-0 flex-1 rounded-xl px-4 py-10" padded={false}>
+                  {t("common.noSubtitles")}
+                </EmptyPanel>
+              ) : (
+                <ScrollArea className="min-h-0 flex-1">
+                  <ul className="space-y-2.5 pr-3">
+                    {page.items.map((item) => {
+                      const rowDownloading = downloading && activeSid === item.sid;
+                      const disabled = !item.installable || locked;
+                      return (
+                        <li
+                          key={item.sid}
+                          className={cn(
+                            "surface-panel surface-transition flex flex-col gap-3 rounded-xl p-3.5 hover:border-border/90 hover:bg-card/95 sm:flex-row sm:items-start sm:justify-between",
+                            rowDownloading && "is-pending"
+                          )}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="min-w-0 truncate text-sm font-semibold text-foreground" title={item.title || item.version}>
+                                {item.title || item.version || item.sid}
+                              </p>
+                              {item.format ? (
+                                <Badge variant="secondary" className="font-mono text-[11px] uppercase">
+                                  {item.format}
+                                </Badge>
+                              ) : null}
+                              {item.sourceTag ? <Badge variant="secondary">{item.sourceTag}</Badge> : null}
+                              {!item.installable ? (
+                                <Badge variant="warning">{t("download.notInstallable")}</Badge>
+                              ) : null}
+                            </div>
+                            {item.version && item.version !== item.title ? (
+                              <p className="line-clamp-2 text-xs text-muted-foreground" title={item.version}>
+                                {t("download.version")}: {item.version}
+                              </p>
                             ) : null}
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                              {item.langs && item.langs.length > 0 ? (
+                                <span>
+                                  {t("download.langs")}: {item.langs.join(" / ")}
+                                </span>
+                              ) : null}
+                              {item.size ? <span className="font-mono">{item.size}</span> : null}
+                              {item.downloads ? (
+                                <span className="font-mono">
+                                  {t("download.downloads")}: {item.downloads}
+                                </span>
+                              ) : null}
+                              {item.publisher ? <span>{item.publisher}</span> : null}
+                            </div>
                           </div>
-                          {item.version && item.version !== item.title ? (
-                            <p className="line-clamp-2 text-xs text-muted-foreground" title={item.version}>
-                              {t("download.version")}: {item.version}
-                            </p>
-                          ) : null}
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                            {item.langs && item.langs.length > 0 ? (
-                              <span>
-                                {t("download.langs")}: {item.langs.join(" / ")}
-                              </span>
-                            ) : null}
-                            {item.size ? <span>{item.size}</span> : null}
-                            {item.downloads ? (
-                              <span>
-                                {t("download.downloads")}: {item.downloads}
-                              </span>
-                            ) : null}
-                            {item.publisher ? <span>{item.publisher}</span> : null}
-                          </div>
-                        </div>
 
-                        <div className="flex shrink-0 flex-wrap gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            title={t("download.openOnSubHD")}
-                            aria-label={t("download.openOnSubHD")}
-                            asChild
-                          >
-                            <a href={`${subhdBase}/a/${encodeURIComponent(item.sid)}`} target="_blank" rel="noreferrer">
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                          </Button>
-                          <Button
-                            type="button"
-                            size="icon"
-                            className="h-8 w-8"
-                            disabled={disabled}
-                            title={rowDownloading ? t("download.downloading") : t("download.action")}
-                            aria-label={rowDownloading ? t("download.downloading") : t("download.action")}
-                            onClick={() => {
-                              void handleDownload(item);
-                            }}
-                          >
-                            {rowDownloading ? <SpinnerIcon className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-                          </Button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </ScrollArea>
-            )}
-          </div>
+                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="h-8 w-8"
+                              title={t("download.openOnSubHD")}
+                              aria-label={t("download.openOnSubHD")}
+                              asChild
+                            >
+                              <a href={`${subhdBase}/a/${encodeURIComponent(item.sid)}`} target="_blank" rel="noreferrer">
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-8 gap-1.5 px-3 text-xs"
+                              disabled={disabled}
+                              onClick={() => {
+                                void handleDownload(item);
+                              }}
+                            >
+                              {rowDownloading ? <SpinnerIcon className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+                              <span>{rowDownloading ? t("download.downloading") : t("download.action")}</span>
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </ScrollArea>
+              )}
+            </div>
+          </DialogBody>
 
           {showFallback ? (
-            <div className="space-y-2 border-t border-border pt-3">
-              <p className="text-caption font-semibold text-foreground-muted">
+            <DialogFooter className="sm:justify-between">
+              <span className="text-xs font-medium text-muted-foreground">
                 {t("download.fallbackSection")}
-              </p>
-              <div className="flex flex-wrap gap-2">
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
                 {onUploadLocal ? (
                   <Button
                     type="button"
                     variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
+                    size="sm"
+                    className="h-8 gap-1.5 px-2.5 text-xs"
                     disabled={locked}
-                    title={t("download.uploadLocal")}
-                    aria-label={t("download.uploadLocal")}
                     onClick={() => {
                       onOpenChange(false);
                       onUploadLocal();
                     }}
                   >
                     {uploadLocalPending ? <SpinnerIcon className="h-3.5 w-3.5" /> : <UploadCloud className="h-3.5 w-3.5" />}
+                    <span>{t("download.uploadLocal")}</span>
                   </Button>
                 ) : null}
                 {externalLinks ? (
                   <>
                     <Button
                       type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8"
-                      title={t("download.openSubHDSearch")}
-                      aria-label={t("download.openSubHDSearch")}
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
                       asChild
                     >
                       <a href={externalLinks.subhd} target="_blank" rel="noreferrer">
                         <ExternalLink className="h-3.5 w-3.5" />
+                        <span>{t("download.openSubHDSearch")}</span>
                       </a>
                     </Button>
                     <Button
                       type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8"
-                      title={t("download.openZimuku")}
-                      aria-label={t("download.openZimuku")}
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
                       asChild
                     >
                       <a href={externalLinks.zimuku} target="_blank" rel="noreferrer">
                         <ExternalLink className="h-3.5 w-3.5" />
+                        <span>{t("download.openZimuku")}</span>
                       </a>
                     </Button>
                   </>
                 ) : null}
               </div>
-            </div>
+            </DialogFooter>
           ) : null}
-          </DialogBody>
         </DialogContent>
       </Dialog>
 

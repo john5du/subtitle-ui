@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightLeft, Check, Languages, TriangleAlert } from "lucide-react";
+import { ArrowRightLeft, CaseSensitive, Check, Languages, TriangleAlert } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
 import { requestPayload } from "@/lib/subtitle-manager/api-client";
@@ -26,7 +26,8 @@ import { DialogTitleWithHelp } from "@/components/ui/dialog-title-with-help";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-import { InlinePending } from "../../shared/pending-state";
+import { EmptyPanel } from "../../shared/empty-panel";
+import { InlinePending, SpinnerIcon } from "../../shared/pending-state";
 
 type BubblePos = { top: number; left: number; width: number };
 
@@ -43,7 +44,7 @@ function measureBubbleSize(text: string): { width: number; height: number } {
     "top:0",
     "z-index:-1",
     "box-sizing:border-box",
-    "padding:8px 10px",
+    "padding:8px 12px",
     "font-size:12px",
     "line-height:1.5",
     "font-weight:400",
@@ -315,7 +316,7 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
         return {
           label: t("normalize.status.noop"),
           icon: Check,
-          className: "text-emerald-600 dark:text-emerald-400"
+          className: "text-success"
         };
       case "skip_conflict":
         return {
@@ -336,26 +337,39 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitleWithHelp title={t("normalize.title")} help={t("normalize.description")} />
+          <div className="flex items-center gap-3 pr-10">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+              <CaseSensitive className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <DialogTitleWithHelp title={t("normalize.title")} help={t("normalize.description")} className="pr-0" />
+            </div>
+          </div>
         </DialogHeader>
 
-        <DialogBody>
-          {loading ? <InlinePending label={t("normalize.loading")} /> : null}
-          {error ? <div className="surface-status-destructive border p-2 text-sm">{error}</div> : null}
+        <DialogBody className="gap-3.5 overflow-hidden">
+          {loading ? (
+            <div className="surface-panel flex min-h-0 flex-1 items-center justify-center rounded-xl p-6">
+              <InlinePending label={t("normalize.loading")} />
+            </div>
+          ) : null}
+
+          {error ? <div className="surface-status-destructive shrink-0 rounded-xl border px-3.5 py-2.5 text-sm">{error}</div> : null}
 
           {!loading && !error && items.length === 0 ? (
-            <div className="surface-panel flex min-h-[200px] flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+            <EmptyPanel className="min-h-0 flex-1 rounded-xl p-6" padded={false}>
               {t("normalize.empty")}
-            </div>
+            </EmptyPanel>
           ) : null}
 
           {!loading && items.length > 0 ? (
             <>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="h-8 px-3 text-xs"
                   disabled={renameable.length === 0 || applying}
                   onClick={() => toggleAll(!(renameable.length > 0 && selectedCount === renameable.length))}
                 >
@@ -363,9 +377,9 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
                     ? t("tv.batchDeleteClearSelection")
                     : t("tv.batchDeleteSelectAll")}
                 </Button>
-                <span className="ml-auto text-xs text-muted-foreground">
+                <span className="ml-auto rounded-full bg-surface-subtle px-2.5 py-1 font-mono text-xs text-muted-foreground">
                   {t("normalize.selectRenames", { count: String(selectedCount) })}
-                  <span className="mx-1.5 text-border">·</span>
+                  <span className="mx-1.5 text-foreground-subtle">·</span>
                   {t("normalize.counts", {
                     total: String(items.length),
                     rename: String(renameable.length)
@@ -373,8 +387,8 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
                 </span>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <ScrollArea className="h-full">
+              <div className="surface-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
+                <ScrollArea className="min-h-0 flex-1">
                   <Table className="w-full table-fixed" containerClassName="overflow-x-hidden border-0 rounded-none">
                     <TableHeader>
                       <TableRow>
@@ -390,15 +404,16 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
                       {items.map((item) => {
                         const key = itemKey(item);
                         const canSelect = item.status === "rename";
+                        const checked = Boolean(selected[key]);
                         const status = statusMeta(item);
                         const StatusIcon = status.icon;
                         return (
-                          <TableRow key={key}>
+                          <TableRow key={key} data-state={checked ? "selected" : undefined} className={cn(checked && "bg-selection/55")}>
                             <TableCell className="w-10">
                               <input
                                 type="checkbox"
                                 className="h-4 w-4 accent-primary"
-                                checked={Boolean(selected[key])}
+                                checked={checked}
                                 disabled={!canSelect || applying}
                                 onChange={(event) =>
                                   setSelected((prev) => ({
@@ -429,9 +444,9 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
                                 }}
                                 type="button"
                                 className={cn(
-                                  "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                  "inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                   status.className,
-                                  statusPopoverKey === key && "bg-muted"
+                                  statusPopoverKey === key && "bg-surface-subtle"
                                 )}
                                 aria-expanded={statusPopoverKey === key}
                                 aria-haspopup="dialog"
@@ -458,7 +473,7 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
             </>
           ) : null}
 
-          {applying ? <p className="text-xs text-muted-foreground">{t("normalize.applying")}</p> : null}
+          {applying ? <p className="shrink-0 text-xs text-muted-foreground">{t("normalize.applying")}</p> : null}
         </DialogBody>
 
         <DialogFooter>
@@ -466,6 +481,7 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
             {t("common.cancel")}
           </Button>
           <Button type="button" variant="default" disabled={loading || applying || selectedCount === 0} onClick={() => void handleApply()}>
+            {applying ? <SpinnerIcon className="h-4 w-4" /> : null}
             {applying ? t("normalize.applying") : t("normalize.apply", { count: String(selectedCount) })}
           </Button>
         </DialogFooter>
@@ -476,7 +492,7 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
             <div
               ref={statusBubbleRef}
               role="tooltip"
-              className="fixed z-[200] w-max max-w-none rounded-md border border-border bg-popover px-2.5 py-2 text-left text-xs font-normal leading-none text-popover-foreground shadow-lg"
+              className="fixed z-[200] w-max max-w-none rounded-xl border border-border/90 bg-popover/95 px-3 py-2 text-left text-xs font-normal leading-none text-popover-foreground shadow-[var(--shadow-menu)] backdrop-blur-xl"
               style={{ top: statusBubble.pos.top, left: statusBubble.pos.left, width: statusBubble.pos.width }}
             >
               <p className="whitespace-nowrap">{statusBubble.label}</p>

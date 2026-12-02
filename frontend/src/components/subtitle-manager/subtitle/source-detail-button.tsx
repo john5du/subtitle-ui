@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -46,31 +47,40 @@ export function SubtitleSourceDetailButton({ subtitle, sourceLabel, className }:
       </DialogTrigger>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>{t("details.sourceDetailTitle")}</DialogTitle>
-          <DialogDescription>{sourceLabel}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground">
-            {t("details.sourceDetail")}
-          </p>
-          <div className="surface-panel space-y-2 break-all p-3 text-sm text-foreground">
-            {lines.map((line, index) =>
-              line.href ? (
-                <a
-                  key={`${index}-${line.text}`}
-                  href={line.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block text-primary underline-offset-2 hover:underline"
-                >
-                  {line.text}
-                </a>
-              ) : (
-                <p key={`${index}-${line.text}`}>{line.text}</p>
-              )
-            )}
+          <div className="flex items-center gap-3 pr-10">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+              <Info className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="pr-0">{t("details.sourceDetailTitle")}</DialogTitle>
+              <DialogDescription className="truncate">{sourceLabel}</DialogDescription>
+            </div>
           </div>
-        </div>
+        </DialogHeader>
+        <DialogBody>
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">
+              {t("details.sourceDetail")}
+            </p>
+            <div className="surface-panel space-y-2 break-all rounded-xl p-3.5 font-mono text-xs leading-relaxed text-foreground">
+              {lines.map((line, index) =>
+                line.href ? (
+                  <a
+                    key={`${index}-${line.text}`}
+                    href={line.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-primary underline-offset-2 hover:underline"
+                  >
+                    {line.text}
+                  </a>
+                ) : (
+                  <p key={`${index}-${line.text}`}>{line.text}</p>
+                )
+              )}
+            </div>
+          </div>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

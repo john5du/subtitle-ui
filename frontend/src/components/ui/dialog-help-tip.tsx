@@ -171,7 +171,7 @@ export function DialogHelpTip({ text, label, className, children }: DialogHelpTi
               ref={bubbleRef}
               id={tipId}
               role="tooltip"
-              className="fixed z-[200] max-w-[min(20rem,calc(100vw-1rem))] rounded-md border border-border bg-popover px-2.5 py-2 text-left text-xs font-normal leading-snug text-popover-foreground shadow-[var(--shadow-menu)]"
+              className="fixed z-[200] max-w-[min(20rem,calc(100vw-1rem))] rounded-xl border border-border/90 bg-popover/95 px-3 py-2.5 text-left text-xs font-normal leading-relaxed text-popover-foreground shadow-[var(--shadow-menu)] backdrop-blur-xl"
               style={{ top: pos.top, left: pos.left, width: pos.width }}
             >
               {typeof content === "string" ? <p className="whitespace-pre-wrap">{content}</p> : content}
