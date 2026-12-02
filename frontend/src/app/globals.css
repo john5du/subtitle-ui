@@ -395,6 +395,17 @@ body {
   .overlay-scrim-strong {
     background: var(--overlay-strong);
   }
+
+  .login-ambient-grid {
+    background-image: radial-gradient(circle, rgb(15 23 42 / 0.1) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
+    -webkit-mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
+  }
+
+  .dark .login-ambient-grid {
+    background-image: radial-gradient(circle, rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  }
 }
 
 /* A drawer's available width, rather than the browser width, selects its layout. */

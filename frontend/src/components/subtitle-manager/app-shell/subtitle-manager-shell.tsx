@@ -353,8 +353,11 @@ export function SubtitleManagerShell({
             aria-label={t("sidebar.githubAria", { version: APP_VERSION })}
           >
             <Image src="/icon.svg" alt="" aria-hidden width={32} height={32} className="h-8 w-8 shrink-0" />
-            <span className="hidden text-sm font-semibold tracking-tight text-foreground sm:inline">
-              Subtitle UI
+            <span className="hidden items-center gap-2 sm:inline-flex">
+              <span className="text-sm font-semibold tracking-tight text-foreground">Subtitle UI</span>
+              <span className="rounded-full border border-border bg-surface-subtle/80 px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground tabular-nums">
+                {`v${APP_VERSION}`}
+              </span>
             </span>
           </a>
 
