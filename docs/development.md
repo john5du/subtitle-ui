@@ -88,13 +88,13 @@ Default container paths: `MOVIE_MEDIA_ROOT=/data/media/movies`, `TV_MEDIA_ROOT=/
 
 ## Release & Image Publishing
 
-Releases are automated via `.github/workflows/docker-publish.yml`:
+Releases are published manually via `.github/workflows/docker-publish.yml` (`workflow_dispatch` only; pushing to `main` does not publish):
 
-1. Optional local verification before pushing:
+1. Optional local verification before releasing:
    ```bash
    go test ./backend/...
    cd frontend && bun test && bun run lint && bun run typecheck && bun run build
    ```
-2. Commit on `main` using Conventional Commits and push (`git push origin main`), or trigger `workflow_dispatch` manually (optional version input accepts `1.0.0` or `v1.0.0`; omitting it auto-increments patch from the version files).
-3. Pipeline runs `go test ./backend/...`, then frontend `bun test`, `bun run lint`, and `bun run typecheck` → resolves version → builds & pushes `ghcr.io/john5du/subtitle-ui` (`vX.Y.Z`, `X.Y.Z`, `latest`, `sha-<short>`) → syncs `backend/internal/version/version.go` and `frontend/package.json` back to `main` → tags `vX.Y.Z`.
-4. Bot version-sync commits (`chore: sync version files…`) do not re-trigger the workflow.
+2. Commit on `main` using Conventional Commits. Those subjects become the GitHub Release notes.
+3. In GitHub Actions, run **Release Container Image** and choose `level`: `patch` (default), `minor`, or `major`. The workflow bumps `backend/internal/version/version.go` and `frontend/package.json` from their current version (`1.0.2` + patch → `1.0.3`, minor → `1.1.0`, major → `2.0.0`).
+4. Pipeline runs `go test ./backend/...`, then frontend `bun test`, `bun run lint`, and `bun run typecheck` → builds & pushes `ghcr.io/john5du/subtitle-ui` (`vX.Y.Z`, `X.Y.Z`, `latest`, `sha-<short>`) → commits the version sync back to `main` → tags `vX.Y.Z` → creates a GitHub Release. Notes are commit subjects since the previous tag, oldest first. `chore: sync version files…` commits are omitted.

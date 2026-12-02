@@ -1,16 +1,18 @@
 name: Release Container Image
-run-name: Release Container Image ${{ github.event_name == 'push' && format('main@{0}', github.sha) || inputs.version && (startsWith(inputs.version, 'v') && inputs.version || format('v{0}', inputs.version)) || 'auto version' }}
+run-name: Release Container Image (${{ inputs.level }})
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
-      version:
-        description: Optional release version (accepts 0.2.2 or v0.2.2)
-        required: false
-        type: string
+      level:
+        description: Version bump applied to the current release
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: write
@@ -22,18 +24,10 @@ concurrency:
 
 jobs:
   release:
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event_name == 'push' &&
-        github.ref == 'refs/heads/main' &&
-        github.actor != 'github-actions[bot]' &&
-        !contains(github.event.head_commit.message, 'chore: sync version files')
-      )
     runs-on: ubuntu-latest
     env:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-      REQUESTED_VERSION: ${{ github.event.inputs.version || '' }}
+      RELEASE_LEVEL: ${{ inputs.level }}
       TEST_POSTGRES_DSN: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
     services:
       postgres:
@@ -54,19 +48,8 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.repository.default_branch || github.ref }}
-
-      - name: Sync latest default branch commit
-        if: github.event_name == 'workflow_dispatch'
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          git fetch origin "${DEFAULT_BRANCH}" --tags --force
-          git checkout -B "${DEFAULT_BRANCH}" "origin/${DEFAULT_BRANCH}"
-
-          echo "Default branch: ${DEFAULT_BRANCH}"
-          echo "Target commit: $(git rev-parse HEAD)"
+          fetch-tags: true
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -101,7 +84,7 @@ jobs:
         id: release
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_LEVEL: ${{ inputs.level }}
         run: |
           set -euo pipefail
 
@@ -109,14 +92,22 @@ jobs:
           import json
           import os
           import re
+          import subprocess
           import sys
 
           def fail(message):
               print(message, file=sys.stderr)
               sys.exit(1)
 
+          def git(*args):
+              return subprocess.run(
+                  ["git", *args],
+                  text=True,
+                  capture_output=True,
+              )
+
           def parse_semver(value, label):
-              match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", value.strip())
+              match = re.fullmatch("v?([0-9]+)[.]([0-9]+)[.]([0-9]+)", value.strip())
               if not match:
                   fail(f"Invalid {label}: '{value}'. Expected x.y.z or vx.y.z.")
 
@@ -129,7 +120,11 @@ jobs:
                   "backend/internal/version/version.go",
                   encoding="utf-8",
               ).read()
-              backend_match = re.search(r'^const Value = "([^"]+)"$', backend_text, re.MULTILINE)
+              backend_match = re.search(
+                  r'^const Value = "([^"]+)"$',
+                  backend_text,
+                  re.MULTILINE,
+              )
               if not backend_match:
                   fail("Failed to read backend version from backend/internal/version/version.go.")
 
@@ -154,54 +149,86 @@ jobs:
 
               return backend_parts, backend_version
 
-          event_name = os.environ["EVENT_NAME"]
-          if event_name == "push":
-              backend_parts, _ = read_source_versions()
-              major, minor, patch = backend_parts
-              version = f"{major}.{minor}.{patch + 1}"
-              tag_name = f"v{version}"
-              should_create_tag = "true"
-          elif event_name == "workflow_dispatch":
-              backend_parts, _ = read_source_versions()
+          def bump_version(parts, level):
+              major, minor, patch = parts
+              if level == "patch":
+                  return f"{major}.{minor}.{patch + 1}"
+              if level == "minor":
+                  return f"{major}.{minor + 1}.0"
+              if level == "major":
+                  return f"{major + 1}.0.0"
+              fail(f"Invalid release level: '{level}'. Expected patch, minor, or major.")
 
-              requested_version = os.environ.get("REQUESTED_VERSION", "").strip()
-              if requested_version:
-                  _, version = parse_semver(requested_version, "version input")
-              else:
-                  major, minor, patch = backend_parts
-                  version = f"{major}.{minor}.{patch + 1}"
+          def changelog_since_previous_tag():
+              described = git("describe", "--tags", "--abbrev=0")
+              previous_tag = described.stdout.strip() if described.returncode == 0 else ""
+              revision = f"{previous_tag}..HEAD" if previous_tag else "HEAD"
+              logged = git("log", revision, "--reverse", "--pretty=format:%s")
+              if logged.returncode != 0:
+                  fail(logged.stderr.strip() or "Failed to read commit messages for the changelog.")
 
-              tag_name = f"v{version}"
-              should_create_tag = "true"
-          else:
-              fail(f"Unsupported event: {event_name}")
+              lines = []
+              for subject in logged.stdout.splitlines():
+                  subject = subject.strip()
+                  if not subject or subject.startswith("chore: sync version files"):
+                      continue
+                  lines.append(f"- {subject}")
 
+              newline = chr(10)
+              notes = newline.join(lines) if lines else "No changes since the previous release."
+              return previous_tag, notes
+
+          level = os.environ.get("RELEASE_LEVEL", "").strip()
+          backend_parts, current_version = read_source_versions()
+          version = bump_version(backend_parts, level)
+          tag_name = f"v{version}"
+          previous_tag, changelog = changelog_since_previous_tag()
+
+          delimiter = "RELEASE_CHANGELOG"
+          newline = chr(10)
           github_output = os.environ["GITHUB_OUTPUT"]
           with open(github_output, "a", encoding="utf-8") as output:
-              output.write(f"version={version}\n")
-              output.write(f"tag_name={tag_name}\n")
-              output.write(f"should_create_tag={should_create_tag}\n")
+              output.write(f"version={version}" + newline)
+              output.write(f"tag_name={tag_name}" + newline)
+              output.write(f"level={level}" + newline)
+              output.write(f"previous_tag={previous_tag}" + newline)
+              output.write(f"changelog<<{delimiter}" + newline)
+              output.write(changelog)
+              if not changelog.endswith(newline):
+                  output.write(newline)
+              output.write(delimiter + newline)
 
+          print(f"Current version: {current_version}")
+          print(f"Release level: {level}")
           print(f"Release version: {version}")
           print(f"Release tag: {tag_name}")
+          print(f"Previous tag: {previous_tag or '(none)'}")
+          print("Changelog:")
+          print(changelog)
           PY
 
       - name: Publish resolved release summary
         env:
+          RELEASE_LEVEL: ${{ steps.release.outputs.level }}
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
           RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
-          SHOULD_CREATE_TAG: ${{ steps.release.outputs.should_create_tag }}
+          PREVIOUS_TAG: ${{ steps.release.outputs.previous_tag }}
+          CHANGELOG: ${{ steps.release.outputs.changelog }}
         run: |
           {
             echo "## Release Container Image"
             echo
+            echo "- Level: ${RELEASE_LEVEL}"
             echo "- Version: ${RELEASE_VERSION}"
             echo "- Tag: ${RELEASE_TAG}"
-            echo "- Creates tag: ${SHOULD_CREATE_TAG}"
+            echo "- Previous tag: ${PREVIOUS_TAG:-none}"
+            echo
+            echo "### Changelog"
+            echo
+            printf '%s\n' "$CHANGELOG"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify new tag does not already exist
-        if: steps.release.outputs.should_create_tag == 'true'
         shell: bash
         env:
           TAG_NAME: ${{ steps.release.outputs.tag_name }}
@@ -276,7 +303,6 @@ jobs:
           git push origin "HEAD:${DEFAULT_BRANCH}"
 
       - name: Create and push lightweight tag
-        if: steps.release.outputs.should_create_tag == 'true'
         shell: bash
         env:
           TAG_NAME: ${{ steps.release.outputs.tag_name }}
@@ -287,3 +313,17 @@ jobs:
           git push origin "refs/tags/${TAG_NAME}"
 
           echo "Pushed ${TAG_NAME}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.release.outputs.tag_name }}
+          CHANGELOG: ${{ steps.release.outputs.changelog }}
+        run: |
+          set -euo pipefail
+
+          printf '%s\n' "$CHANGELOG" > release-notes.md
+          gh release create "${TAG_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${TAG_NAME}" \
+            --notes-file release-notes.md

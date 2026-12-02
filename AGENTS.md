@@ -126,9 +126,10 @@ cd frontend && bun run build   # static export → frontend/out
 
 ## Release / version
 
-- Push to `main` triggers `.github/workflows/docker-publish.yml`: `go test ./backend/...` + frontend `bun test` / lint / typecheck → resolve patch bump → build/push `ghcr.io/john5du/subtitle-ui` → commit version sync → tag.
+- Release is manual only: run `.github/workflows/docker-publish.yml` via `workflow_dispatch`. Input `level` is `patch` (default), `minor`, or `major`, applied to the version files.
+- Pipeline: `go test ./backend/...` + frontend `bun test` / lint / typecheck → bump version → build/push `ghcr.io/john5du/subtitle-ui` → commit version sync → tag `vX.Y.Z` → GitHub Release. Release notes are commit subjects since the previous tag (oldest first), skipping `chore: sync version files…`.
+- Pushing to `main` does not publish. `.github/workflows/ci.yml` still runs on push and pull requests.
 - Keep **in sync**: `backend/internal/version/version.go` (`const Value`) and `frontend/package.json` `version`. Mismatch fails the release job.
-- Bot commits `chore: sync version files…` do not re-release.
 - Prefer Conventional Commits. Do not push casual WIP to `main`.
 
 ## Agent notes
