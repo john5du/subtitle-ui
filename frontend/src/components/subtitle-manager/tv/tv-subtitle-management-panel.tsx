@@ -399,9 +399,6 @@ export function TvSubtitleManagementPanel({
       <SubtitleDetailsPanel
         selectedVideo={selectedVideo}
         emptyText={t("tv.selectEpisodeEmpty")}
-        showBack={false}
-        onBack={() => {}}
-        infoRows={[]}
         onUpload={onUpload}
         onReplace={onReplace}
         onConvertSubtitle={onConvertSubtitle}
@@ -417,12 +414,6 @@ export function TvSubtitleManagementPanel({
         subtitleAction={subtitleAction}
         showSearchLinks={true}
         searchKeyword={searchKeyword}
-        showMediaType={false}
-        showMetadata={false}
-        showMetaSection={false}
-        showPanelTitle={false}
-        showSubtitleListCaption={false}
-        embedded
       />
     </div>
   );

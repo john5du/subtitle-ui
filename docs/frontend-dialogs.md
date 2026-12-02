@@ -82,10 +82,6 @@ Use **`DialogHelpTip`** (`frontend/src/components/ui/dialog-help-tip.tsx`) direc
 
 Use help tips for secondary/explanatory copy (normalization rules, timing offset sign, `.bak` backup behavior). Keep destructive confirmation copy, live errors, and validation messages visible inline in the dialog body.
 
-## Optional slide-over drawer primitive
-
-`DialogDrawerContent` (`size="md" | "lg" | "xl"`) remains available in `frontend/src/components/ui/dialog.tsx` if a future workflow genuinely needs a slide-over drawer. Movie and TV detail views do not use it.
-
 ## Checklist for new dialogs
 
 1. Choose **sm / md / lg / xl** and pass `size="…"`.

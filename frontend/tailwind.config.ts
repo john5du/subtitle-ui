@@ -86,11 +86,7 @@ const config: Config = {
         "surface-hover": "var(--surface-hover)",
         "foreground-muted": "var(--foreground-muted)",
         "foreground-subtle": "var(--foreground-subtle)",
-        "ring-offset": "var(--ring-offset)",
-        overlay: {
-          DEFAULT: "var(--overlay)",
-          strong: "var(--overlay-strong)"
-        }
+        "ring-offset": "var(--ring-offset)"
       }
     }
   },

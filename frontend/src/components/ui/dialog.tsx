@@ -12,7 +12,6 @@ const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
 
 export type DialogSize = "sm" | "md" | "lg" | "xl";
-type DialogDrawerSize = "md" | "lg" | "xl";
 
 /** Fixed desktop width/height per size. Mobile stays bottom-sheet. */
 export const dialogSizeClassName: Record<DialogSize, string> = {
@@ -28,16 +27,6 @@ export const dialogSizeClassName: Record<DialogSize, string> = {
   // Video playback preview
   xl:
     "sm:h-[min(90vh,56rem)] sm:w-[min(72rem,96vw)] sm:max-h-[min(90vh,56rem)] sm:max-w-[72rem]"
-};
-
-/** Side drawer desktop widths. Full-screen on mobile. */
-const dialogDrawerSizeClassName: Record<DialogDrawerSize, string> = {
-  // Movie subtitle manager
-  md: "sm:w-[min(680px,94vw)] xl:w-[min(760px,88vw)]",
-  // Default dense panel
-  lg: "sm:w-[min(840px,94vw)] xl:w-[min(1040px,88vw)]",
-  // TV series workspace
-  xl: "sm:w-[min(840px,94vw)] xl:w-[min(1240px,92vw)]"
 };
 
 const DialogOverlay = React.forwardRef<
@@ -113,40 +102,6 @@ const DialogContent = React.forwardRef<
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
-type DialogDrawerContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
-  size?: DialogDrawerSize;
-};
-
-const DialogDrawerContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
-  DialogDrawerContentProps
->(({ className, children, size = "lg", ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      data-dialog-content="true"
-      data-dialog-drawer-size={size}
-      className={cn(
-        "fixed inset-y-0 right-0 z-50 flex h-[100dvh] w-screen max-w-none flex-col isolate overflow-hidden contain-paint border-l border-border bg-background text-foreground shadow-[var(--shadow-dialog)] data-[state=open]:animate-slide-in-right data-[state=closed]:animate-slide-out-right",
-        dialogDrawerSizeClassName[size],
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close
-        data-slot="close"
-        className="ui-control surface-transition focus-ring-inset absolute right-5 top-4 z-50 flex h-8 w-8 items-center justify-center rounded-lg bg-transparent p-0 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-      >
-        <X className="h-4 w-4" />
-        <DialogCloseLabel />
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
-DialogDrawerContent.displayName = DialogPrimitive.Content.displayName;
-
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
@@ -207,7 +162,6 @@ export {
   DialogBody,
   DialogContent,
   DialogDescription,
-  DialogDrawerContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,

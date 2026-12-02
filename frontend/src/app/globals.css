@@ -41,7 +41,6 @@
   --info-muted: #1d4ed8;
   --info-soft: #eff6ff;
   --info-border: color-mix(in srgb, var(--info) 25%, var(--info-soft));
-  --overlay: rgb(12 14 20 / 0.45);
   --overlay-strong: rgb(12 14 20 / 0.58);
   --shadow-menu: 0 8px 24px rgb(15 18 28 / 0.12);
   --shadow-dialog: 0 24px 64px rgb(15 18 28 / 0.18);
@@ -59,17 +58,8 @@
   --ring-soft: color-mix(in srgb, var(--ring) 35%, transparent);
   --ring-offset: var(--card);
   --radius: 0.625rem;
-  --radius-dialog: 0.875rem;
   --text-caption: 0.75rem;
   --text-micro: 0.75rem;
-  --tracking-label: 0;
-  --tracking-button: 0;
-  --tracking-display: -0.01em;
-  --tracking-section: 0;
-  --sidebar-width: 14rem;
-  --sidebar-width-collapsed: 4.5rem;
-  --sidebar-width-xl: 14.5rem;
-  --table-actions-w: 22.5rem;
   --panel-min-h: 22.5rem;
   --motion-fast: 130ms;
   --motion-menu: 150ms;
@@ -122,7 +112,6 @@
   --info-muted: #93c5fd;
   --info-soft: #13233b;
   --info-border: color-mix(in srgb, var(--info) 26%, var(--info-soft));
-  --overlay: rgb(4 5 9 / 0.65);
   --overlay-strong: rgb(4 5 9 / 0.78);
   --shadow-menu: 0 10px 28px rgb(0 0 0 / 0.45);
   --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.62);
@@ -164,18 +153,6 @@ body {
   color: var(--selection-foreground);
 }
 
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes fade-in-soft {
   from {
     opacity: 0;
@@ -208,30 +185,6 @@ body {
   }
 }
 
-@keyframes slide-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(100%);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slide-out-right {
-  from {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  to {
-    opacity: 0;
-    transform: translateX(100%);
-  }
-}
-
 @keyframes slide-in-up {
   from {
     opacity: 0;
@@ -253,17 +206,6 @@ body {
   to {
     opacity: 0;
     transform: translateY(100%);
-  }
-}
-
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.64;
   }
 }
 
@@ -302,10 +244,6 @@ body {
     cursor: progress;
   }
 
-  .animate-fade-in-up {
-    animation: fade-in-up var(--motion-base) var(--motion-ease-out);
-  }
-
   .animate-fade-in-fast {
     animation: fade-in-soft var(--motion-menu) var(--motion-ease-out);
     animation-fill-mode: both;
@@ -318,16 +256,6 @@ body {
 
   .animate-scale-in {
     animation: scale-in-soft var(--motion-base) var(--motion-ease-out);
-  }
-
-  .animate-slide-in-right {
-    animation: slide-in-right var(--motion-slow) var(--motion-ease-out);
-    animation-fill-mode: both;
-  }
-
-  .animate-slide-out-right {
-    animation: slide-out-right var(--motion-slow) var(--motion-ease-out);
-    animation-fill-mode: both;
   }
 
   .animate-slide-in-up {
@@ -343,10 +271,6 @@ body {
   .touch-target {
     min-height: 2.5rem;
     min-width: 2.5rem;
-  }
-
-  .animate-pulse-soft {
-    animation: pulse-soft 1.4s var(--motion-ease-soft) infinite;
   }
 
   .animate-highlight-flash {
@@ -389,21 +313,10 @@ body {
     border-color: var(--warning-border);
   }
 
-  .surface-status-info {
-    background-color: var(--info-soft);
-    color: var(--info-muted);
-    border-color: var(--info-border);
-  }
-
   .surface-status-destructive {
     background-color: var(--destructive-soft);
     color: var(--destructive-muted);
     border-color: var(--destructive-border);
-  }
-
-  .text-display {
-    font-family: var(--font-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
-    letter-spacing: 0;
   }
 
   .text-caption {
@@ -414,22 +327,6 @@ body {
   .text-micro {
     font-size: var(--text-micro);
     line-height: 1.125rem;
-  }
-
-  .tracking-label {
-    letter-spacing: var(--tracking-label);
-  }
-
-  .tracking-button {
-    letter-spacing: var(--tracking-button);
-  }
-
-  .tracking-display {
-    letter-spacing: var(--tracking-display);
-  }
-
-  .tracking-section {
-    letter-spacing: var(--tracking-section);
   }
 
   .focus-ring {
@@ -450,26 +347,6 @@ body {
   .focus-ring-inset:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px var(--ring);
-  }
-
-  .row-focus {
-    cursor: pointer;
-    outline: none;
-    transition:
-      background-color var(--motion-fast) var(--motion-ease-soft),
-      border-color var(--motion-fast) var(--motion-ease-soft),
-      color var(--motion-fast) var(--motion-ease-soft),
-      opacity var(--motion-fast) var(--motion-ease-soft);
-  }
-
-  .row-focus:hover {
-    background-color: var(--accent);
-  }
-
-  .row-focus:focus-visible {
-    background-color: var(--accent);
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
   }
 
   .poster-badge {
@@ -513,10 +390,6 @@ body {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-  }
-
-  .overlay-scrim {
-    background: var(--overlay);
   }
 
   .overlay-scrim-strong {

@@ -8,7 +8,7 @@ Authoritative implementation contract for shared control density, global top nav
 |---------|--------|--------|----------|
 | **default** | `h-10` | `Button` default / `size="icon"`; `Input` / `SelectTrigger` default | Primary form fields, login, dialog primary CTA row |
 | **toolbar** | `h-9` (or `h-8` in compact headers) | `Button size="icon-sm"` / `size="sm"`; `Input size="sm"`; `SelectTrigger size="sm"` | Top bar, filter bars, settings rows, detail action bars |
-| **row-action** | `h-10` → `sm:h-8` | `rowActionIconClassName` / `rowActionTextClassName` from `control-sizes.ts`, or `Button size="sm"` with icon + label | Subtitle track cards, touch-friendly row ops |
+| **row-action** | `h-10` → `sm:h-8` | `rowActionIconClassName` from `control-sizes.ts`, or `Button size="sm"` with icon + label | Subtitle track cards, touch-friendly row ops |
 | **micro** | `h-7`–`h-8` | One-off with clear context | Pager jump input, status pills, tertiary ghost |
 
 Do **not** sprinkle raw `className="h-9 w-9"` / `className="h-9"` when a size prop exists.
@@ -17,7 +17,6 @@ Tokens: `frontend/src/components/ui/control-sizes.ts`
 
 ```ts
 rowActionIconClassName
-rowActionTextClassName
 settingsRowMinClassName  // min-h-[56px]
 ```
 

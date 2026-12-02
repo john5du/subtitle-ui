@@ -74,12 +74,12 @@ Subtitle UI 是搭配 Jellyfin 风格媒体库使用的个人字幕管理工具�
 | 成功 | 已配齐、扫描空闲、连接正常 | `surface-status-success` / `.poster-badge-success` |
 | 警告 / 待处理 | 缺字幕、缺集、目录告警 | `surface-status-warning` / `.poster-badge-warning` |
 | 危险 / 错误 | 删除、批量删除、清空日志、请求失败 | `surface-status-destructive` / `text-destructive-muted` |
-| 信息 / 进行中 | 扫描进行中、后台处理 | `surface-status-info` / `bg-info` |
+| 信息 / 进行中 | 扫描进行中、后台处理 | `bg-info` / `bg-info-soft` |
 
 ## 4. 字体、圆角、阴影与动效
 
 - **字体**：正文与界面统一使用本地 `Geist Sans` + 中文系统回退（`PingFang SC`、`Microsoft YaHei`），不使用装饰性全大写或宽字距；仅时间码、集号（`S01E01`）、文件路径、文件大小、版本号与计数徽章使用 `Geist Mono` + `tabular-nums`。
-- **圆角**：基础 `--radius: 0.625rem`（10px），弹窗 `--radius-dialog: 0.875rem`（14px），海报卡片与主要面板使用 `rounded-xl`（12px），悬浮分页与状态胶囊使用 `rounded-full`。
+- **圆角**：基础 `--radius: 0.625rem`（10px），弹窗使用 `rounded-2xl`（16px），海报卡片与主要面板使用 `rounded-xl`（12px），悬浮分页与状态胶囊使用 `rounded-full`。
 - **光影**：普通面板不堆砌重阴影；海报卡片使用 `--shadow-poster` 与悬停蓝紫光晕 `--shadow-poster-hover`（`.cinema-poster-frame`）；悬浮分页与弹窗使用 `--shadow-dialog` + `backdrop-blur-xl`。
 - **动效**：悬停/颜色过渡 `130ms`，入场渐隐 `150–200ms`，海报悬停仅轻微缩放图像内部（`scale-[1.02]`）不抖动外框；严格尊重 `prefers-reduced-motion`。
 

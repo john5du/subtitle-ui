@@ -51,18 +51,9 @@ export interface RowActionItem {
   external?: boolean;
 }
 
-export interface SubtitleDetailsInfoRow {
-  label: string;
-  value: string;
-}
-
 export interface SubtitleDetailsPanelProps {
-  panelTitle?: string;
   selectedVideo: Video | null;
   emptyText: string;
-  showBack: boolean;
-  onBack: () => void;
-  infoRows: SubtitleDetailsInfoRow[];
   onUpload: (video: Video, file: File, label: string, options?: SubtitleUploadOptions) => Promise<boolean>;
   onReplace: (video: Video, subtitle: Subtitle, file: File, options?: SubtitleReplaceOptions) => Promise<boolean>;
   onConvertSubtitle: (video: Video, subtitle: Subtitle, sourceEncoding?: SubtitleSourceEncoding) => Promise<boolean>;
@@ -78,15 +69,7 @@ export interface SubtitleDetailsPanelProps {
   subtitleAction: PendingSubtitleAction | null;
   showSearchLinks: boolean;
   searchKeyword?: string;
-  showMediaType?: boolean;
-  showMetadata?: boolean;
   showUploadButton?: boolean;
-  compactMeta?: boolean;
-  metaCollapsedByDefault?: boolean;
-  showMetaSection?: boolean;
-  showPanelTitle?: boolean;
-  showSubtitleListCaption?: boolean;
-  embedded?: boolean;
 }
 
 export interface SubtitleDetailsPanelHandle {
