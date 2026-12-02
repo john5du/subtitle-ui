@@ -4,6 +4,7 @@ frontend/.next/
 frontend/out/
 frontend/.npm-cache/
 frontend/tsconfig.tsbuildinfo
+frontend/next-env.d.ts
 
 tmp/
 media/

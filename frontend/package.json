@@ -9,7 +9,7 @@
     "build": "bun --bun next build",
     "start": "bun --bun next start",
     "lint": "bun --bun eslint .",
-    "typecheck": "./node_modules/typescript-7/bin/tsc --noEmit",
+    "typecheck": "bun --bun next typegen && ./node_modules/typescript-7/bin/tsc --noEmit",
     "test": "bun test"
   },
   "dependencies": {
