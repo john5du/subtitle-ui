@@ -222,7 +222,12 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 	if result.err != nil {
 		scanStatus = "error"
 	}
-	s.recordOpCtx(ctx, "scan", systemOperationVideoID, "", "", scanStatus, scanMessage)
+	// Hourly scans are quiet when the library is unchanged. Failures, cancels,
+	// and the wipe guard still leave an audit row. scan_runs is recorded either way.
+	libraryUnchanged := changes.Added == 0 && changes.Removed == 0 && changes.Updated == 0
+	if result.err != nil || canceled || wipeGuardTripped || !libraryUnchanged {
+		s.recordOpCtx(ctx, "scan", systemOperationVideoID, "", "", scanStatus, scanMessage)
+	}
 
 	s.scan.mu.Lock()
 	s.scan.running = false

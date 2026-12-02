@@ -2,6 +2,7 @@ import type { VersionInfo, Video } from "@/lib/types";
 import { requestPayload } from "@/lib/subtitle-manager/api-client";
 import {
   normalizeDirectoryScanResult,
+  normalizeLogActions,
   normalizeLogsPage,
   normalizeScanStatus,
   normalizeVideo
@@ -18,7 +19,7 @@ export function createMiscLoadActions(runtime: ControllerRuntime) {
   const versionRequests = createLatestLoad<VersionInfo>();
   const scanRequests = createLatestLoad<ReturnType<typeof normalizeScanStatus>>();
   const directoryRequests = createLatestLoad<ReturnType<typeof normalizeDirectoryScanResult>>();
-  const logRequests = createLatestLoad<ReturnType<typeof normalizeLogsPage>>();
+  const logRequests = createLatestLoad<{ page: ReturnType<typeof normalizeLogsPage>; actions: string[] }>();
   let logsSuspended = 0;
 
   function loadVersionInfo() {
@@ -66,14 +67,15 @@ export function createMiscLoadActions(runtime: ControllerRuntime) {
     return result.status === "success" ? { status: "success" as const, data: pickDefaultTvDirectory(result.data) } : result;
   }
 
-  async function loadLogs(options: { page?: number } = {}) {
+  async function loadLogs(options: { page?: number; action?: string } = {}) {
     if (logsSuspended) return { status: "cancelled" as const };
     const state = runtime.state;
     const page = options.page || state.logsPager.page || 1;
     const pageSize = state.logsPager.pageSize || DEFAULT_LOG_PAGE_SIZE;
+    const action = (options.action !== undefined ? options.action : state.logsAction || "").trim();
 
     return logRequests.run({
-      key: `${page}:${pageSize}`,
+      key: `${page}:${pageSize}:${action}`,
       onStart: () => beginLoadChannel("logs"),
       onEnd: () => endLoadChannel("logs"),
       onError: (error) => reportRequestError("error.loadLogs", error),
@@ -81,18 +83,26 @@ export function createMiscLoadActions(runtime: ControllerRuntime) {
         const params = new URLSearchParams();
         params.set("page", String(page));
         params.set("pageSize", String(pageSize));
+        if (action) params.set("action", action);
 
-        const payload = await requestPayload<unknown>(`/api/logs?${params.toString()}`, { signal });
-        return normalizeLogsPage(payload, page, pageSize);
+        const [payload, actionsPayload] = await Promise.all([
+          requestPayload<unknown>(`/api/logs?${params.toString()}`, { signal }),
+          requestPayload<unknown>("/api/logs/actions", { signal })
+        ]);
+        return {
+          page: normalizeLogsPage(payload, page, pageSize),
+          actions: normalizeLogActions(actionsPayload)
+        };
       },
-      commit: (pageData) => {
-        setters.setLogs(pageData.items);
+      commit: (data) => {
+        setters.setLogs(data.page.items);
         setters.setLogsPager({
-          page: pageData.page,
-          pageSize: pageData.pageSize,
-          total: pageData.total,
-          totalPages: pageData.totalPages
+          page: data.page.page,
+          pageSize: data.page.pageSize,
+          total: data.page.total,
+          totalPages: data.page.totalPages
         });
+        setters.setLogActions(data.actions);
       }
     });
   }

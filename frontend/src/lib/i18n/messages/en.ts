@@ -244,7 +244,9 @@ export const enMessages = {
   "dashboard.logCount": "{count} total",
   "dashboard.clearLogs": "Clear",
   "dashboard.clearLogsTitle": "Clear operation logs?",
+  "dashboard.clearLogsTitleAction": "Clear {action} logs?",
   "dashboard.clearLogsDescription": "This permanently removes all operation log records.",
+  "dashboard.clearLogsDescriptionAction": "This permanently removes operation logs of type {action}. Other types are kept.",
   "dashboard.clearLogsConfirm": "Clear Logs",
 
   "movie.filterAria": "Filter movies by title or path",
@@ -495,8 +497,11 @@ export const enMessages = {
 
   "logs.title": "Operation Logs",
   "logs.empty": "No operation logs yet.",
+  "logs.emptyFiltered": "No {action} logs.",
   "logs.details": "details: {details}",
   "logs.refreshing": "Refreshing logs...",
+  "logs.filterAction": "Filter by type",
+  "logs.filterAll": "All types",
 
   "overview.title": "Library Overview",
   "overview.scanNow": "Scan Library",

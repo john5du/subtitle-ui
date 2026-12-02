@@ -476,13 +476,10 @@ func TestRunFileScanSkipsUnchangedVideos(t *testing.T) {
 	}
 	secondLog, ok := latestLogByAction(svc.ListLogs(20), "scan")
 	if !ok {
-		t.Fatalf("expected second scan log")
+		t.Fatalf("expected first scan log to remain after unchanged rescan")
 	}
-	if !strings.Contains(secondLog.Message, "skipped=1") {
-		t.Fatalf("expected skipped=1 on unchanged rescan, got %q", secondLog.Message)
-	}
-	if !strings.Contains(secondLog.Message, "added=0") || !strings.Contains(secondLog.Message, "updated=0") {
-		t.Fatalf("expected no add/update on unchanged rescan, got %q", secondLog.Message)
+	if secondLog.ID != firstLog.ID {
+		t.Fatalf("unchanged rescan should not write a scan log, got %q", secondLog.Message)
 	}
 
 	if err := os.WriteFile(filepath.Join(movieDir, "movie-a.zh.srt"), []byte("1\n00:00:01,000 --> 00:00:02,000\nhi\n"), 0o644); err != nil {

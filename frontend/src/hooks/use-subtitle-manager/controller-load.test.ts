@@ -141,25 +141,40 @@ describe("logs and refresh outcomes", () => {
   test("logs: late page cannot replace a newer page", async () => {
     const h = harness(); const requests = deferredFetch();
     const first = h.load.loadLogs({ page: 1 }); const second = h.load.loadLogs({ page: 2 });
-    requests[1].reply(page("new", 2)); await second;
-    requests[0].reply(page("old", 1)); await first;
+    requests[2].reply(page("new", 2));
+    requests[3].reply({ actions: ["scan"] });
+    await second;
+    requests[0].reply(page("old", 1));
+    requests[1].reply({ actions: ["upload"] });
+    await first;
     expect(h.state.logsPager.page).toBe(2); expect(h.state.logs[0].id).toBe("new");
+    expect(h.state.logActions).toEqual(["scan"]);
     expect(h.state.pending.logs).toBe(false);
   });
 
   for (const deleteSucceeds of [true, false]) {
     test(`logs: DELETE ${deleteSucceeds ? "success" : "failure"} blocks in-flight loads and permits subsequent refresh`, async () => {
       const h = harness(); const requests = deferredFetch();
-      const initial = h.load.loadLogs(); requests[0].reply(page("existing")); await initial;
+      const initial = h.load.loadLogs();
+      requests[0].reply(page("existing"));
+      requests[1].reply({ actions: ["upload"] });
+      await initial;
       const stale = h.load.loadLogs(); const clear = h.workspace.clearLogs();
-      expect(requests[1].signal?.aborted).toBe(true);
+      expect(requests[2].signal?.aborted).toBe(true);
+      expect(requests[3].signal?.aborted).toBe(true);
       expect((await h.load.loadLogs()).status).toBe("cancelled");
-      expect(requests).toHaveLength(3); expect(requests[2].method).toBe("DELETE");
-      requests[2].reply(deleteSucceeds ? {} : { error: "offline" }, deleteSucceeds ? 200 : 503);
+      expect(requests).toHaveLength(5); expect(requests[4].method).toBe("DELETE");
+      expect(requests[4].url).not.toContain("action=");
+      requests[4].reply(deleteSucceeds ? {} : { error: "offline" }, deleteSucceeds ? 200 : 503);
       expect(await clear).toBe(deleteSucceeds);
-      requests[1].reply(page("stale")); await stale;
+      requests[2].reply(page("stale"));
+      requests[3].reply({ actions: ["upload"] });
+      await stale;
       expect(h.state.logs.map((log) => log.id)).toEqual(deleteSucceeds ? [] : ["existing"]);
-      const refreshed = h.load.loadLogs(); requests[3].reply(page("fresh")); await refreshed;
+      const refreshed = h.load.loadLogs();
+      requests[5].reply(page("fresh"));
+      requests[6].reply({ actions: ["clear_logs"] });
+      await refreshed;
       expect(h.state.logs[0].id).toBe("fresh"); expect(h.state.pending.logs).toBe(false);
     });
   }
@@ -192,7 +207,8 @@ describe("logs and refresh outcomes", () => {
     const h = harness(); const requests = deferredFetch(); h.setters.setActiveTab("dashboard");
     const first = h.workspace.refreshActiveTab();
     const second = h.workspace.refreshActiveTab();
-    expect(requests).toHaveLength(4);
+    // scan, directories, version, logs, and distinct log actions. The second refresh coalesces.
+    expect(requests).toHaveLength(5);
     requests.forEach((request) => request.reply(page("fresh")));
     await Promise.all([first, second]);
     expect(h.successes).toHaveLength(1);

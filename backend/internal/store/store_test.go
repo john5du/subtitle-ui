@@ -229,6 +229,59 @@ func TestListLogsPagesAndClear(t *testing.T) {
 	}
 }
 
+func TestClearLogsFilteredKeepsOtherActions(t *testing.T) {
+	st, err := Open(TestDSN(t))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer func() {
+		_ = st.Close()
+	}()
+
+	now := time.Now().UTC()
+	for _, item := range []domain.OperationLog{
+		{ID: "scan-1", Timestamp: now, Action: "scan", VideoID: "system", Status: "ok"},
+		{ID: "scan-2", Timestamp: now.Add(time.Second), Action: "scan", VideoID: "system", Status: "ok"},
+		{ID: "upload-1", Timestamp: now.Add(2 * time.Second), Action: "upload", VideoID: "V1", Status: "ok"},
+	} {
+		if err := st.AppendLog(item); err != nil {
+			t.Fatalf("append %s: %v", item.ID, err)
+		}
+	}
+
+	actions, err := st.DistinctLogActions()
+	if err != nil {
+		t.Fatalf("distinct actions: %v", err)
+	}
+	if len(actions) != 2 || actions[0] != "scan" || actions[1] != "upload" {
+		t.Fatalf("unexpected actions: %#v", actions)
+	}
+
+	deleted, err := st.ClearLogsFiltered(domain.OperationLogFilter{Action: "scan"})
+	if err != nil {
+		t.Fatalf("clear scan logs: %v", err)
+	}
+	if deleted != 2 {
+		t.Fatalf("expected to delete 2 scan logs, got %d", deleted)
+	}
+
+	remaining, total, err := st.ListLogs(1, 10)
+	if err != nil {
+		t.Fatalf("list remaining: %v", err)
+	}
+	if total != 1 || len(remaining) != 1 || remaining[0].Action != "upload" {
+		t.Fatalf("expected only upload log, total=%d items=%+v", total, remaining)
+	}
+
+	filtered, total, err := st.ListLogsFiltered(1, 10, domain.OperationLogFilter{Action: "scan"})
+	if err != nil {
+		t.Fatalf("list scan logs: %v", err)
+	}
+	if total != 0 || len(filtered) != 0 {
+		t.Fatalf("expected no scan logs, total=%d len=%d", total, len(filtered))
+	}
+}
+
 func TestSaveScanReconcileWithErrorDoesNotMutateLibrary(t *testing.T) {
 	st, err := Open(TestDSN(t))
 	if err != nil {

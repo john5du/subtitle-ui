@@ -20,7 +20,7 @@ export function useSubtitleManagerScreenModel() {
     uploadingMessage,
     formatTime
   } = core;
-  const { logs, logsPager, scanStatus, directoryScan, versionInfo } = dashboard;
+  const { logs, logsPager, logsAction, logActions, scanStatus, directoryScan, versionInfo } = dashboard;
 
   const operationLocked = pending.scan || uploading || Boolean(pending.refreshTab);
   const scanPending = pending.scan;
@@ -148,14 +148,17 @@ export function useSubtitleManagerScreenModel() {
       directoryScan,
       logs,
       logsPager,
+      logsAction,
+      logActions,
       versionInfo,
       setLogsPage: dashboard.setLogsPage,
+      setLogsAction: dashboard.setLogsAction,
       refreshLogs: dashboard.refreshLogs,
       clearLogs: dashboard.clearLogs,
       setLogsDialogOpen: dashboard.setLogsDialogOpen,
       pending,
       formatTime
-    }), [dashboard.clearLogs, dashboard.refreshLogs, dashboard.setLogsDialogOpen, dashboard.setLogsPage, directoryScan, formatTime, logs, logsPager, pending, scanStatus, versionInfo]);
+    }), [dashboard.clearLogs, dashboard.refreshLogs, dashboard.setLogsAction, dashboard.setLogsDialogOpen, dashboard.setLogsPage, directoryScan, formatTime, logActions, logs, logsAction, logsPager, pending, scanStatus, versionInfo]);
 
   const movieModel = useMemo(() => ({
       query: movie.query,

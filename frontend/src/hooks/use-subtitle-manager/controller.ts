@@ -54,6 +54,7 @@ export function createSubtitleManagerController({
     setTvPage: workspace.setTvPage,
     setTvPageSize: workspace.setTvPageSize,
     setLogsPage: workspace.setLogsPage,
+    setLogsAction: workspace.setLogsAction,
     setLogsDialogOpen: workspace.setLogsDialogOpen,
     setMovieSortBy: workspace.setMovieSortBy,
     toggleMovieSortOrder: workspace.toggleMovieSortOrder,

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"subtitle-ui/backend/internal/domain"
@@ -110,12 +111,46 @@ func (s *Service) GetOperationLog(id string) (domain.OperationLog, error) {
 	return entry, nil
 }
 
+func (s *Service) ListLogActions() ([]string, error) {
+	return s.store.DistinctLogActions()
+}
+
 func (s *Service) ClearLogs() error {
 	if err := s.store.ClearLogs(); err != nil {
 		s.recordOp("clear_logs", systemOperationVideoID, "", "", "error", err.Error())
 		return err
 	}
 	s.recordOp("clear_logs", systemOperationVideoID, "", "", "ok", "operation logs cleared")
+	return nil
+}
+
+// ClearLogsByAction deletes logs of one action. An empty action clears every log.
+func (s *Service) ClearLogsByAction(action string) error {
+	action, err := normalizeLogAction(action)
+	if err != nil {
+		return err
+	}
+	if action == "" {
+		return s.ClearLogs()
+	}
+	n, err := s.store.ClearLogsFiltered(domain.OperationLogFilter{Action: action})
+	if err != nil {
+		s.recordOpEx(OpRecord{
+			Action:  "clear_logs",
+			VideoID: systemOperationVideoID,
+			Status:  "error",
+			Message: err.Error(),
+			Meta:    map[string]any{"action": action},
+		})
+		return err
+	}
+	s.recordOpEx(OpRecord{
+		Action:  "clear_logs",
+		VideoID: systemOperationVideoID,
+		Status:  "ok",
+		Message: fmt.Sprintf("deleted=%d action=%s", n, action),
+		Meta:    map[string]any{"deleted": n, "action": action},
+	})
 	return nil
 }
 
@@ -126,47 +161,87 @@ func (s *Service) ClearLogsOlderThanDays(keepDays int) (domain.ClearLogsResult, 
 }
 
 func (s *Service) ClearLogsOlderThanDaysCtx(ctx context.Context, keepDays int) (domain.ClearLogsResult, error) {
-	if keepDays < 0 {
-		return domain.ClearLogsResult{}, fmt.Errorf("%w: keepDays must be >= 0", ErrBadRequest)
+	return s.ClearLogsOlderThanFilteredCtx(ctx, keepDays, "")
+}
+
+// ClearLogsOlderThanFilteredCtx deletes logs older than keepDays, optionally limited to one action.
+// An empty action deletes every action. keepDays=0 deletes the matching set.
+func (s *Service) ClearLogsOlderThanFilteredCtx(ctx context.Context, keepDays int, action string) (domain.ClearLogsResult, error) {
+	action, err := normalizeLogAction(action)
+	if err != nil {
+		return domain.ClearLogsResult{}, err
 	}
-	var before time.Time
-	if keepDays == 0 {
-		before = time.Now().UTC().Add(time.Second)
-	} else {
-		before = time.Now().UTC().AddDate(0, 0, -keepDays)
+	before, err := logsCutoff(keepDays)
+	if err != nil {
+		return domain.ClearLogsResult{}, err
 	}
-	n, err := s.store.ClearLogsBefore(before)
+	n, err := s.store.ClearLogsBeforeFiltered(before, domain.OperationLogFilter{Action: action})
 	if err != nil {
 		s.recordOpExCtx(ctx, OpRecord{
 			Action:  "clear_logs",
 			VideoID: systemOperationVideoID,
 			Status:  "error",
 			Message: err.Error(),
+			Meta:    clearLogsMeta(0, keepDays, action),
 		})
 		return domain.ClearLogsResult{}, err
+	}
+	message := fmt.Sprintf("deleted=%d keepDays=%d", n, keepDays)
+	if action != "" {
+		message += " action=" + action
 	}
 	s.recordOpExCtx(ctx, OpRecord{
 		Action:  "clear_logs",
 		VideoID: systemOperationVideoID,
 		Status:  "ok",
-		Message: fmt.Sprintf("deleted=%d keepDays=%d", n, keepDays),
-		Meta:    map[string]any{"deleted": n, "keepDays": keepDays},
+		Message: message,
+		Meta:    clearLogsMeta(n, keepDays, action),
 	})
 	return domain.ClearLogsResult{Deleted: n}, nil
 }
 
 // CountLogsOlderThanDays returns how many logs would be deleted for keepDays.
 func (s *Service) CountLogsOlderThanDays(keepDays int) (int, error) {
+	return s.CountLogsOlderThanFiltered(keepDays, "")
+}
+
+// CountLogsOlderThanFiltered counts logs that ClearLogsOlderThanFilteredCtx would delete.
+func (s *Service) CountLogsOlderThanFiltered(keepDays int, action string) (int, error) {
+	action, err := normalizeLogAction(action)
+	if err != nil {
+		return 0, err
+	}
+	before, err := logsCutoff(keepDays)
+	if err != nil {
+		return 0, err
+	}
+	return s.store.CountLogsBeforeFiltered(before, domain.OperationLogFilter{Action: action})
+}
+
+func logsCutoff(keepDays int) (time.Time, error) {
 	if keepDays < 0 {
-		return 0, fmt.Errorf("%w: keepDays must be >= 0", ErrBadRequest)
+		return time.Time{}, fmt.Errorf("%w: keepDays must be >= 0", ErrBadRequest)
 	}
-	var before time.Time
 	if keepDays == 0 {
-		before = time.Now().UTC().Add(time.Second)
-	} else {
-		before = time.Now().UTC().AddDate(0, 0, -keepDays)
+		return time.Now().UTC().Add(time.Second), nil
 	}
-	return s.store.CountLogsBefore(before)
+	return time.Now().UTC().AddDate(0, 0, -keepDays), nil
+}
+
+func clearLogsMeta(deleted int, keepDays int, action string) map[string]any {
+	meta := map[string]any{"deleted": deleted, "keepDays": keepDays}
+	if action != "" {
+		meta["action"] = action
+	}
+	return meta
+}
+
+func normalizeLogAction(action string) (string, error) {
+	action = strings.TrimSpace(action)
+	if len(action) > 64 {
+		return "", fmt.Errorf("%w: action is too long", ErrBadRequest)
+	}
+	return action, nil
 }
 
 // recordOp appends a domain operation log row for user-facing audit.

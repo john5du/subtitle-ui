@@ -10,6 +10,10 @@ import (
 func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/logs")
 	path = strings.Trim(path, "/")
+	if path == "actions" {
+		s.handleLogActions(w, r)
+		return
+	}
 	if path != "" {
 		// /api/logs/{id}/rollback
 		parts := strings.Split(path, "/")
@@ -50,14 +54,36 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, pageData)
 	case http.MethodDelete:
-		if err := s.service.ClearLogs(); err != nil {
-			writeError(w, http.StatusInternalServerError, "clear logs failed")
+		action := strings.TrimSpace(r.URL.Query().Get("action"))
+		if action == "" {
+			if err := s.service.ClearLogs(); err != nil {
+				writeError(w, http.StatusInternalServerError, "clear logs failed")
+				return
+			}
+		} else if err := s.service.ClearLogsByAction(action); err != nil {
+			s.writeAppError(w, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
 	}
+}
+
+func (s *Server) handleLogActions(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	actions, err := s.service.ListLogActions()
+	if err != nil {
+		s.writeAppError(w, err)
+		return
+	}
+	if actions == nil {
+		actions = []string{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"actions": actions})
 }
 
 func (s *Server) handleLogRollback(w http.ResponseWriter, r *http.Request, opID string) {

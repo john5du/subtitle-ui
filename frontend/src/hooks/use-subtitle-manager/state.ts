@@ -88,6 +88,8 @@ export function createInitialState(): SubtitleManagerState {
     scanStatus: null,
     logs: [],
     logsPager: createDefaultPager(DEFAULT_LOG_PAGE_SIZE),
+    logsAction: "",
+    logActions: [],
     directoryScan: EMPTY_DIRECTORY_SCAN,
     versionInfo: null,
     loadedTabs: {
@@ -124,6 +126,8 @@ type StateAction =
   | { type: "setScanStatus"; value: SetStateAction<ScanStatus | null> }
   | { type: "setLogs"; value: SetStateAction<OperationLog[]> }
   | { type: "setLogsPager"; value: SetStateAction<Pager> }
+  | { type: "setLogsAction"; value: SetStateAction<string> }
+  | { type: "setLogActions"; value: SetStateAction<string[]> }
   | { type: "setDirectoryScan"; value: SetStateAction<DirectoryScanResult> }
   | { type: "setVersionInfo"; value: SetStateAction<VersionInfo | null> }
   | { type: "setLoadedTabs"; value: SetStateAction<Record<ActiveTab, boolean>> };
@@ -243,6 +247,14 @@ export function reducer(state: SubtitleManagerState, action: StateAction): Subti
       const logsPager = resolveUpdate(state.logsPager, action.value);
       return logsPager === state.logsPager ? state : { ...state, logsPager };
     }
+    case "setLogsAction": {
+      const logsAction = resolveUpdate(state.logsAction, action.value);
+      return logsAction === state.logsAction ? state : { ...state, logsAction };
+    }
+    case "setLogActions": {
+      const logActions = resolveUpdate(state.logActions, action.value);
+      return logActions === state.logActions ? state : { ...state, logActions };
+    }
     case "setDirectoryScan": {
       const directoryScan = resolveUpdate(state.directoryScan, action.value);
       return directoryScan === state.directoryScan ? state : { ...state, directoryScan };
@@ -324,6 +336,8 @@ export function createStateSetters(dispatch: Dispatch<StateAction>) {
     setScanStatus: createSetter<ScanStatus | null>(dispatch, "setScanStatus"),
     setLogs: createSetter<OperationLog[]>(dispatch, "setLogs"),
     setLogsPager: createSetter<Pager>(dispatch, "setLogsPager"),
+    setLogsAction: createSetter<string>(dispatch, "setLogsAction"),
+    setLogActions: createSetter<string[]>(dispatch, "setLogActions"),
     setDirectoryScan: createSetter<DirectoryScanResult>(dispatch, "setDirectoryScan"),
     setVersionInfo: createSetter<VersionInfo | null>(dispatch, "setVersionInfo"),
     setLoadedTabs: createSetter<Record<ActiveTab, boolean>>(dispatch, "setLoadedTabs")

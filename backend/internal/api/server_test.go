@@ -262,6 +262,118 @@ func TestHandleLogsPagesAndClears(t *testing.T) {
 	}
 }
 
+func TestHandleLogsFilterAndClearByAction(t *testing.T) {
+	fixture := newPosterTestFixture(t)
+	defer fixture.cleanup()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/logs/actions", nil)
+	recorder := httptest.NewRecorder()
+	fixture.server.Handler().ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected actions status 200, got %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	var actionsBody struct {
+		Actions []string `json:"actions"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &actionsBody); err != nil {
+		t.Fatalf("decode actions: %v", err)
+	}
+	foundScan := false
+	for _, action := range actionsBody.Actions {
+		if action == "scan" {
+			foundScan = true
+		}
+	}
+	if !foundScan {
+		t.Fatalf("expected scan among actions, got %#v", actionsBody.Actions)
+	}
+
+	notAllowed := httptest.NewRecorder()
+	fixture.server.Handler().ServeHTTP(notAllowed, httptest.NewRequest(http.MethodPost, "/api/logs/actions", nil))
+	if notAllowed.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected actions POST 405, got %d", notAllowed.Code)
+	}
+
+	type logPage struct {
+		Items []struct {
+			Action string `json:"action"`
+		} `json:"items"`
+		Total int `json:"total"`
+	}
+	readPage := func(rawURL string) logPage {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		fixture.server.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, rawURL, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status %d body %s", rawURL, rec.Code, rec.Body.String())
+		}
+		var page logPage
+		if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+			t.Fatalf("decode %s: %v", rawURL, err)
+		}
+		return page
+	}
+
+	before := readPage("/api/logs?page=1&pageSize=200")
+	scanCount := 0
+	for _, item := range before.Items {
+		if item.Action == "scan" {
+			scanCount++
+		}
+	}
+	if before.Total != len(before.Items) {
+		t.Fatalf("fixture logs exceed one page, total=%d len=%d", before.Total, len(before.Items))
+	}
+	if scanCount < 1 {
+		t.Fatalf("expected at least one scan log, total=%d", before.Total)
+	}
+	scanPage := readPage("/api/logs?action=scan&page=1&pageSize=200")
+	if scanPage.Total != scanCount {
+		t.Fatalf("filtered total=%d want %d", scanPage.Total, scanCount)
+	}
+
+	del := httptest.NewRecorder()
+	fixture.server.Handler().ServeHTTP(del, httptest.NewRequest(http.MethodDelete, "/api/logs?action=scan", nil))
+	if del.Code != http.StatusNoContent {
+		t.Fatalf("expected delete scan logs 204, got %d body=%s", del.Code, del.Body.String())
+	}
+
+	afterScan := readPage("/api/logs?action=scan&page=1&pageSize=200")
+	if afterScan.Total != 0 || len(afterScan.Items) != 0 {
+		t.Fatalf("expected no scan logs after filtered clear, total=%d len=%d", afterScan.Total, len(afterScan.Items))
+	}
+	after := readPage("/api/logs?page=1&pageSize=200")
+	if after.Total != before.Total-scanCount+1 {
+		t.Fatalf("expected other logs plus clear_logs audit, before=%d scan=%d after=%d", before.Total, scanCount, after.Total)
+	}
+	sawClear := false
+	for _, item := range after.Items {
+		if item.Action == "scan" {
+			t.Fatal("scan log remained after filtered clear")
+		}
+		if item.Action == "clear_logs" {
+			sawClear = true
+		}
+	}
+	if !sawClear {
+		t.Fatal("expected clear_logs audit row")
+	}
+
+	actionsAfter := httptest.NewRecorder()
+	fixture.server.Handler().ServeHTTP(actionsAfter, httptest.NewRequest(http.MethodGet, "/api/logs/actions", nil))
+	if actionsAfter.Code != http.StatusOK {
+		t.Fatalf("actions after clear status %d", actionsAfter.Code)
+	}
+	if err := json.Unmarshal(actionsAfter.Body.Bytes(), &actionsBody); err != nil {
+		t.Fatalf("decode actions after clear: %v", err)
+	}
+	for _, action := range actionsBody.Actions {
+		if action == "scan" {
+			t.Fatalf("scan still listed after clear: %#v", actionsBody.Actions)
+		}
+	}
+}
+
 func TestHandleOffsetSubtitleTiming(t *testing.T) {
 	base := t.TempDir()
 	movieRoot := filepath.Join(base, "movies")

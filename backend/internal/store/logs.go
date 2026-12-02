@@ -88,14 +88,33 @@ FROM operation_logs` + where + ` ORDER BY timestamp DESC, id DESC LIMIT ? OFFSET
 }
 
 func (s *Store) ClearLogs() error {
-	_, err := s.exec(`DELETE FROM operation_logs`)
+	_, err := s.ClearLogsFiltered(domain.OperationLogFilter{})
 	return err
+}
+
+// ClearLogsFiltered deletes rows matching filter. An empty filter deletes every log.
+func (s *Store) ClearLogsFiltered(filter domain.OperationLogFilter) (int, error) {
+	where, args := buildLogFilter(filter)
+	res, err := s.exec(`DELETE FROM operation_logs`+where, args...)
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	return int(n), nil
 }
 
 // ClearLogsBefore deletes logs with timestamp strictly before before (UTC).
 func (s *Store) ClearLogsBefore(before time.Time) (int, error) {
-	cutoff := before.UTC().Format(time.RFC3339Nano)
-	res, err := s.exec(`DELETE FROM operation_logs WHERE timestamp < ?`, cutoff)
+	return s.ClearLogsBeforeFiltered(before, domain.OperationLogFilter{})
+}
+
+// ClearLogsBeforeFiltered deletes matching logs with timestamp strictly before before (UTC).
+func (s *Store) ClearLogsBeforeFiltered(before time.Time, filter domain.OperationLogFilter) (int, error) {
+	where, args := buildLogWhere(filter, &before)
+	res, err := s.exec(`DELETE FROM operation_logs`+where, args...)
 	if err != nil {
 		return 0, err
 	}
@@ -108,8 +127,39 @@ func (s *Store) ClearLogsBefore(before time.Time) (int, error) {
 
 // CountLogsBefore counts rows older than before.
 func (s *Store) CountLogsBefore(before time.Time) (int, error) {
-	cutoff := before.UTC().Format(time.RFC3339Nano)
-	return s.countByQuery(`SELECT COUNT(1) FROM operation_logs WHERE timestamp < ?`, []any{cutoff})
+	return s.CountLogsBeforeFiltered(before, domain.OperationLogFilter{})
+}
+
+// CountLogsBeforeFiltered counts matching rows older than before.
+func (s *Store) CountLogsBeforeFiltered(before time.Time, filter domain.OperationLogFilter) (int, error) {
+	where, args := buildLogWhere(filter, &before)
+	return s.countByQuery(`SELECT COUNT(1) FROM operation_logs`+where, args)
+}
+
+// DistinctLogActions returns non-empty action values currently stored, sorted.
+func (s *Store) DistinctLogActions() ([]string, error) {
+	rows, err := s.query(`SELECT DISTINCT action FROM operation_logs WHERE action <> '' ORDER BY action`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]string, 0)
+	for rows.Next() {
+		var action string
+		if err := rows.Scan(&action); err != nil {
+			return nil, err
+		}
+		action = strings.TrimSpace(action)
+		if action == "" {
+			continue
+		}
+		out = append(out, action)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 type scannable interface {
@@ -142,6 +192,10 @@ func scanOperationLog(row scannable) (domain.OperationLog, error) {
 }
 
 func buildLogFilter(filter domain.OperationLogFilter) (string, []any) {
+	return buildLogWhere(filter, nil)
+}
+
+func buildLogWhere(filter domain.OperationLogFilter, before *time.Time) (string, []any) {
 	var parts []string
 	var args []any
 	if v := strings.TrimSpace(filter.Action); v != "" {
@@ -159,6 +213,10 @@ func buildLogFilter(filter domain.OperationLogFilter) (string, []any) {
 	if v := strings.TrimSpace(filter.Tool); v != "" {
 		parts = append(parts, `tool = ?`)
 		args = append(args, v)
+	}
+	if before != nil {
+		parts = append(parts, `timestamp < ?`)
+		args = append(args, before.UTC().Format(time.RFC3339Nano))
 	}
 	if len(parts) == 0 {
 		return "", nil

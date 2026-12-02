@@ -172,3 +172,16 @@ export function normalizeLogsPage(payload: unknown, fallbackPage: number, fallba
 
   return { items, total, page, pageSize, totalPages };
 }
+
+export function normalizeLogActions(payload: unknown): string[] {
+  const body = isRecord(payload) ? payload : {};
+  const raw = Array.isArray(body.actions) ? body.actions : [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const action = item.trim();
+    if (!action || out.includes(action)) continue;
+    out.push(action);
+  }
+  return out;
+}

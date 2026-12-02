@@ -57,6 +57,8 @@ export interface SubtitleManagerState {
   scanStatus: ScanStatus | null;
   logs: OperationLog[];
   logsPager: Pager;
+  logsAction: string;
+  logActions: string[];
   directoryScan: DirectoryScanResult;
   versionInfo: VersionInfo | null;
   loadedTabs: Record<ActiveTab, boolean>;
@@ -93,6 +95,8 @@ export interface SubtitleManagerSetters {
   setScanStatus: Dispatch<SetStateAction<ScanStatus | null>>;
   setLogs: Dispatch<SetStateAction<OperationLog[]>>;
   setLogsPager: Dispatch<SetStateAction<Pager>>;
+  setLogsAction: Dispatch<SetStateAction<string>>;
+  setLogActions: Dispatch<SetStateAction<string[]>>;
   setDirectoryScan: Dispatch<SetStateAction<DirectoryScanResult>>;
   setVersionInfo: Dispatch<SetStateAction<VersionInfo | null>>;
   setLoadedTabs: Dispatch<SetStateAction<Record<ActiveTab, boolean>>>;
@@ -132,8 +136,11 @@ export interface SubtitleManagerDashboardDomain {
   directoryScan: DirectoryScanResult;
   logs: OperationLog[];
   logsPager: Pager;
+  logsAction: string;
+  logActions: string[];
   versionInfo: VersionInfo | null;
   setLogsPage: (nextPage: number) => void;
+  setLogsAction: (action: string) => void;
   refreshLogs: (page?: number) => Promise<void>;
   clearLogs: () => Promise<boolean>;
   setLogsDialogOpen: (open: boolean) => void;
@@ -232,6 +239,7 @@ export interface SubtitleManagerController extends SubtitleManagerActions,
   setTvPage: (nextPage: number) => void;
   setTvPageSize: (pageSize: number) => void;
   setLogsPage: (nextPage: number) => void;
+  setLogsAction: (action: string) => void;
   setLogsDialogOpen: (open: boolean) => void;
   setMovieSortBy: (value: MovieSortBy) => void;
   toggleMovieSortOrder: () => void;

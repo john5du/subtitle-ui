@@ -35,19 +35,26 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
   } = load;
 
   async function clearLogs() {
+    const action = (runtime.state.logsAction || "").trim();
     const resumeLogs = load.suspendLogs();
     beginLoadChannel("logs");
+    let cleared = false;
     try {
-      await requestPayload<unknown>("/api/logs", { method: "DELETE" });
-      setters.setLogs([]);
-      setters.setLogsPager({
-        page: 1,
-        pageSize: runtime.state.logsPager.pageSize || DEFAULT_LOG_PAGE_SIZE,
-        total: 0,
-        totalPages: 0
-      });
-      notifySuccess(runtime.t("toast.logsClearedTitle"));
-      return true;
+      const params = new URLSearchParams();
+      if (action) params.set("action", action);
+      const query = params.toString();
+      await requestPayload<unknown>(`/api/logs${query ? `?${query}` : ""}`, { method: "DELETE" });
+      if (!action) {
+        setters.setLogs([]);
+        setters.setLogsPager({
+          page: 1,
+          pageSize: runtime.state.logsPager.pageSize || DEFAULT_LOG_PAGE_SIZE,
+          total: 0,
+          totalPages: 0
+        });
+        setters.setLogActions([]);
+      }
+      cleared = true;
     } catch (error) {
       reportRequestError("error.clearLogs", error);
       return false;
@@ -55,6 +62,11 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
       resumeLogs();
       endLoadChannel("logs");
     }
+    notifySuccess(runtime.t("toast.logsClearedTitle"));
+    if (action) {
+      await loadLogs({ page: 1, action });
+    }
+    return cleared;
   }
 
   async function switchTab(tab: ActiveTab) {
@@ -318,6 +330,15 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
     void loadLogs({ page });
   }
 
+  function setLogsAction(action: string) {
+    const next = action.trim();
+    if (next === (runtime.state.logsAction || "")) {
+      return;
+    }
+    setters.setLogsAction(next);
+    void loadLogs({ page: 1, action: next });
+  }
+
   function setLogsDialogOpen(open: boolean) {
     runtime.refs.logsDialogOpenRef.current = open;
   }
@@ -384,6 +405,7 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
     setTvPage,
     setTvPageSize,
     setLogsPage,
+    setLogsAction,
     setLogsDialogOpen,
     setMovieSortBy,
     toggleMovieSortOrder,

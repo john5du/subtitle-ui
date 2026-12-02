@@ -37,7 +37,7 @@ export function useSubtitleManager(): SubtitleManagerResult {
   // Controller methods are stable for the lifetime of this manager; forward them directly.
   const {
     setMovieQuery, setTvQuery, selectMovieVideo, selectTvVideo, setMoviePage, setMoviePageSize,
-    setTvPage, setTvPageSize, setLogsPage, setLogsDialogOpen, setMovieSortBy, toggleMovieSortOrder,
+    setTvPage, setTvPageSize, setLogsPage, setLogsAction, setLogsDialogOpen, setMovieSortBy, toggleMovieSortOrder,
     setTvSeriesSortBy, toggleTvSeriesSortOrder, loadMovieWorkspace, loadTvWorkspace,
     selectTvDirectory, setSelectedTvSeason, loadTvBatchCandidates, switchTab, triggerScan,
     refreshActiveTab, clearLogs, uploadSubtitle, replaceSubtitle, convertSubtitleToAss,
@@ -60,8 +60,11 @@ export function useSubtitleManager(): SubtitleManagerResult {
       directoryScan: state.directoryScan,
       logs: state.logs,
       logsPager: state.logsPager,
+      logsAction: state.logsAction,
+      logActions: state.logActions,
       versionInfo: state.versionInfo,
       setLogsPage,
+      setLogsAction,
       refreshLogs,
       clearLogs,
       setLogsDialogOpen

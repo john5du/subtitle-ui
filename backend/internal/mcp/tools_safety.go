@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -48,12 +49,22 @@ type cleanupBackupsIn struct {
 }
 
 type clearLogsPreviewIn struct {
-	KeepDays int `json:"keepDays" jsonschema:"delete logs older than this many days; 0 = all"`
+	KeepDays int    `json:"keepDays" jsonschema:"delete logs older than this many days; 0 = all"`
+	Action   string `json:"action,omitempty" jsonschema:"optional action to delete; empty deletes every action"`
 }
 
 type clearLogsIn struct {
 	KeepDays     int    `json:"keepDays" jsonschema:"same as preview"`
+	Action       string `json:"action,omitempty" jsonschema:"same action as preview; empty deletes every action"`
 	ConfirmToken string `json:"confirmToken,omitempty" jsonschema:"from clear_operation_logs_preview"`
+}
+
+func clearLogParams(keepDays int, action string) map[string]any {
+	params := map[string]any{"keepDays": keepDays}
+	if action = strings.TrimSpace(action); action != "" {
+		params["action"] = action
+	}
+	return params
 }
 
 func registerSafetyTools(s *mcp.Server, svc *app.Service) {
@@ -171,37 +182,41 @@ func registerSafetyTools(s *mcp.Server, svc *app.Service) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "clear_operation_logs_preview",
-		Description: "Preview deleting operation logs older than keepDays (0=all). Issues confirmToken. Warning: clearing logs removes rollback indexes (disk .bak files remain).",
+		Description: "Preview deleting operation logs older than keepDays (0=all), optionally one action. Issues confirmToken. Warning: clearing logs removes rollback indexes (disk .bak files remain).",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in clearLogsPreviewIn) (*mcp.CallToolResult, map[string]any, error) {
-		params := map[string]any{"keepDays": in.KeepDays}
+		params := clearLogParams(in.KeepDays, in.Action)
 		tok, err := svc.IssueMCPConfirmToken("clear_operation_logs", params)
 		if err != nil {
 			return nil, nil, err
 		}
-		n, err := svc.CountLogsOlderThanDays(in.KeepDays)
+		n, err := svc.CountLogsOlderThanFiltered(in.KeepDays, in.Action)
 		if err != nil {
 			return nil, nil, err
 		}
-		return nil, map[string]any{
+		preview := map[string]any{
 			"wouldDelete":  n,
 			"keepDays":     in.KeepDays,
 			"confirmToken": tok.ConfirmToken,
 			"expiresAt":    tok.ExpiresAt,
 			"ttlSeconds":   tok.TTLSeconds,
 			"warning":      "Clearing logs removes opId-based rollback indexes; .bak files on disk are not deleted.",
-		}, nil
+		}
+		if action := strings.TrimSpace(in.Action); action != "" {
+			preview["action"] = action
+		}
+		return nil, preview, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "clear_operation_logs",
-		Description: "Delete operation logs older than keepDays (requires confirmToken from clear_operation_logs_preview).",
+		Description: "Delete operation logs older than keepDays, optionally one action (requires confirmToken from clear_operation_logs_preview with the same keepDays and action).",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in clearLogsIn) (*mcp.CallToolResult, domain.ClearLogsResult, error) {
-		params := map[string]any{"keepDays": in.KeepDays}
+		params := clearLogParams(in.KeepDays, in.Action)
 		if err := svc.ValidateMCPConfirmToken("clear_operation_logs", params, in.ConfirmToken); err != nil {
 			return nil, domain.ClearLogsResult{}, err
 		}
 		ctx = app.WithOpAudit(ctx, domain.OpSourceMCP, "clear_operation_logs")
-		result, err := svc.ClearLogsOlderThanDaysCtx(ctx, in.KeepDays)
+		result, err := svc.ClearLogsOlderThanFilteredCtx(ctx, in.KeepDays, in.Action)
 		return nil, result, err
 	})
 }

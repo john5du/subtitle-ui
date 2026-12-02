@@ -246,7 +246,9 @@ export const zhCNMessages: MessageDictionary = {
   "dashboard.logCount": "共 {count} 条",
   "dashboard.clearLogs": "清空",
   "dashboard.clearLogsTitle": "清空操作日志？",
+  "dashboard.clearLogsTitleAction": "清空「{action}」日志？",
   "dashboard.clearLogsDescription": "这会永久删除全部操作日志记录。",
+  "dashboard.clearLogsDescriptionAction": "只删除类型为 {action} 的操作日志，其它类型会保留。",
   "dashboard.clearLogsConfirm": "清空日志",
 
   "movie.filterAria": "按标题或路径筛选电影",
@@ -497,8 +499,11 @@ export const zhCNMessages: MessageDictionary = {
 
   "logs.title": "操作日志",
   "logs.empty": "还没有操作日志。",
+  "logs.emptyFiltered": "没有 {action} 类型的日志。",
   "logs.details": "详情：{details}",
   "logs.refreshing": "正在刷新日志...",
+  "logs.filterAction": "按类型筛选",
+  "logs.filterAll": "全部类型",
 
   "overview.title": "媒体库概览",
   "overview.scanNow": "扫描媒体库",

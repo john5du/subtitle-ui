@@ -26,10 +26,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { EmptyPanel } from "../shared/empty-panel";
 import { PagerView } from "../shared/pager-view";
 import { PanelLoadingOverlay, SpinnerIcon } from "../shared/pending-state";
+
+const ALL_LOG_ACTIONS = "__all__";
 
 function StatCard({
   label,
@@ -87,7 +90,10 @@ export function DashboardPanel({
   triggerScan,
   logs,
   logsPager,
+  logsAction,
+  logActions,
   onSetLogsPage,
+  onSetLogsAction,
   onRefreshLogs,
   onClearLogs,
   onLogsDialogOpenChange,
@@ -101,7 +107,10 @@ export function DashboardPanel({
   triggerScan: () => Promise<void>;
   logs: OperationLog[];
   logsPager: Pager;
+  logsAction: string;
+  logActions: string[];
   onSetLogsPage: (page: number) => void;
+  onSetLogsAction: (action: string) => void;
   onRefreshLogs: (page?: number) => Promise<void>;
   onClearLogs: () => Promise<boolean>;
   onLogsDialogOpenChange?: (open: boolean) => void;
@@ -116,6 +125,14 @@ export function DashboardPanel({
   const warningCount = directoryScan.errors.length;
   const scanning = Boolean(scanStatus?.running || scanPending);
   const clearDisabled = pending.logs || logsPager.total <= 0;
+  const selectedLogAction = logsAction || ALL_LOG_ACTIONS;
+  const actionOptions = logsAction && !logActions.includes(logsAction) ? [logsAction, ...logActions] : logActions;
+  const clearTitle = logsAction
+    ? t("dashboard.clearLogsTitleAction", { action: logsAction })
+    : t("dashboard.clearLogsTitle");
+  const clearDescription = logsAction
+    ? t("dashboard.clearLogsDescriptionAction", { action: logsAction })
+    : t("dashboard.clearLogsDescription");
 
   useEffect(() => {
     onLogsDialogOpenChange?.(true);
@@ -242,6 +259,23 @@ export function DashboardPanel({
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
+                <Select
+                  value={selectedLogAction}
+                  onValueChange={(value) => onSetLogsAction(value === ALL_LOG_ACTIONS ? "" : value)}
+                  disabled={pending.logs}
+                >
+                  <SelectTrigger size="sm" className="h-8 w-[9.5rem] px-2.5 text-xs sm:w-44" aria-label={t("logs.filterAction")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_LOG_ACTIONS}>{t("logs.filterAll")}</SelectItem>
+                    {actionOptions.map((action) => (
+                      <SelectItem key={action} value={action}>
+                        {action}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button
                   type="button"
                   variant="ghost"
@@ -302,7 +336,7 @@ export function DashboardPanel({
                   {logs.length === 0 ? (
                     <li>
                       <EmptyPanel className="min-h-[14rem] border-0 bg-transparent" padded>
-                        {t("logs.empty")}
+                        {logsAction ? t("logs.emptyFiltered", { action: logsAction }) : t("logs.empty")}
                       </EmptyPanel>
                     </li>
                   ) : null}
@@ -325,11 +359,11 @@ export function DashboardPanel({
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
                 <Trash2 className="h-4 w-4" aria-hidden />
               </span>
-              <AlertDialogTitle>{t("dashboard.clearLogsTitle")}</AlertDialogTitle>
+              <AlertDialogTitle>{clearTitle}</AlertDialogTitle>
             </div>
           </AlertDialogHeader>
           <AlertDialogBody>
-            <AlertDialogDescription>{t("dashboard.clearLogsDescription")}</AlertDialogDescription>
+            <AlertDialogDescription>{clearDescription}</AlertDialogDescription>
           </AlertDialogBody>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending.logs}>{t("common.cancel")}</AlertDialogCancel>
