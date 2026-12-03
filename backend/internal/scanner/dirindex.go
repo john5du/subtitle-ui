@@ -84,19 +84,20 @@ func (d *DirIndex) ComputeMediaFingerprint(videoPath string, mediaType string, p
 		d.appendFileFingerprint(&b, "n", nfoPath)
 	}
 
-	subEntries, subErr := d.subtitleFingerprintEntries(absPath)
-	if subErr == nil {
-		sort.Slice(subEntries, func(i, j int) bool {
-			return subEntries[i].path < subEntries[j].path
-		})
-		for _, entry := range subEntries {
-			b.WriteString("|s:")
-			b.WriteString(entry.path)
-			b.WriteString(":")
-			b.WriteString(strconv.FormatInt(entry.size, 10))
-			b.WriteString(":")
-			b.WriteString(strconv.FormatInt(entry.modNano, 10))
-		}
+	subEntries, err := d.subtitleFingerprintEntries(absPath)
+	if err != nil {
+		return "", 0, time.Time{}, err
+	}
+	sort.Slice(subEntries, func(i, j int) bool {
+		return subEntries[i].path < subEntries[j].path
+	})
+	for _, entry := range subEntries {
+		b.WriteString("|s:")
+		b.WriteString(entry.path)
+		b.WriteString(":")
+		b.WriteString(strconv.FormatInt(entry.size, 10))
+		b.WriteString(":")
+		b.WriteString(strconv.FormatInt(entry.modNano, 10))
 	}
 
 	poster := strings.TrimSpace(posterPath)
@@ -214,12 +215,15 @@ func (d *DirIndex) snap(dir string) (*dirSnap, error) {
 	if err == nil {
 		snap.files = make(map[string]os.FileInfo, len(entries))
 		for _, entry := range entries {
-			if entry.IsDir() {
+			if entry.IsDir() || !isSubtitleExt(strings.ToLower(filepath.Ext(entry.Name()))) {
 				continue
 			}
 			info, statErr := entry.Info()
-			if statErr != nil {
+			if errors.Is(statErr, os.ErrNotExist) {
 				continue
+			}
+			if statErr != nil {
+				return nil, statErr
 			}
 			snap.files[entry.Name()] = info
 		}

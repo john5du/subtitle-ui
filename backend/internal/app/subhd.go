@@ -75,8 +75,7 @@ func (s *Service) InstallFromSubHD(ctx context.Context, videoID string, sid stri
 	if sid == "" {
 		return domain.Subtitle{}, fmt.Errorf("%w: missing sid", ErrBadRequest)
 	}
-	video, err := s.GetVideo(videoID)
-	if err != nil {
+	if _, err := s.GetVideo(videoID); err != nil {
 		return domain.Subtitle{}, err
 	}
 
@@ -92,7 +91,6 @@ func (s *Service) InstallFromSubHD(ctx context.Context, videoID string, sid stri
 		return domain.Subtitle{}, mapSubHDError(err)
 	}
 
-	_ = video
 	return s.installResolvedSubHD(ctx, videoID, sid, resolved, opts)
 }
 

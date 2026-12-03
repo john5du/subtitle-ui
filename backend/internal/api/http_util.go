@@ -25,6 +25,8 @@ func (s *Server) writeAppError(w http.ResponseWriter, err error) {
 		return
 	}
 	switch {
+	case errors.Is(err, app.ErrRollbackConflict):
+		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, app.ErrNotFound):
 		writeError(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, app.ErrProviderDisabled):

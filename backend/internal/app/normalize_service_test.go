@@ -220,7 +220,7 @@ The weather is nice today
 	}
 }
 
-func TestNormalizeApplyKeepsOkLogWhenRefreshFails(t *testing.T) {
+func TestNormalizeRestoresFilesWhenIndexUpdateFails(t *testing.T) {
 	base := t.TempDir()
 	movieRoot := filepath.Join(base, "movies")
 	tvRoot := filepath.Join(base, "tv")
@@ -291,32 +291,21 @@ func TestNormalizeApplyKeepsOkLogWhenRefreshFails(t *testing.T) {
 	if err != nil {
 		t.Fatalf("apply: %v", err)
 	}
-	if apply.Renamed != 1 || apply.Failed != 0 {
-		t.Fatalf("disk rename should count as renamed, got %+v", apply)
+	if apply.Renamed != 0 || apply.Failed != 1 || len(apply.Results) != 1 {
+		t.Fatalf("expected failed rename, got %+v", apply)
 	}
-	if len(apply.Results) != 1 || apply.Results[0].Status != domain.SubtitleNormalizeApplyOK {
-		t.Fatalf("expected ok status after disk rename, got %+v", apply.Results)
+	item := apply.Results[0]
+	if item.Status != domain.SubtitleNormalizeApplyFailed || !strings.Contains(item.Error, "index down") || item.BackupPath == "" {
+		t.Fatalf("expected refresh error and backup path, got %+v", item)
 	}
-	if apply.Results[0].Error == "" || apply.Results[0].BackupPath == "" {
-		t.Fatalf("expected refresh error and backup path, got %+v", apply.Results[0])
+	if _, err := os.Stat(renameItem.ToPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected canonical path after failed refresh: %v", err)
 	}
-	if _, err := os.Stat(renameItem.ToPath); err != nil {
-		t.Fatalf("canonical path missing after refresh failure: %v", err)
+	if _, err := os.Stat(legacySub); err != nil {
+		t.Fatalf("original subtitle was not restored: %v", err)
 	}
-
-	var sawOK, sawRefreshErr bool
-	for _, entry := range svc.ListLogs(50) {
-		if entry.Action != "normalize" {
-			continue
-		}
-		if entry.Status == "ok" && entry.BackupPath != "" {
-			sawOK = true
-		}
-		if entry.Status == "error" && strings.Contains(entry.Message, "refresh after rename") {
-			sawRefreshErr = true
-		}
-	}
-	if !sawOK || !sawRefreshErr {
-		t.Fatalf("expected ok rename log and refresh error log, ok=%v refresh=%v", sawOK, sawRefreshErr)
+	entry, ok := latestLogByAction(svc.ListLogs(50), "normalize")
+	if !ok || entry.Status != "error" || !strings.Contains(entry.Message, "index down") {
+		t.Fatalf("expected normalization error in log, got %+v", entry)
 	}
 }

@@ -351,8 +351,7 @@ func (s *Scanner) buildVideo(path string, mediaType string, index *DirIndex) (do
 
 	subtitles, err := s.scanSubtitles(absPath, index)
 	if err != nil {
-		log.Printf("scan subtitles for %s: %v", absPath, err)
-		subtitles = nil
+		return domain.Video{}, fmt.Errorf("scan subtitles for %s: %w", absPath, err)
 	}
 
 	var fileSize int64

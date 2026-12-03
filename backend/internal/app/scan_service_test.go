@@ -341,6 +341,19 @@ func TestRunFileScanPartialScopeDoesNotWipeOtherVideos(t *testing.T) {
 	if !titles["Keep Movie"] || !titles["Replace Movie New"] || titles["Replace Movie Old"] {
 		t.Fatalf("unexpected titles after partial scan: %+v", titles)
 	}
+
+	for _, path := range []string{filepath.Join(replaceDir, "new.mkv"), filepath.Join(replaceDir, "new.nfo"), replaceDir} {
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if status := svc.RunFileScan(t.Context(), nil, nil); status.Error != "" {
+		t.Fatalf("full scan after removing a directory: %s", status.Error)
+	}
+	page = mustListVideosPage(t, svc, domain.MediaTypeMovie, 20)
+	if page.Total != 1 || page.Items[0].Title != "Keep Movie" {
+		t.Fatalf("full scan must remove the missing directory from the index: %+v", page)
+	}
 }
 
 func TestRunFileScanPersistsPosterPaths(t *testing.T) {

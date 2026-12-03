@@ -209,10 +209,16 @@ func (s *Store) lockVideoRowTx(tx *sql.Tx, videoID string) (bool, time.Time, err
 	return true, parseStoredTime(raw), nil
 }
 
-func (s *Store) UpdateVideoSubtitles(videoID string, subtitles []domain.Subtitle, updatedAt time.Time) (err error) {
+func (s *Store) UpdateVideoSubtitles(videoID string, subtitles []domain.Subtitle, updatedAt time.Time) error {
+	_, err := s.ReplaceVideoSubtitles(videoID, subtitles, updatedAt, nil)
+	return err
+}
+
+// ReplaceVideoSubtitles returns the committed subtitle rows with their merged source metadata.
+func (s *Store) ReplaceVideoSubtitles(videoID string, subtitles []domain.Subtitle, updatedAt time.Time, explicitSourcePaths []string) (_ []domain.Subtitle, err error) {
 	tx, err := s.db.Begin()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() {
 		if err != nil {
@@ -223,33 +229,38 @@ func (s *Store) UpdateVideoSubtitles(videoID string, subtitles []domain.Subtitle
 	exists, _, lockErr := s.lockVideoRowTx(tx, videoID)
 	if lockErr != nil {
 		err = lockErr
-		return err
+		return nil, err
 	}
 	if !exists {
 		err = sql.ErrNoRows
-		return err
+		return nil, err
 	}
 
 	res, err := s.execTx(tx, `UPDATE videos SET updated_at = ? WHERE id = ?`, updatedAt.UTC().Format(time.RFC3339Nano), videoID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	affected, err := res.RowsAffected()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if affected == 0 {
 		err = sql.ErrNoRows
-		return err
+		return nil, err
 	}
 
 	existingSubtitleSources, err := s.loadSubtitleSourcesTx(tx, videoID)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	// Overrides include explicit resets to the directory source.
+	for _, path := range explicitSourcePaths {
+		delete(existingSubtitleSources, subtitlePathKey(path))
 	}
 	if _, err = s.execTx(tx, `DELETE FROM subtitles WHERE video_id = ?`, videoID); err != nil {
-		return err
+		return nil, err
 	}
+	saved := make([]domain.Subtitle, 0, len(subtitles))
 	for _, sub := range subtitles {
 		sub = mergeSubtitleSource(sub, existingSubtitleSources)
 		_, err = s.execTx(
@@ -269,19 +280,23 @@ VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			sub.SourceDetail,
 		)
 		if err != nil {
-			return err
+			return nil, err
 		}
+		saved = append(saved, sub)
 	}
 	var seriesKey string
 	if scanErr := s.queryRowTx(tx, `SELECT series_key FROM videos WHERE id = ?`, videoID).Scan(&seriesKey); scanErr != nil {
-		return scanErr
+		return nil, scanErr
 	}
 	if err = s.refreshTVSeriesTx(tx, []string{seriesKey}); err != nil {
-		return err
+		return nil, err
 	}
-	err = tx.Commit()
-	return err
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return saved, nil
 }
+
 func (s *Store) ListVideoDirectories(mediaType string) ([]string, error) {
 	query := `SELECT DISTINCT directory FROM videos`
 	var args []any

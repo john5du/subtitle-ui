@@ -160,16 +160,7 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
         setters.setSelectedTvDirPath(defaultDir);
       }
 
-      const payload = {
-        movieDirs: discovered.movie.map((item) => item.path),
-        tvDirs: discovered.tv.map((item) => item.path)
-      };
-
-      const statusPayload = await requestPayload<unknown>("/api/scan/files", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
+      const statusPayload = await requestPayload<unknown>("/api/scan/files", { method: "POST" });
 
       const normalizedStatus = normalizeScanStatus(statusPayload);
       setters.setScanStatus(normalizedStatus);

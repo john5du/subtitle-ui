@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -193,7 +192,6 @@ func (s *Service) PrepareSubHDSeasonPack(ctx context.Context, opts SubHDSeasonPr
 
 // InstallSubHDSeasonPack installs mappings from a prepare cache token (no re-download).
 func (s *Service) InstallSubHDSeasonPack(ctx context.Context, opts SubHDSeasonInstallOptions) (SubHDSeasonInstallResult, error) {
-	_ = ctx
 	token := strings.TrimSpace(opts.CacheToken)
 	if token == "" {
 		return SubHDSeasonInstallResult{}, fmt.Errorf("%w: missing cacheToken", ErrBadRequest)
@@ -290,10 +288,6 @@ func (s *Service) InstallSubHDSeasonPack(ctx context.Context, opts SubHDSeasonIn
 
 // installResolvedSubHD writes an already-resolved SubHD subtitle (shared by single + season install).
 func (s *Service) installResolvedSubHD(ctx context.Context, videoID string, sid string, resolved *subhd.ResolvedSubtitle, opts SubHDInstallOptions) (domain.Subtitle, error) {
-	video, err := s.GetVideo(videoID)
-	if err != nil {
-		return domain.Subtitle{}, err
-	}
 	if resolved == nil || len(resolved.Data) == 0 {
 		return domain.Subtitle{}, fmt.Errorf("%w: empty subtitle payload", ErrBadRequest)
 	}
@@ -310,89 +304,18 @@ func (s *Service) installResolvedSubHD(ctx context.Context, videoID string, sid 
 		DefaultLabel:  "zh",
 	})
 
-	targetPath := ""
-	backupPath := ""
-	action := "download"
-	replaceSourcePath := ""
-
-	if opts.ReplaceID != "" {
-		existing, found := findSubtitle(video.Subtitles, opts.ReplaceID)
-		if !found {
-			return domain.Subtitle{}, ErrNotFound
-		}
-		if !s.isWithinMediaRoots(existing.Path) {
-			return domain.Subtitle{}, ErrUnsafePath
-		}
-		replaceSourcePath = existing.Path
-		backupPath, err = subtitle.BackupFile(existing.Path)
-		if err != nil {
-			err = fmt.Errorf("backup before replace failed: %w", err)
-			s.recordOpCtx(ctx, "download_replace", videoID, existing.Path, "", "error", err.Error())
-			return domain.Subtitle{}, err
-		}
-		targetPath = subtitle.BuildReplacementSubtitlePath(existing.Path, ext)
-		if !sameFilePath(targetPath, existing.Path) && subtitle.PathExists(targetPath) {
-			return domain.Subtitle{}, fmt.Errorf("%w: subtitle path conflict: %s", ErrBadRequest, filepath.Base(targetPath))
-		}
-		action = "download_replace"
-	} else {
-		targetPath, err = subtitle.BuildNewSubtitlePath(video.Path, label, ext)
-		if err != nil {
-			return domain.Subtitle{}, err
-		}
-	}
-
-	if !s.isWithinMediaRoots(targetPath) {
-		return domain.Subtitle{}, ErrUnsafePath
-	}
-	if err := subtitle.WriteFileBytes(resolved.Data, targetPath); err != nil {
-		s.recordOpCtx(ctx, action, videoID, targetPath, backupPath, "error", err.Error())
-		return domain.Subtitle{}, err
-	}
-	if replaceSourcePath != "" && !sameFilePath(targetPath, replaceSourcePath) {
-		if err := os.Remove(replaceSourcePath); err != nil {
-			err = fmt.Errorf("cleanup replaced subtitle failed: %w", err)
-			s.recordOpCtx(ctx, action, videoID, targetPath, backupPath, "error", err.Error())
-			return domain.Subtitle{}, err
-		}
-	}
-
 	pageURL := ""
 	if client := s.subhdClient(); client != nil {
 		pageURL = client.PageURL(sid)
 	}
-	detail := buildSubHDSourceDetail(sid, resolved, pageURL)
-
-	sourceOverrides := map[string]subtitleSourceOverride{
-		subtitleSourceOverrideKey(targetPath): {
+	return s.installPreparedSubtitle(ctx, videoID, preparedSubtitle{
+		data: resolved.Data, ext: ext, label: label, replaceID: opts.ReplaceID,
+		source: subtitleSourceOverride{
 			Source:       domain.SubtitleSourceDownload,
-			SourceDetail: detail,
+			SourceDetail: buildSubHDSourceDetail(sid, resolved, pageURL),
 		},
-	}
-	updatedVideo, updatedSub, err := s.refreshVideoSubtitles(videoID, targetPath, sourceOverrides)
-	if err != nil {
-		s.recordOpCtx(ctx, action, videoID, targetPath, backupPath, "error", err.Error())
-		return domain.Subtitle{}, err
-	}
-
-	meta := map[string]any{
-		"created": opts.ReplaceID == "",
-		"toPath":  targetPath,
-		"sid":     sid,
-	}
-	if replaceSourcePath != "" {
-		meta["fromPath"] = replaceSourcePath
-	}
-	s.recordOpExCtx(ctx, OpRecord{
-		Action:     action,
-		VideoID:    updatedVideo.ID,
-		TargetPath: targetPath,
-		BackupPath: backupPath,
-		Status:     "ok",
-		Message:    detail,
-		Meta:       meta,
+		meta: map[string]any{"sid": sid},
 	})
-	return updatedSub, nil
 }
 
 // SubHDSeasonPacksResult is the response for season-pack search (title-page 合集 only).

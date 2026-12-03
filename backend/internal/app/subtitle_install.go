@@ -195,15 +195,6 @@ func (e *ArchiveMultipleEntriesError) Unwrap() error {
 }
 
 func (s *Service) installSubtitleBytes(ctx context.Context, videoID string, payload []byte, uploadName string, label string, replaceID string, options SubtitleUploadOptions) (domain.Subtitle, error) {
-	mu := s.lockVideo(videoID)
-	mu.Lock()
-	defer mu.Unlock()
-
-	video, err := s.GetVideo(videoID)
-	if err != nil {
-		return domain.Subtitle{}, err
-	}
-
 	content := payload
 	sourceName := uploadName
 	archiveEntry := strings.TrimSpace(options.ArchiveEntry)
@@ -245,120 +236,133 @@ func (s *Service) installSubtitleBytes(ctx context.Context, videoID string, payl
 		DefaultLabel:  "zh",
 	})
 
-	targetPath := ""
-	backupPath := ""
-	action := "upload"
-	replaceSourcePath := ""
+	return s.installPreparedSubtitle(ctx, videoID, preparedSubtitle{
+		data: content, ext: ext, label: label, replaceID: replaceID,
+		source: subtitleSourceOverride{
+			Source:       domain.SubtitleSourceUpload,
+			SourceDetail: subtitleSourceDetailFromUpload(sourceName, uploadName),
+		},
+		meta:         map[string]any{"replaceId": replaceID, "uploadName": uploadName},
+		convertToASS: shouldConvertToASS, sourceEncoding: options.SourceEncoding,
+	})
+}
 
-	if replaceID != "" {
-		existing, found := findSubtitle(video.Subtitles, replaceID)
+type preparedSubtitle struct {
+	data                  []byte
+	ext, label, replaceID string
+	source                subtitleSourceOverride
+	meta                  map[string]any
+	convertToASS          bool
+	sourceEncoding        string
+}
+
+func (s *Service) installPreparedSubtitle(ctx context.Context, videoID string, input preparedSubtitle) (domain.Subtitle, error) {
+	mu := s.lockVideo(videoID)
+	mu.Lock()
+	defer mu.Unlock()
+
+	video, err := s.GetVideo(videoID)
+	if err != nil {
+		return domain.Subtitle{}, err
+	}
+
+	action := "upload"
+	message := ""
+	fromDownload := input.source.Source == domain.SubtitleSourceDownload
+	if fromDownload {
+		action = "download"
+		message = input.source.SourceDetail
+	}
+	change := subtitleFileChange{}
+	if input.replaceID != "" {
+		action = "replace"
+		if fromDownload {
+			action = "download_replace"
+		}
+		existing, found := findSubtitle(video.Subtitles, input.replaceID)
 		if !found {
 			return domain.Subtitle{}, ErrNotFound
 		}
 		if !s.isWithinMediaRoots(existing.Path) {
 			return domain.Subtitle{}, ErrUnsafePath
 		}
-		replaceSourcePath = existing.Path
-		backupPath, err = subtitle.BackupFile(existing.Path)
-		if err != nil {
-			err = fmt.Errorf("backup before replace failed: %w", err)
-			s.recordOpCtx(ctx, "replace", videoID, existing.Path, "", "error", err.Error())
-			return domain.Subtitle{}, err
-		}
 
-		// Keep basename on replace, unless existing language is mono and new content is bilingual.
-		targetPath = subtitle.BuildReplacementSubtitlePath(existing.Path, ext)
-		if !subtitle.IsBilingualLanguage(existing.Language) && subtitle.IsBilingualLanguage(label) {
-			if relabeled, relabelErr := subtitle.BuildNewSubtitlePath(video.Path, label, ext); relabelErr == nil {
-				targetPath = relabeled
+		change.from = existing.Path
+		change.to = subtitle.BuildReplacementSubtitlePath(existing.Path, input.ext)
+		if !fromDownload && !subtitle.IsBilingualLanguage(existing.Language) && subtitle.IsBilingualLanguage(input.label) {
+			if relabeled, relabelErr := subtitle.BuildNewSubtitlePath(video.Path, input.label, input.ext); relabelErr == nil {
+				change.to = relabeled
 			}
 		}
-		if !sameFilePath(targetPath, existing.Path) && subtitle.PathExists(targetPath) {
-			return domain.Subtitle{}, fmt.Errorf("%w: subtitle path conflict: %s", ErrBadRequest, filepath.Base(targetPath))
+		if !sameFilePath(change.from, change.to) && subtitle.PathExists(change.to) {
+			return domain.Subtitle{}, fmt.Errorf("%w: subtitle path conflict: %s", ErrBadRequest, filepath.Base(change.to))
 		}
-		action = "replace"
+		change.backup, err = subtitle.BackupFile(change.from)
+		if err != nil {
+			err = fmt.Errorf("backup before replace failed: %w", err)
+			s.recordOpCtx(ctx, action, videoID, change.from, "", "error", err.Error())
+			return domain.Subtitle{}, err
+		}
+		input.meta["fromPath"] = change.from
+		input.meta["fromSource"] = existing.Source
+		input.meta["fromSourceDetail"] = existing.SourceDetail
 	} else {
-		targetPath, err = subtitle.BuildNewSubtitlePath(video.Path, label, ext)
+		change.to, err = subtitle.BuildNewSubtitlePath(video.Path, input.label, input.ext)
 		if err != nil {
 			return domain.Subtitle{}, err
 		}
 	}
 
-	if !s.isWithinMediaRoots(targetPath) {
+	if !s.isWithinMediaRoots(change.to) {
 		return domain.Subtitle{}, ErrUnsafePath
 	}
-	if err := subtitle.WriteFileBytes(content, targetPath); err != nil {
-		s.recordOpCtx(ctx, action, videoID, targetPath, backupPath, "error", err.Error())
+	if err := subtitle.WriteFileBytes(input.data, change.to); err != nil {
+		s.recordOpCtx(ctx, action, videoID, change.to, change.backup, "error", err.Error())
 		return domain.Subtitle{}, err
 	}
-	if replaceSourcePath != "" && !sameFilePath(targetPath, replaceSourcePath) {
-		if err := os.Remove(replaceSourcePath); err != nil {
-			err = fmt.Errorf("cleanup replaced subtitle failed: %w", err)
-			s.recordOpCtx(ctx, action, videoID, targetPath, backupPath, "error", err.Error())
+	if change.from != "" && !sameFilePath(change.from, change.to) {
+		if err := os.Remove(change.from); err != nil {
+			err = undoFailedSubtitleChange(fmt.Errorf("cleanup replaced subtitle failed: %w", err), subtitleFileChange{to: change.to})
+			s.recordOpCtx(ctx, action, videoID, change.to, change.backup, "error", err.Error())
 			return domain.Subtitle{}, err
 		}
 	}
 
-	sourceOverrides := map[string]subtitleSourceOverride{
-		subtitleSourceOverrideKey(targetPath): {
-			Source:       domain.SubtitleSourceUpload,
-			SourceDetail: subtitleSourceDetailFromUpload(sourceName, targetPath),
-		},
-	}
-	selectedTargetPath := targetPath
-	convertedTargetPath := ""
-	if shouldConvertToASS {
-		convertedTargetPath, err = s.convertSRTPathToASS(targetPath, options.SourceEncoding)
+	changes := []subtitleFileChange{change}
+	overrides := map[string]subtitleSourceOverride{subtitleSourceOverrideKey(change.to): input.source}
+	targetPath := change.to
+	var convertedVersion string
+	if input.convertToASS {
+		targetPath, convertedVersion, err = s.convertSRTPathToASS(change.to, input.sourceEncoding)
 		if err != nil {
-			_, _, _ = s.refreshVideoSubtitles(videoID, targetPath, sourceOverrides)
-			s.recordOpCtx(ctx, "convert", videoID, targetPath, "", "error", err.Error())
+			err = undoFailedSubtitleChange(err, change)
+			s.recordOpCtx(ctx, "convert", videoID, change.to, "", "error", err.Error())
 			return domain.Subtitle{}, err
 		}
-		sourceOverrides[subtitleSourceOverrideKey(convertedTargetPath)] = subtitleSourceOverride{
-			Source:       domain.SubtitleSourceGenerated,
-			SourceDetail: filepath.Base(targetPath),
+		changes = append(changes, subtitleFileChange{to: targetPath})
+		overrides[subtitleSourceOverrideKey(targetPath)] = subtitleSourceOverride{
+			Source: domain.SubtitleSourceGenerated, SourceDetail: filepath.Base(change.to),
 		}
-		selectedTargetPath = convertedTargetPath
 	}
 
-	updatedVideo, updatedSub, err := s.refreshVideoSubtitles(videoID, selectedTargetPath, sourceOverrides)
+	_, updatedSub, err := s.refreshVideoSubtitles(videoID, targetPath, overrides)
 	if err != nil {
-		s.recordOpCtx(ctx, action, videoID, targetPath, backupPath, "error", err.Error())
+		err = undoFailedSubtitleChange(err, changes...)
+		s.recordOpCtx(ctx, action, videoID, change.to, change.backup, "error", err.Error())
 		return domain.Subtitle{}, err
 	}
 
-	meta := map[string]any{
-		"created":    replaceID == "",
-		"replaceId":  replaceID,
-		"uploadName": uploadName,
-		"toPath":     targetPath,
-	}
-	if replaceSourcePath != "" {
-		meta["fromPath"] = replaceSourcePath
-	}
+	input.meta["created"] = input.replaceID == ""
+	input.meta["toPath"] = change.to
+	input.meta["afterVersion"] = subtitleContentVersion(input.data)
 	s.recordOpExCtx(ctx, OpRecord{
-		Action:     action,
-		VideoID:    updatedVideo.ID,
-		TargetPath: targetPath,
-		BackupPath: backupPath,
-		Status:     "ok",
-		Meta:       meta,
+		Action: action, VideoID: videoID, TargetPath: change.to, BackupPath: change.backup,
+		Status: "ok", Message: message, Meta: input.meta,
 	})
-
-	if convertedTargetPath != "" {
-		s.recordOpExCtx(ctx, OpRecord{
-			Action:     "convert",
-			VideoID:    updatedVideo.ID,
-			TargetPath: targetPath,
-			Status:     "ok",
-			Message:    fmt.Sprintf("generated from %s", filepath.Base(targetPath)),
-			Meta: map[string]any{
-				"generatedPath": convertedTargetPath,
-				"sourcePath":    targetPath,
-			},
-		})
+	if input.convertToASS {
+		s.recordSubtitleConversion(ctx, videoID, change.to, targetPath, convertedVersion)
 	}
 
-	s.notifyJellyfinAfterSubtitleChange(updatedVideo.ID)
+	s.notifyJellyfinAfterSubtitleChange(videoID)
 	return updatedSub, nil
 }

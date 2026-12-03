@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"subtitle-ui/backend/internal/domain"
 	"subtitle-ui/backend/internal/subtitle"
 )
+
+var ErrRollbackConflict = errors.New("rollback conflict")
 
 // RollbackOperation restores state for a successful prior operation log.
 func (s *Service) RollbackOperation(opID string) (domain.RollbackResult, error) {
@@ -47,146 +50,44 @@ func (s *Service) RollbackOperationCtx(ctx context.Context, opID string) (domain
 	}
 
 	meta := parseOpMeta(log.Meta)
-	result := domain.RollbackResult{
-		OpID:       log.ID,
-		Action:     log.Action,
-		BackupPath: log.BackupPath,
+	result := domain.RollbackResult{OpID: log.ID, Action: log.Action, BackupPath: log.BackupPath}
+	change, message, err := rollbackFileChange(log, meta)
+	if err != nil {
+		return result, err
+	}
+	if err := s.validateRollbackFileChange(change, log, stringMeta(meta, "afterVersion")); err != nil {
+		return result, err
 	}
 
-	switch log.Action {
-	case "delete":
-		if err := s.rollbackFromBackupTo(log, log.TargetPath); err != nil {
-			return result, err
+	// Save the current file so a failed index update can undo the rollback itself.
+	reverse := subtitleFileChange{from: change.to, to: change.from}
+	if change.to != "" {
+		reverse.backup, err = subtitle.BackupFile(change.to)
+		if err != nil {
+			return result, fmt.Errorf("backup before rollback: %w", err)
 		}
-		result.RestoredPath = log.TargetPath
-		result.Message = "restored deleted subtitle from backup"
-
-	case "offset":
-		if err := s.rollbackFromBackupTo(log, log.TargetPath); err != nil {
-			return result, err
-		}
-		result.RestoredPath = log.TargetPath
-		result.Message = "restored file content from backup"
-
-	case "replace", "download_replace":
-		fromPath, toPath := resolveReplacePaths(log, meta)
-		if err := s.rollbackFromBackupTo(log, fromPath); err != nil {
-			return result, err
-		}
-		if toPath != "" && toPath != fromPath && fileExists(toPath) {
-			if err := s.ensureWithinRoots(toPath); err != nil {
-				return result, err
-			}
-			if err := os.Remove(toPath); err != nil {
-				return result, fmt.Errorf("remove replaced path after rollback: %w", err)
-			}
-			result.RemovedPath = toPath
-		}
-		result.RestoredPath = fromPath
-		result.Message = "restored replaced subtitle from backup"
-
-	case "normalize":
-		fromPath, toPath := resolveNormalizePaths(log, meta)
-		if log.BackupPath == "" || !fileExists(log.BackupPath) {
-			return result, fmt.Errorf("%w: backup missing for normalize rollback", ErrNotFound)
-		}
-		if err := s.ensureWithinRoots(log.BackupPath); err != nil {
-			return result, err
-		}
-		if fromPath == "" {
-			return result, fmt.Errorf("%w: missing fromPath for normalize rollback", ErrBadRequest)
-		}
-		if err := s.ensureWithinRoots(fromPath); err != nil {
-			return result, err
-		}
-		if err := subtitle.RestoreFile(log.BackupPath, fromPath); err != nil {
-			return result, err
-		}
-		if toPath != "" && toPath != fromPath && fileExists(toPath) {
-			if err := s.ensureWithinRoots(toPath); err != nil {
-				return result, err
-			}
-			if err := os.Remove(toPath); err != nil {
-				return result, fmt.Errorf("remove normalized path after rollback: %w", err)
-			}
-			result.RemovedPath = toPath
-		}
-		result.RestoredPath = fromPath
-		result.Message = "restored normalize rename from backup"
-
-	case "upload", "download":
-		if log.TargetPath == "" {
-			return result, fmt.Errorf("%w: missing target_path", ErrBadRequest)
-		}
-		if err := s.ensureWithinRoots(log.TargetPath); err != nil {
-			return result, err
-		}
-		if fileExists(log.TargetPath) {
-			if err := os.Remove(log.TargetPath); err != nil {
-				return result, err
-			}
-			result.RemovedPath = log.TargetPath
-		}
-		// Legacy/partial replace logs under upload/download with backup: restore original.
-		if log.BackupPath != "" && fileExists(log.BackupPath) {
-			restoreTo := stringMeta(meta, "fromPath")
-			if restoreTo == "" {
-				restoreTo = subtitle.SourcePathFromBackup(log.BackupPath)
-			}
-			if restoreTo == "" {
-				restoreTo = log.TargetPath
-			}
-			if err := s.rollbackFromBackupTo(log, restoreTo); err != nil {
-				return result, err
-			}
-			result.RestoredPath = restoreTo
-		}
-		result.Message = "removed installed subtitle (rollback create)"
-
-	case "convert":
-		gen := stringMeta(meta, "generatedPath")
-		if gen == "" {
-			if strings.EqualFold(filepath.Ext(log.TargetPath), ".srt") {
-				gen = strings.TrimSuffix(log.TargetPath, filepath.Ext(log.TargetPath)) + ".ass"
-			} else {
-				gen = log.TargetPath
-			}
-		}
-		if gen == "" {
-			return result, fmt.Errorf("%w: cannot resolve generated path for convert rollback", ErrBadRequest)
-		}
-		if err := s.ensureWithinRoots(gen); err != nil {
-			return result, err
-		}
-		if fileExists(gen) {
-			if err := os.Remove(gen); err != nil {
-				return result, err
-			}
-			result.RemovedPath = gen
-		}
-		result.Message = "removed converted ASS"
-
-	default:
-		return result, fmt.Errorf("%w: rollback not supported for action %q", ErrBadRequest, log.Action)
+	}
+	if err := change.undo(); err != nil {
+		s.recordOpCtx(ctx, "rollback", videoID, log.TargetPath, reverse.backup, "error", err.Error())
+		return result, err
 	}
 
+	result.RestoredPath = change.from
+	if !sameFilePath(change.from, change.to) {
+		result.RemovedPath = change.to
+	}
+	result.Message = message
 	if videoID != "" && videoID != systemOperationVideoID {
-		if _, _, err := s.refreshVideoSubtitles(videoID, result.RestoredPath, nil); err != nil {
-			s.recordOpExCtx(ctx, OpRecord{
-				Action:     "rollback",
-				VideoID:    log.VideoID,
-				TargetPath: log.TargetPath,
-				BackupPath: log.BackupPath,
-				Status:     "error",
-				Message:    fmt.Sprintf("files restored but refresh failed: %v", err),
-				Meta: map[string]any{
-					"refOpId":      log.ID,
-					"refAction":    log.Action,
-					"restoredPath": result.RestoredPath,
-					"removedPath":  result.RemovedPath,
-				},
-			})
-			return result, fmt.Errorf("rollback files applied but subtitle refresh failed: %w", err)
+		var overrides map[string]subtitleSourceOverride
+		if source := stringMeta(meta, "fromSource"); change.from != "" && source != "" {
+			overrides = map[string]subtitleSourceOverride{
+				subtitleSourceOverrideKey(change.from): {Source: source, SourceDetail: stringMeta(meta, "fromSourceDetail")},
+			}
+		}
+		if _, _, err := s.refreshVideoSubtitles(videoID, change.from, overrides); err != nil {
+			err = undoFailedSubtitleChange(fmt.Errorf("refresh after rollback: %w", err), reverse)
+			s.recordOpCtx(ctx, "rollback", videoID, log.TargetPath, reverse.backup, "error", err.Error())
+			return result, err
 		}
 		s.notifyJellyfinAfterSubtitleChange(videoID)
 	}
@@ -251,30 +152,127 @@ func resolveNormalizePaths(log domain.OperationLog, meta map[string]any) (fromPa
 	return fromPath, toPath
 }
 
-func (s *Service) rollbackFromBackupTo(log domain.OperationLog, restorePath string) error {
-	if log.BackupPath == "" {
-		return fmt.Errorf("%w: no backup_path on operation", ErrBadRequest)
+func rollbackFileChange(log domain.OperationLog, meta map[string]any) (subtitleFileChange, string, error) {
+	change := subtitleFileChange{backup: log.BackupPath}
+	var message string
+	switch log.Action {
+	case "delete":
+		change.from = log.TargetPath
+		message = "restored deleted subtitle from backup"
+	case "offset":
+		change.from, change.to = log.TargetPath, log.TargetPath
+		message = "restored file content from backup"
+	case "replace", "download_replace":
+		change.from, change.to = resolveReplacePaths(log, meta)
+		message = "restored replaced subtitle from backup"
+	case "normalize":
+		change.from, change.to = resolveNormalizePaths(log, meta)
+		message = "restored normalize rename from backup"
+	case "upload", "download":
+		change.to = log.TargetPath
+		message = "removed installed subtitle"
+		if change.backup != "" {
+			change.from, change.to = resolveReplacePaths(log, meta)
+			message = "restored replaced subtitle from backup"
+		}
+	case "convert":
+		change.to = stringMeta(meta, "generatedPath")
+		if change.to == "" {
+			change.to = log.TargetPath
+			if strings.EqualFold(filepath.Ext(change.to), ".srt") {
+				change.to = strings.TrimSuffix(change.to, filepath.Ext(change.to)) + ".ass"
+			}
+		}
+		message = "removed converted ASS"
+	default:
+		return change, "", fmt.Errorf("%w: rollback not supported for action %q", ErrBadRequest, log.Action)
 	}
-	if !fileExists(log.BackupPath) {
-		return fmt.Errorf("%w: backup file missing: %s", ErrNotFound, log.BackupPath)
+	if (log.Action == "delete" && change.from == "") || (log.Action != "delete" && change.to == "") {
+		return change, "", fmt.Errorf("%w: missing subtitle path for rollback", ErrBadRequest)
 	}
-	if restorePath == "" {
-		return fmt.Errorf("%w: missing restore path", ErrBadRequest)
+	if change.from == "" && (log.Action == "normalize" || log.Action == "replace" || log.Action == "download_replace") {
+		return change, "", fmt.Errorf("%w: missing original subtitle path for rollback", ErrBadRequest)
 	}
-	if err := s.ensureWithinRoots(log.BackupPath); err != nil {
-		return err
-	}
-	if err := s.ensureWithinRoots(restorePath); err != nil {
-		return err
-	}
-	return subtitle.RestoreFile(log.BackupPath, restorePath)
+	return change, message, nil
 }
 
-func (s *Service) ensureWithinRoots(path string) error {
-	if !s.isWithinMediaRoots(path) {
-		return ErrUnsafePath
+func (s *Service) validateRollbackFileChange(change subtitleFileChange, log domain.OperationLog, version string) error {
+	for _, target := range []string{change.from, change.to, change.backup} {
+		if target != "" && !s.isWithinMediaRoots(target) {
+			return ErrUnsafePath
+		}
+	}
+	if change.from != "" {
+		if change.backup == "" {
+			return fmt.Errorf("%w: no backup_path on operation", ErrBadRequest)
+		}
+		info, err := os.Lstat(change.backup)
+		if errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("%w: backup file missing: %s", ErrNotFound, change.backup)
+		}
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%w: backup is no longer a regular file", ErrRollbackConflict)
+		}
+		if !sameFilePath(change.from, change.to) {
+			if _, err := os.Lstat(change.from); err == nil {
+				return fmt.Errorf("%w: original subtitle path is occupied", ErrRollbackConflict)
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+	}
+	if change.to == "" {
+		return nil
+	}
+
+	info, err := os.Lstat(change.to)
+	if errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("%w: expected subtitle is missing", ErrRollbackConflict)
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%w: expected subtitle is no longer a regular file", ErrRollbackConflict)
+	}
+	if version == "" {
+		version, err = legacyRollbackVersion(change, log)
+		if err != nil {
+			return err
+		}
+	}
+	current, err := subtitleFileVersion(change.to)
+	if err != nil {
+		return err
+	}
+	if current != version {
+		return fmt.Errorf("%w: subtitle changed after the operation", ErrRollbackConflict)
 	}
 	return nil
+}
+
+func legacyRollbackVersion(change subtitleFileChange, log domain.OperationLog) (string, error) {
+	switch log.Action {
+	case "normalize":
+		// Renaming retained the contents saved in the backup.
+		return subtitleFileVersion(change.backup)
+	case "offset":
+		offset, err := strconv.Atoi(strings.TrimPrefix(log.Message, "offset_ms="))
+		if err == nil && offset != 0 {
+			backup, err := os.ReadFile(change.backup)
+			if err != nil {
+				return "", err
+			}
+			shifted, err := subtitle.OffsetTimingBytes(backup, filepath.Ext(change.to), offset)
+			if err == nil {
+				return subtitleContentVersion(shifted), nil
+			}
+		}
+	}
+	return "", fmt.Errorf("%w: this operation did not record the resulting file version", ErrRollbackConflict)
 }
 
 func fileExists(path string) bool {

@@ -3,12 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { adjustSeriesNoSubtitleCount, isVideoUnderSeriesPath } from "./controller-subtitle-refresh";
 
 describe("adjustSeriesNoSubtitleCount", () => {
-  test("increments when video gains first subtitle", () => {
-    expect(adjustSeriesNoSubtitleCount(2, 0, 1)).toBe(3);
+  test("decrements when a video gains its first subtitle", () => {
+    expect(adjustSeriesNoSubtitleCount(2, 0, 1)).toBe(1);
   });
 
-  test("decrements when video loses all subtitles", () => {
-    expect(adjustSeriesNoSubtitleCount(2, 1, 0)).toBe(1);
+  test("increments when a video loses its last subtitle", () => {
+    expect(adjustSeriesNoSubtitleCount(2, 1, 0)).toBe(3);
   });
 
   test("stays when count does not cross zero", () => {

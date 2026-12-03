@@ -49,7 +49,7 @@ Mutating tools require the matching `*_preview` call and its `confirmToken` (HMA
 
 `normalize_plan_*` has no preview step; run the plan before `normalize_apply_*`. Season packs: `subhd_season_prepare` → review mappings → `subhd_season_install_preview` → `subhd_season_install`. There is no `subhd_season_prepare_preview`. Agent translation (SRT only, timing locked to the source, default `label` `zh&en`): `read_subtitle_cues` → `install_translated_cues_preview` → `install_translated_cues`.
 
-The same rollback is available over REST: `POST /api/logs/{id}/rollback`.
+The same rollback is available over REST at `POST /api/logs/{id}/rollback`. It returns `409` when a subtitle has changed or a restore path is occupied. Older operations that lack enough information to verify the resulting file also return `409`. Any recorded backup is still available for manual recovery.
 
 ## Core
 

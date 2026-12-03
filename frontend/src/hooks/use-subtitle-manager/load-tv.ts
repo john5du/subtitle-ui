@@ -12,6 +12,7 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
 
   const seriesRequests = createLatestLoad<ReturnType<typeof normalizeTvSeriesPage>>();
   const episodeRequests = createLatestLoad<Video[]>();
+  let requestedEpisodePath: string | undefined;
 
   async function loadTvSeriesPage(options: { page?: number; pageSize?: number; force?: boolean; quiet?: boolean } = {}) {
     const state = runtime.state;
@@ -85,6 +86,7 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
 
   async function requestTvVideosForPath(seriesPath: string, options: { force?: boolean } = {}) {
     const directory = seriesPath.trim();
+    requestedEpisodePath = normalizeForCompare(directory);
     setters.setTvVideosRequestedPath(directory);
     if (!directory) {
       episodeRequests.invalidate();
@@ -114,15 +116,9 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
   }
 
   function shouldRefreshTvVideosForPath(seriesPath: string) {
-    const state = runtime.state;
-    const targetNorm = normalizeForCompare(seriesPath);
-    if (!targetNorm) {
-      return false;
-    }
-
-    const requestedNorm = normalizeForCompare(state.tvVideosRequestedPath);
-    const loadedNorm = normalizeForCompare(state.tvEpisodesPath);
-    return targetNorm === requestedNorm || targetNorm === loadedNorm;
+    const target = normalizeForCompare(seriesPath);
+    const current = requestedEpisodePath ?? normalizeForCompare(runtime.state.tvVideosRequestedPath || runtime.state.tvEpisodesPath);
+    return Boolean(target && target === current);
   }
 
   async function refreshTvVideosForPath(seriesPath: string) {

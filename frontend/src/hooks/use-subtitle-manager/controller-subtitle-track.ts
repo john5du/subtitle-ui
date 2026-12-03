@@ -38,13 +38,6 @@ export function createSubtitleTrackActions(runtime: ControllerRuntime, refresh: 
       notifySuccess(runtime.t("toast.subtitleUploadedTitle"), video.title || video.fileName);
       return true;
     } catch (error) {
-      if (options.convertToAss) {
-        try {
-          await refreshAfterSubtitleMutation(video, previousSubtitleCount);
-        } catch {
-          // Best-effort refresh: conversion can fail after the original SRT is saved.
-        }
-      }
       reportRequestError("error.uploadFailed", error);
       return false;
     } finally {

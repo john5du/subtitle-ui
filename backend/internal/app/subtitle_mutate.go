@@ -36,7 +36,7 @@ func (s *Service) ConvertSubtitleToASSCtx(ctx context.Context, videoID string, s
 		return domain.Subtitle{}, ErrUnsafePath
 	}
 
-	targetPath, err := s.convertSRTPathToASS(existing.Path, options.SourceEncoding)
+	targetPath, version, err := s.convertSRTPathToASS(existing.Path, options.SourceEncoding)
 	if err != nil {
 		s.recordOpCtx(ctx, "convert", videoID, existing.Path, "", "error", err.Error())
 		return domain.Subtitle{}, err
@@ -48,71 +48,76 @@ func (s *Service) ConvertSubtitleToASSCtx(ctx context.Context, videoID string, s
 			SourceDetail: existing.FileName,
 		},
 	}
-	updatedVideo, updatedSub, err := s.refreshVideoSubtitles(videoID, targetPath, sourceOverrides)
+	_, updatedSub, err := s.refreshVideoSubtitles(videoID, targetPath, sourceOverrides)
 	if err != nil {
+		err = undoFailedSubtitleChange(err, subtitleFileChange{to: targetPath})
 		s.recordOpCtx(ctx, "convert", videoID, existing.Path, "", "error", err.Error())
 		return domain.Subtitle{}, err
 	}
 
-	s.recordOpExCtx(ctx, OpRecord{
-		Action:     "convert",
-		VideoID:    updatedVideo.ID,
-		TargetPath: existing.Path,
-		Status:     "ok",
-		Message:    fmt.Sprintf("generated from %s", existing.FileName),
-		Meta: map[string]any{
-			"generatedPath": targetPath,
-			"sourcePath":    existing.Path,
-		},
-	})
-
-	s.notifyJellyfinAfterSubtitleChange(updatedVideo.ID)
+	s.recordSubtitleConversion(ctx, videoID, existing.Path, targetPath, version)
+	s.notifyJellyfinAfterSubtitleChange(videoID)
 	return updatedSub, nil
 }
 
-func (s *Service) convertSRTPathToASS(sourcePath string, sourceEncoding string) (string, error) {
+func (s *Service) recordSubtitleConversion(ctx context.Context, videoID, sourcePath, targetPath, version string) {
+	s.recordOpExCtx(ctx, OpRecord{
+		Action:     "convert",
+		VideoID:    videoID,
+		TargetPath: sourcePath,
+		Status:     "ok",
+		Message:    fmt.Sprintf("generated from %s", filepath.Base(sourcePath)),
+		Meta: map[string]any{
+			"generatedPath": targetPath,
+			"sourcePath":    sourcePath,
+			"afterVersion":  version,
+		},
+	})
+}
+
+func (s *Service) convertSRTPathToASS(sourcePath string, sourceEncoding string) (string, string, error) {
 	if !strings.EqualFold(filepath.Ext(sourcePath), ".srt") {
-		return "", fmt.Errorf("%w: only srt subtitles can be converted to ass", ErrBadRequest)
+		return "", "", fmt.Errorf("%w: only srt subtitles can be converted to ass", ErrBadRequest)
 	}
 	if !s.isWithinMediaRoots(sourcePath) {
-		return "", ErrUnsafePath
+		return "", "", ErrUnsafePath
 	}
 
 	cfg, err := s.GetSubtitleConversionConfig()
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	encodingName := strings.TrimSpace(sourceEncoding)
 	if encodingName == "" {
 		encodingName = cfg.SourceEncodingDefault
 	}
 	if _, err := subtitle.NormalizeSourceEncoding(encodingName); err != nil {
-		return "", fmt.Errorf("%w: %s", ErrBadRequest, err.Error())
+		return "", "", fmt.Errorf("%w: %s", ErrBadRequest, err.Error())
 	}
 
 	sourceData, err := os.ReadFile(sourcePath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", ErrNotFound
+			return "", "", ErrNotFound
 		}
-		return "", err
+		return "", "", err
 	}
 	assData, err := subtitle.ConvertSRTBytesToASS(sourceData, encodingName, cfg.ASSTemplate)
 	if err != nil {
-		return "", fmt.Errorf("%w: %s", ErrBadRequest, err.Error())
+		return "", "", fmt.Errorf("%w: %s", ErrBadRequest, err.Error())
 	}
 
 	targetPath, err := subtitle.BuildUniqueSiblingSubtitlePath(sourcePath, ".ass")
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if !s.isWithinMediaRoots(targetPath) {
-		return "", ErrUnsafePath
+		return "", "", ErrUnsafePath
 	}
 	if err := subtitle.WriteFileBytes(assData, targetPath); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return targetPath, nil
+	return targetPath, subtitleContentVersion(assData), nil
 }
 
 func (s *Service) OffsetSubtitleTiming(videoID string, subtitleID string, options SubtitleTimingOffsetOptions) (domain.Subtitle, error) {
@@ -174,23 +179,21 @@ func (s *Service) OffsetSubtitleTimingCtx(ctx context.Context, videoID string, s
 			SourceDetail: existing.SourceDetail,
 		},
 	}
-	updatedVideo, updatedSub, err := s.refreshVideoSubtitles(videoID, existing.Path, sourceOverrides)
+	_, updatedSub, err := s.refreshVideoSubtitles(videoID, existing.Path, sourceOverrides)
 	if err != nil {
+		err = undoFailedSubtitleChange(err, subtitleFileChange{from: existing.Path, to: existing.Path, backup: backupPath})
 		s.recordOpCtx(ctx, "offset", videoID, existing.Path, backupPath, "error", err.Error())
 		return domain.Subtitle{}, err
 	}
 
-	s.recordOpCtx(
-		ctx,
-		"offset",
-		updatedVideo.ID,
-		existing.Path,
-		backupPath,
-		"ok",
-		fmt.Sprintf("offset_ms=%d", offsetMS),
-	)
-
-	s.notifyJellyfinAfterSubtitleChange(updatedVideo.ID)
+	s.recordOpExCtx(ctx, OpRecord{
+		Action: "offset", VideoID: videoID, TargetPath: existing.Path, BackupPath: backupPath,
+		Status: "ok", Message: fmt.Sprintf("offset_ms=%d", offsetMS),
+		Meta: map[string]any{
+			"afterVersion": subtitleContentVersion(shiftedData), "fromSource": existing.Source, "fromSourceDetail": existing.SourceDetail,
+		},
+	})
+	s.notifyJellyfinAfterSubtitleChange(videoID)
 	return updatedSub, nil
 }
 
@@ -228,11 +231,15 @@ func (s *Service) DeleteSubtitleCtx(ctx context.Context, videoID string, subtitl
 
 	_, _, err = s.refreshVideoSubtitles(videoID, "", nil)
 	if err != nil {
+		err = undoFailedSubtitleChange(err, subtitleFileChange{from: existing.Path, backup: backupPath})
 		s.recordOpCtx(ctx, "delete", videoID, existing.Path, backupPath, "error", err.Error())
 		return err
 	}
 
-	s.recordOpCtx(ctx, "delete", videoID, existing.Path, backupPath, "ok", "")
+	s.recordOpExCtx(ctx, OpRecord{
+		Action: "delete", VideoID: videoID, TargetPath: existing.Path, BackupPath: backupPath, Status: "ok",
+		Meta: map[string]any{"fromSource": existing.Source, "fromSourceDetail": existing.SourceDetail},
+	})
 	s.notifyJellyfinAfterSubtitleChange(videoID)
 	return nil
 }

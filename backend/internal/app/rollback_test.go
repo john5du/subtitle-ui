@@ -1,14 +1,17 @@
 package app
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"subtitle-ui/backend/internal/config"
+	"subtitle-ui/backend/internal/domain"
 	"subtitle-ui/backend/internal/store"
 )
 
@@ -51,6 +54,89 @@ func TestRollbackDeleteViaBackup(t *testing.T) {
 	v := mustGetVideo(t, svc, video.ID)
 	if len(v.Subtitles) < 1 {
 		t.Fatalf("db not refreshed: %+v", v)
+	}
+}
+
+func TestRollbackRejectsRecreatedDeleteTarget(t *testing.T) {
+	svc, video := newMovieServiceFixture(t, t.TempDir(), "1\n00:00:01,000 --> 00:00:02,000\nold\n")
+	t.Cleanup(func() { _ = svc.Close() })
+	sub := video.Subtitles[0]
+
+	if err := svc.DeleteSubtitle(video.ID, sub.ID); err != nil {
+		t.Fatal(err)
+	}
+	log, ok := latestLogByAction(svc.ListLogs(20), "delete")
+	if !ok {
+		t.Fatal("missing delete log")
+	}
+	const newer = "1\n00:00:01,000 --> 00:00:02,000\nnew\n"
+	if err := os.WriteFile(sub.Path, []byte(newer), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RollbackOperation(log.ID); !errors.Is(err, ErrRollbackConflict) {
+		t.Fatalf("expected a rollback conflict, got %v", err)
+	}
+	if data, err := os.ReadFile(sub.Path); err != nil || string(data) != newer {
+		t.Fatalf("newer subtitle was not preserved: %q, %v", data, err)
+	}
+}
+
+func TestRollbackUploadChecksCurrentVersion(t *testing.T) {
+	svc, video := newMovieServiceFixture(t, t.TempDir(), "")
+	t.Cleanup(func() { _ = svc.Close() })
+	const original = "1\n00:00:01,000 --> 00:00:02,000\nhello\n"
+	sub, err := svc.installSubtitleBytes(context.Background(), video.ID, []byte(original), "track.en.srt", "en", "", SubtitleUploadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	log, ok := latestLogByAction(svc.ListLogs(20), "upload")
+	if !ok {
+		t.Fatal("missing upload log")
+	}
+
+	if err := os.WriteFile(sub.Path, []byte(original+"edited"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RollbackOperation(log.ID); !errors.Is(err, ErrRollbackConflict) {
+		t.Fatalf("expected a rollback conflict, got %v", err)
+	}
+	if data, err := os.ReadFile(sub.Path); err != nil || string(data) != original+"edited" {
+		t.Fatalf("edited subtitle was not preserved: %q, %v", data, err)
+	}
+
+	if err := os.WriteFile(sub.Path, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := svc.RollbackOperation(log.ID); err != nil || !result.OK {
+		t.Fatalf("unchanged subtitle should be eligible for rollback: %+v, %v", result, err)
+	}
+	if _, err := os.Stat(sub.Path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("upload should be removed after rollback: %v", err)
+	}
+}
+
+func TestRollbackReplacementRestoresOriginalSource(t *testing.T) {
+	const original = "1\n00:00:01,000 --> 00:00:02,000\nold\n"
+	svc, video := newMovieServiceFixture(t, t.TempDir(), original)
+	t.Cleanup(func() { _ = svc.Close() })
+	sub := video.Subtitles[0]
+	_, err := svc.installSubtitleBytes(t.Context(), video.ID, []byte(original+"edited"), "track.zh.srt", "zh", sub.ID, SubtitleUploadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	log, ok := latestLogByAction(svc.ListLogs(20), "replace")
+	if !ok {
+		t.Fatal("missing replace log")
+	}
+	if _, err := svc.RollbackOperation(log.ID); err != nil {
+		t.Fatal(err)
+	}
+	restored := mustGetVideo(t, svc, video.ID).Subtitles
+	if len(restored) != 1 || restored[0].Source != domain.SubtitleSourceDirectory || restored[0].SourceDetail != "" {
+		t.Fatalf("expected original directory source: %+v", restored)
+	}
+	if data, err := os.ReadFile(sub.Path); err != nil || string(data) != original {
+		t.Fatalf("expected original subtitle bytes: %q, %v", data, err)
 	}
 }
 

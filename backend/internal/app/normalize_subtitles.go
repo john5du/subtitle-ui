@@ -221,10 +221,9 @@ func (s *Service) applyNormalizeItems(ctx context.Context, videos []domain.Video
 	// Group by video for a single refresh after renames.
 	type pendingRename struct {
 		resultIndex int
-		item        domain.SubtitleNormalizeApplyItem
 		from        domain.Subtitle
 		toPath      string
-		backupPath  string
+		version     string
 	}
 	pendingByVideo := make(map[string][]pendingRename, len(videos))
 	claimedTargets := make(map[string]struct{}, len(items))
@@ -324,7 +323,6 @@ func (s *Service) applyNormalizeItems(ctx context.Context, videos []domain.Video
 		result.Results = append(result.Results, out)
 		pendingByVideo[videoID] = append(pendingByVideo[videoID], pendingRename{
 			resultIndex: len(result.Results) - 1,
-			item:        item,
 			from:        existing,
 			toPath:      toPath,
 		})
@@ -334,8 +332,16 @@ func (s *Service) applyNormalizeItems(ctx context.Context, videos []domain.Video
 		mu := s.lockVideo(videoID)
 		mu.Lock()
 		renamed := make([]pendingRename, 0, len(pending))
+		changes := make([]subtitleFileChange, 0, len(pending))
+		overrides := make(map[string]subtitleSourceOverride, len(pending))
 		for _, item := range pending {
 			out := &result.Results[item.resultIndex]
+			if subtitle.PathExists(item.toPath) {
+				out.Status = domain.SubtitleNormalizeApplySkipped
+				out.Error = "target already exists"
+				result.Skipped++
+				continue
+			}
 			backupPath, err := subtitle.BackupFile(item.from.Path)
 			if err != nil {
 				out.Error = fmt.Sprintf("backup failed: %v", err)
@@ -343,65 +349,59 @@ func (s *Service) applyNormalizeItems(ctx context.Context, videos []domain.Video
 				s.recordOpCtx(ctx, "normalize", videoID, item.from.Path, "", "error", out.Error)
 				continue
 			}
-			if err := os.Rename(item.from.Path, item.toPath); err != nil {
+			out.BackupPath = backupPath
+			item.version, err = subtitleFileVersion(backupPath)
+			if err == nil {
+				err = os.Rename(item.from.Path, item.toPath)
+			}
+			if err != nil {
 				out.Error = fmt.Sprintf("rename failed: %v", err)
-				out.BackupPath = backupPath
 				result.Failed++
 				s.recordOpCtx(ctx, "normalize", videoID, item.from.Path, backupPath, "error", out.Error)
 				continue
 			}
-			out.BackupPath = backupPath
-			item.backupPath = backupPath
 			renamed = append(renamed, item)
-		}
-
-		overrides := make(map[string]subtitleSourceOverride, len(renamed))
-		for _, item := range renamed {
+			changes = append(changes, subtitleFileChange{from: item.from.Path, to: item.toPath, backup: backupPath})
 			overrides[subtitleSourceOverrideKey(item.toPath)] = subtitleSourceOverride{
-				Source:       item.from.Source,
-				SourceDetail: item.from.SourceDetail,
+				Source: item.from.Source, SourceDetail: item.from.SourceDetail,
 			}
 		}
-		var refreshErr error
-		if len(renamed) > 0 {
-			_, _, refreshErr = s.refreshVideoSubtitles(videoID, "", overrides)
-		}
-		mu.Unlock()
 
-		refreshMsg := ""
-		if refreshErr != nil {
-			refreshMsg = "refresh after rename: " + refreshErr.Error()
-			s.recordOpCtx(ctx, "normalize", videoID, "", "", "error", refreshMsg)
+		if len(renamed) == 0 {
+			mu.Unlock()
+			continue
+		}
+		if _, _, err := s.refreshVideoSubtitles(videoID, "", overrides); err != nil {
+			err = undoFailedSubtitleChange(fmt.Errorf("refresh after rename: %w", err), changes...)
+			for _, item := range renamed {
+				out := &result.Results[item.resultIndex]
+				out.Error = err.Error()
+				result.Failed++
+				s.recordOpCtx(ctx, "normalize", videoID, item.toPath, out.BackupPath, "error", out.Error)
+			}
+			mu.Unlock()
+			continue
 		}
 
 		for _, item := range renamed {
 			out := &result.Results[item.resultIndex]
 			out.Status = domain.SubtitleNormalizeApplyOK
-			out.Error = refreshMsg
 			result.Renamed++
-			message := fmt.Sprintf("from=%s to=%s", filepath.Base(item.from.Path), filepath.Base(item.toPath))
-			if refreshMsg != "" {
-				message += "; " + refreshMsg
-			}
 			s.recordOpExCtx(ctx, OpRecord{
 				Action:     "normalize",
 				VideoID:    videoID,
 				TargetPath: item.toPath,
-				BackupPath: item.backupPath,
+				BackupPath: out.BackupPath,
 				Status:     "ok",
-				Message:    message,
+				Message:    fmt.Sprintf("from=%s to=%s", filepath.Base(item.from.Path), filepath.Base(item.toPath)),
 				Meta: map[string]any{
-					"fromPath": item.from.Path,
-					"toPath":   item.toPath,
+					"fromPath": item.from.Path, "toPath": item.toPath, "afterVersion": item.version,
+					"fromSource": item.from.Source, "fromSourceDetail": item.from.SourceDetail,
 				},
 			})
 		}
-		if len(renamed) > 0 {
-			s.notifyJellyfinAfterSubtitleChange(videoID)
-			if loaded, loadErr := s.GetVideo(videoID); loadErr == nil {
-				videoByID[videoID] = loaded
-			}
-		}
+		mu.Unlock()
+		s.notifyJellyfinAfterSubtitleChange(videoID)
 	}
 
 	return result

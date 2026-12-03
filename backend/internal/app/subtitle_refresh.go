@@ -28,40 +28,40 @@ func (s *Service) refreshVideoSubtitles(videoID string, targetPath string, sourc
 	if err != nil {
 		return domain.Video{}, domain.Subtitle{}, err
 	}
-	applySubtitleSourceOverrides(subs, sourceOverrides)
+	explicitSourcePaths := applySubtitleSourceOverrides(subs, sourceOverrides)
 
-	updatedAt := time.Now().UTC()
-	err = s.store.UpdateVideoSubtitles(videoID, subs, updatedAt)
+	targetIndex := -1
+	if targetPath != "" {
+		for i := range subs {
+			if sameFilePath(subs[i].Path, targetPath) {
+				targetIndex = i
+				break
+			}
+		}
+		if targetIndex < 0 {
+			return domain.Video{}, domain.Subtitle{}, ErrNotFound
+		}
+	}
+
+	video.UpdatedAt = time.Now().UTC()
+	video.Subtitles, err = s.store.ReplaceVideoSubtitles(videoID, subs, video.UpdatedAt, explicitSourcePaths)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.Video{}, domain.Subtitle{}, ErrNotFound
 	}
 	if err != nil {
 		return domain.Video{}, domain.Subtitle{}, err
 	}
-
-	updatedVideo, found, err := s.store.GetVideo(videoID)
-	if err != nil {
-		return domain.Video{}, domain.Subtitle{}, err
+	if targetIndex < 0 {
+		return video, domain.Subtitle{}, nil
 	}
-	if !found {
-		return domain.Video{}, domain.Subtitle{}, ErrNotFound
-	}
-
-	if targetPath == "" {
-		return updatedVideo, domain.Subtitle{}, nil
-	}
-	for _, sub := range updatedVideo.Subtitles {
-		if strings.EqualFold(sub.Path, targetPath) {
-			return updatedVideo, sub, nil
-		}
-	}
-	return domain.Video{}, domain.Subtitle{}, ErrNotFound
+	return video, video.Subtitles[targetIndex], nil
 }
 
-func applySubtitleSourceOverrides(subtitles []domain.Subtitle, overrides map[string]subtitleSourceOverride) {
+func applySubtitleSourceOverrides(subtitles []domain.Subtitle, overrides map[string]subtitleSourceOverride) []string {
 	if len(overrides) == 0 {
-		return
+		return nil
 	}
+	var paths []string
 	for i := range subtitles {
 		override, ok := overrides[subtitleSourceOverrideKey(subtitles[i].Path)]
 		if !ok {
@@ -69,7 +69,9 @@ func applySubtitleSourceOverrides(subtitles []domain.Subtitle, overrides map[str
 		}
 		subtitles[i].Source = override.Source
 		subtitles[i].SourceDetail = strings.TrimSpace(override.SourceDetail)
+		paths = append(paths, subtitles[i].Path)
 	}
+	return paths
 }
 
 func subtitleSourceOverrideKey(pathValue string) string {

@@ -117,6 +117,44 @@ describe("library request ordering", () => {
     expect(h.state.tvEpisodes[0].id).toBe("A");
   });
 
+  test("episodes: a refresh for the old series does not cancel navigation", async () => {
+    const h = harness();
+    const requests = deferredFetch();
+    const first = h.load.requestTvVideosForPath("/tv/A");
+    requests[0].reply({ ...page("A"), totalPages: 1 });
+    await first;
+
+    const next = h.load.requestTvVideosForPath("/tv/B");
+    await h.load.refreshTvVideosForPath("/tv/A");
+    expect(requests).toHaveLength(2);
+    expect(requests[1].signal?.aborted).toBe(false);
+    requests[1].reply({ ...page("B"), totalPages: 1 });
+    expect((await next).status).toBe("success");
+    expect(h.state.tvEpisodesPath).toBe("/tv/B");
+    expect(h.state.tvEpisodes[0].id).toBe("B");
+  });
+
+  test("manual scan requests a full reconciliation even when discovery finds directories", async () => {
+    const h = harness();
+    const writes: { path: string; body: RequestInit["body"] }[] = [];
+    const mockFetch = async (input: RequestInfo | URL, options?: RequestInit) => {
+      const path = String(input);
+      if (options?.method === "POST") {
+        writes.push({ path, body: options.body });
+      }
+      if (path.endsWith("/api/scan/directories")) {
+        return Response.json({ movie: [{ path: "/movies/Present" }], tv: [] });
+      }
+      return Response.json({ videoCount: 1, items: [], totalPages: 1 });
+    };
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation(Object.assign(mockFetch, { preconnect: globalThis.fetch.preconnect }));
+
+    await h.workspace.triggerScan();
+    expect(writes.map(({ path }) => path.split("/api/")[1])).toEqual(["scan/directories", "scan/files"]);
+    expect(writes[1].body).toBeUndefined();
+    expect(h.errors).toHaveLength(0);
+  });
+
   test("failed force refresh invalidates the old cache and allows retry", async () => {
     const h = harness(); const requests = deferredFetch();
     const first = h.load.loadMovieVideos(); requests[0].reply(page("old")); await first;

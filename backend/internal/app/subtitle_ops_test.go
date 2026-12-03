@@ -3,14 +3,20 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/provider/jellyfin"
+	"subtitle-ui/backend/internal/provider/subhd"
 	"subtitle-ui/backend/internal/store"
 )
 
@@ -353,5 +359,91 @@ func TestOffsetSubtitleTimingRejectsInvalidRequest(t *testing.T) {
 	}
 	if len(backups) != 0 {
 		t.Fatalf("failed offset should not create backups, got %v", backups)
+	}
+}
+
+func TestOffsetRetryAfterIndexFailureMovesTimingOnce(t *testing.T) {
+	const original = "1\n00:00:03,000 --> 00:00:04,000\nexisting\n"
+	svc, video := newMovieServiceFixture(t, t.TempDir(), original)
+	t.Cleanup(func() { _ = svc.Close() })
+	sub := video.Subtitles[0]
+	indexErr := errors.New("index unavailable")
+	svc.refreshSubtitlesHook = func(string, string, map[string]subtitleSourceOverride) (domain.Video, domain.Subtitle, error) {
+		return domain.Video{}, domain.Subtitle{}, indexErr
+	}
+	options := SubtitleTimingOffsetOptions{OffsetMS: 500}
+	if _, err := svc.OffsetSubtitleTiming(video.ID, sub.ID, options); !errors.Is(err, indexErr) {
+		t.Fatalf("expected index error, got %v", err)
+	}
+	if data, err := os.ReadFile(sub.Path); err != nil || string(data) != original {
+		t.Fatalf("original subtitle was not restored: %q, %v", data, err)
+	}
+
+	svc.refreshSubtitlesHook = nil
+	if _, err := svc.OffsetSubtitleTiming(video.ID, sub.ID, options); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(sub.Path); err != nil || !strings.Contains(string(data), "00:00:03,500 --> 00:00:04,500") {
+		t.Fatalf("expected exactly one timing shift: %q, %v", data, err)
+	}
+}
+
+func TestSubHDInstallSharesUploadLockAndNotifiesJellyfin(t *testing.T) {
+	svc, video := newMovieServiceFixture(t, t.TempDir(), "")
+	t.Cleanup(func() { _ = svc.Close() })
+	const installs = 4
+	notifications := make(chan string, installs)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+		notifications <- r.Method + " " + r.URL.Path
+	}))
+	defer server.Close()
+	svc.jellyfin = jellyfin.New(jellyfin.Options{Enabled: true, BaseURL: server.URL, APIKey: "test"})
+
+	start := make(chan struct{})
+	results := make(chan error, installs)
+	for i := range installs {
+		go func() {
+			<-start
+			data := []byte(fmt.Sprintf("1\n00:00:01,000 --> 00:00:02,000\nsubtitle %d\n", i))
+			var err error
+			if i%2 == 0 {
+				_, err = svc.installResolvedSubHD(t.Context(), video.ID, "123", &subhd.ResolvedSubtitle{
+					FileName: "track.en.srt", Ext: ".srt", Data: data,
+				}, SubHDInstallOptions{Label: "en"})
+			} else {
+				_, err = svc.installSubtitleBytes(t.Context(), video.ID, data, "track.en.srt", "en", "", SubtitleUploadOptions{})
+			}
+			results <- err
+		}()
+	}
+	close(start)
+	for range installs {
+		if err := <-results; err != nil {
+			t.Error(err)
+		}
+	}
+	indexed := mustGetVideo(t, svc, video.ID)
+	downloads := 0
+	for _, sub := range indexed.Subtitles {
+		if sub.Source == domain.SubtitleSourceDownload {
+			downloads++
+		}
+	}
+	if len(indexed.Subtitles) != installs || downloads != installs/2 {
+		t.Fatalf("lost subtitle installs or provenance: %+v", indexed.Subtitles)
+	}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	for range installs {
+		select {
+		case got := <-notifications:
+			if got != "POST /Library/Media/Updated" {
+				t.Fatalf("unexpected Jellyfin request: %s", got)
+			}
+		case <-ctx.Done():
+			t.Fatal("missing Jellyfin notifications")
+		}
 	}
 }

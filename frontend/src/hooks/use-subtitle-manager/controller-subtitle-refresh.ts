@@ -5,7 +5,7 @@ import type { ControllerRuntime } from "./controller-runtime";
 import type { LoadActions } from "./controller-load";
 
 export function adjustSeriesNoSubtitleCount(prev: number, before: number, after: number) {
-  const delta = (before === 0 ? 1 : 0) - (after === 0 ? 1 : 0);
+  const delta = (after === 0 ? 1 : 0) - (before === 0 ? 1 : 0);
   return Math.max(0, prev + delta);
 }
 

@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -187,6 +188,34 @@ func TestComputeMediaFingerprintStableAndSensitive(t *testing.T) {
 	}
 	if fpNoPoster == fpNFO {
 		t.Fatalf("expected poster presence to alter fingerprint")
+	}
+}
+
+func TestScanRejectsUnreadableSubtitleDirectoryAndRetries(t *testing.T) {
+	root := t.TempDir()
+	videoPath := filepath.Join(root, "movie.mkv")
+	for name, content := range map[string]string{
+		"movie.mkv": "video", "movie.nfo": "<movie><title>Movie</title></movie>", "movie.zh.srt": "subtitle",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	scanner := New()
+	readErr := errors.New("transient directory read failure")
+	failingIndex := newDirIndex(func(string) ([]os.DirEntry, error) { return nil, readErr })
+	if fp, _, _, err := failingIndex.ComputeMediaFingerprint(videoPath, domain.MediaTypeMovie, ""); !errors.Is(err, readErr) || fp != "" {
+		t.Fatalf("failed listing must not produce a fingerprint: %q, %v", fp, err)
+	}
+	result, err := scanner.ScanDirectoriesIncrementalCtx(t.Context(), []string{root}, domain.MediaTypeMovie, nil, nil, failingIndex)
+	if err == nil || len(result.Found) != 0 {
+		t.Fatalf("expected a failed scan, got %+v, %v", result, err)
+	}
+
+	healthy := scanFound(t, scanner, root, domain.MediaTypeMovie)
+	if len(healthy) != 1 || len(healthy[0].Subtitles) != 1 {
+		t.Fatalf("expected one indexed subtitle after retry, got %+v", healthy)
 	}
 }
 
