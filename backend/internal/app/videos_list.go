@@ -59,10 +59,6 @@ func (s *Service) listAllTVVideos() ([]domain.Video, error) {
 	return s.listAllVideosByType(domain.MediaTypeTV)
 }
 
-func (s *Service) listAllVideos() ([]domain.Video, error) {
-	return s.listAllVideosByType("")
-}
-
 func (s *Service) listAllVideosMeta() ([]domain.Video, error) {
 	return s.store.ListAllVideosMeta("")
 }

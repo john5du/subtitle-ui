@@ -63,7 +63,7 @@ func applySubtitleSourceOverrides(subtitles []domain.Subtitle, overrides map[str
 	}
 	var paths []string
 	for i := range subtitles {
-		override, ok := overrides[subtitleSourceOverrideKey(subtitles[i].Path)]
+		override, ok := overrides[subtitle.PathKey(subtitles[i].Path)]
 		if !ok {
 			continue
 		}
@@ -72,12 +72,6 @@ func applySubtitleSourceOverrides(subtitles []domain.Subtitle, overrides map[str
 		paths = append(paths, subtitles[i].Path)
 	}
 	return paths
-}
-
-func subtitleSourceOverrideKey(pathValue string) string {
-	normalized := filepath.Clean(strings.TrimSpace(pathValue))
-	normalized = strings.ReplaceAll(normalized, "\\", "/")
-	return strings.ToLower(normalized)
 }
 
 func subtitleSourceDetailFromUpload(uploadName string, targetPath string) string {
@@ -100,13 +94,6 @@ func findSubtitle(subtitles []domain.Subtitle, subtitleID string) (domain.Subtit
 
 func makeID(s string) string {
 	return idhash.FromString(s)
-}
-
-func errorString(err error) string {
-	if err == nil {
-		return ""
-	}
-	return err.Error()
 }
 
 func (s *Service) isWithinMediaRoots(targetPath string) bool {

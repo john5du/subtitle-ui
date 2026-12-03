@@ -106,11 +106,6 @@ func (s *Store) ClearLogsFiltered(filter domain.OperationLogFilter) (int, error)
 	return int(n), nil
 }
 
-// ClearLogsBefore deletes logs with timestamp strictly before before (UTC).
-func (s *Store) ClearLogsBefore(before time.Time) (int, error) {
-	return s.ClearLogsBeforeFiltered(before, domain.OperationLogFilter{})
-}
-
 // ClearLogsBeforeFiltered deletes matching logs with timestamp strictly before before (UTC).
 func (s *Store) ClearLogsBeforeFiltered(before time.Time, filter domain.OperationLogFilter) (int, error) {
 	where, args := buildLogWhere(filter, &before)
@@ -123,11 +118,6 @@ func (s *Store) ClearLogsBeforeFiltered(before time.Time, filter domain.Operatio
 		return 0, err
 	}
 	return int(n), nil
-}
-
-// CountLogsBefore counts rows older than before.
-func (s *Store) CountLogsBefore(before time.Time) (int, error) {
-	return s.CountLogsBeforeFiltered(before, domain.OperationLogFilter{})
 }
 
 // CountLogsBeforeFiltered counts matching rows older than before.

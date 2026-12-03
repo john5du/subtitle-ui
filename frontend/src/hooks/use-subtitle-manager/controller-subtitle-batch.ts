@@ -22,20 +22,11 @@ export function createSubtitleBatchActions(
     notifySuccess,
     notifyInfo
   } = runtime;
-  const { loadTvSeriesPage, refreshTvVideosForPath, requestTvVideosForPath } = load;
-  const { maybeRefreshLogs } = refresh;
+  const { requestTvVideosForPath } = load;
+  const { getTvSubtitlePath, refreshTvAfterBatch } = refresh;
 
   async function loadTvBatchCandidates() {
-    const state = runtime.state;
-    const selectors = runtime.selectors;
-    const targetDir = (
-      selectors.selectedTvSeries?.path ||
-      state.selectedTvDirPath ||
-      state.tvEpisodesPath ||
-      selectors.tvRootPath ||
-      state.directoryScan.tvRoot ||
-      ""
-    ).trim();
+    const targetDir = getTvSubtitlePath().trim();
 
     if (!targetDir) {
       notifyInfo(runtime.t("toast.selectTvSeriesTitle"));
@@ -73,32 +64,15 @@ export function createSubtitleBatchActions(
         }
       }
     } finally {
-      try {
-        const state = runtime.state;
-        const selectors = runtime.selectors;
-        await Promise.all([
-          loadTvSeriesPage({ page: state.tvSeriesPager.page || 1, force: true }),
-          refreshTvVideosForPath(
-            selectors.selectedTvSeries?.path ||
-              state.selectedTvDirPath ||
-              state.tvEpisodesPath ||
-              selectors.tvRootPath ||
-              state.directoryScan.tvRoot ||
-              ""
-          ),
-          maybeRefreshLogs()
-        ]);
-      } catch (error) {
-        const errorText = error instanceof Error ? error.message : String(error);
-        errors.push(runtime.t("toast.afterMutationRefreshFailed", { error: errorText }));
-      }
+      const refreshError = await refreshTvAfterBatch();
+      if (refreshError) errors.push(refreshError);
       endUpload();
       setSubtitleActionPending(null);
     }
 
     const total = items.length;
     const failed = total - success;
-    if (failed > 0) {
+    if (failed > 0 || errors.length > 0) {
       notifyInfo(
         runtime.t("toast.batchDeleteWarningsTitle"),
         runtime.t("toast.batchDeleteSuccessMessage", { success, total })
@@ -195,36 +169,19 @@ export function createSubtitleBatchActions(
         }
       }
     } finally {
-      try {
-        const state = runtime.state;
-        const selectors = runtime.selectors;
-        await Promise.all([
-          loadTvSeriesPage({ page: state.tvSeriesPager.page || 1, force: true }),
-          refreshTvVideosForPath(
-            selectors.selectedTvSeries?.path ||
-              state.selectedTvDirPath ||
-              state.tvEpisodesPath ||
-              selectors.tvRootPath ||
-              state.directoryScan.tvRoot ||
-              ""
-          ),
-          maybeRefreshLogs()
-        ]);
-      } catch (error) {
-        const errorText = error instanceof Error ? error.message : String(error);
-        errors.push(runtime.t("toast.afterMutationRefreshFailed", { error: errorText }));
-      }
+      const refreshError = await refreshTvAfterBatch();
+      if (refreshError) errors.push(refreshError);
       endUpload();
+      setSubtitleActionPending(null);
     }
 
     const total = items.length;
     const failed = total - success;
-    if (failed > 0) {
+    if (failed > 0 || errors.length > 0) {
       notifyInfo(runtime.t("toast.batchWarningsTitle"), runtime.t("toast.batchSuccessMessage", { success, total }));
     } else {
       notifySuccess(runtime.t("toast.batchSuccessMessage", { success, total }));
     }
-    setSubtitleActionPending(null);
 
     return {
       total,

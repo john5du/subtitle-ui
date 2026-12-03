@@ -30,6 +30,13 @@ func TestBuildSubHDQuery(t *testing.T) {
 	}
 }
 
+func TestBuildSubHDQueryParsesAlternateEpisodeFormat(t *testing.T) {
+	video := domain.Video{MediaType: domain.MediaTypeTV, SeriesTitle: "Show", FileName: "Show.1x02.mkv"}
+	if query := buildSubHDQuery(video); query != "Show S01E02" {
+		t.Fatalf("unexpected query %q", query)
+	}
+}
+
 func TestBuildSubHDSeasonQuery(t *testing.T) {
 	q := BuildSubHDSeasonQuery(domain.Video{
 		MediaType:           domain.MediaTypeTV,

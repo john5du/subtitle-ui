@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, CaseSensitive, Check, Languages, TriangleAlert } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
@@ -22,65 +21,13 @@ import {
   DialogFooter,
   DialogHeader
 } from "@/components/ui/dialog";
+import { DialogHelpTip } from "@/components/ui/dialog-help-tip";
 import { DialogTitleWithHelp } from "@/components/ui/dialog-title-with-help";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import { EmptyPanel } from "../../shared/empty-panel";
 import { InlinePending, SpinnerIcon } from "../../shared/pending-state";
-
-type BubblePos = { top: number; left: number; width: number };
-
-function measureBubbleSize(text: string): { width: number; height: number } {
-  if (typeof document === "undefined") {
-    return { width: Math.min(160, Math.max(48, text.length * 8 + 20)), height: 32 };
-  }
-  const el = document.createElement("div");
-  el.style.cssText = [
-    "position:fixed",
-    "visibility:hidden",
-    "pointer-events:none",
-    "left:-9999px",
-    "top:0",
-    "z-index:-1",
-    "box-sizing:border-box",
-    "padding:8px 12px",
-    "font-size:12px",
-    "line-height:1.5",
-    "font-weight:400",
-    "width:max-content",
-    "white-space:nowrap"
-  ].join(";");
-  el.textContent = text;
-  document.body.appendChild(el);
-  const rect = el.getBoundingClientRect();
-  document.body.removeChild(el);
-  return {
-    width: Math.max(48, Math.ceil(rect.width)),
-    height: Math.max(28, Math.ceil(rect.height))
-  };
-}
-
-function bubbleStyle(anchor: DOMRect, text: string): BubblePos {
-  const gap = 8;
-  const viewportPad = 8;
-  const size = measureBubbleSize(text);
-  const width = size.width;
-  const height = size.height;
-  const spaceBelow = window.innerHeight - anchor.bottom;
-  const spaceAbove = anchor.top;
-  const placeBelow = spaceBelow >= height + gap || spaceBelow >= spaceAbove;
-  const top = placeBelow
-    ? anchor.bottom + gap
-    : Math.max(viewportPad, anchor.top - gap - height);
-  let left = anchor.right - width;
-  if (width + viewportPad * 2 <= window.innerWidth) {
-    left = Math.min(Math.max(viewportPad, left), window.innerWidth - width - viewportPad);
-  } else {
-    left = viewportPad;
-  }
-  return { top, left, width };
-}
 
 export type NormalizeDialogScope =
   | { kind: "video"; videoId: string }
@@ -105,84 +52,9 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
   const [items, setItems] = useState<SubtitleNormalizeItem[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [statusPopoverKey, setStatusPopoverKey] = useState<string | null>(null);
-  const [statusBubble, setStatusBubble] = useState<{ key: string; label: string; pos: BubblePos } | null>(null);
-  const statusButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const statusBubbleRef = useRef<HTMLDivElement | null>(null);
-
-  function closeStatusBubble() {
+  if (!open && statusPopoverKey !== null) {
     setStatusPopoverKey(null);
-    setStatusBubble(null);
   }
-
-  function openStatusBubble(key: string, label: string) {
-    const button = statusButtonRefs.current[key];
-    if (!button) {
-      return;
-    }
-    const rect = button.getBoundingClientRect();
-    setStatusBubble({
-      key,
-      label,
-      pos: bubbleStyle(rect, label)
-    });
-    setStatusPopoverKey(key);
-  }
-
-  if (!open && (statusPopoverKey !== null || statusBubble !== null)) {
-    closeStatusBubble();
-  }
-
-  useEffect(() => {
-    if (!statusBubble) {
-      return;
-    }
-    function onPointerDown(event: MouseEvent | TouchEvent) {
-      const target = event.target as Node | null;
-      if (!target || !statusBubble) {
-        return;
-      }
-      const inButton = statusButtonRefs.current[statusBubble.key]?.contains(target);
-      const inBubble = statusBubbleRef.current?.contains(target);
-      if (!inButton && !inBubble) {
-        closeStatusBubble();
-      }
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        closeStatusBubble();
-      }
-    }
-    function onReposition() {
-      if (!statusBubble) {
-        return;
-      }
-      const button = statusButtonRefs.current[statusBubble.key];
-      if (button) {
-        setStatusBubble((prev) =>
-          prev
-            ? {
-                ...prev,
-                pos: bubbleStyle(button.getBoundingClientRect(), prev.label)
-              }
-            : null
-        );
-      } else {
-        closeStatusBubble();
-      }
-    }
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("touchstart", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("resize", onReposition);
-    window.addEventListener("scroll", onReposition, true);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("touchstart", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("resize", onReposition);
-      window.removeEventListener("scroll", onReposition, true);
-    };
-  }, [statusBubble]);
 
   useEffect(() => {
     if (!open || !scope) {
@@ -194,7 +66,7 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
       setError("");
       setItems([]);
       setSelected({});
-      closeStatusBubble();
+      setStatusPopoverKey(null);
       try {
         let plan: SubtitleNormalizePlan;
         if (scope!.kind === "video") {
@@ -438,30 +310,16 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
                               </span>
                             </TableCell>
                             <TableCell className="w-12 text-center">
-                              <button
-                                ref={(node) => {
-                                  statusButtonRefs.current[key] = node;
-                                }}
-                                type="button"
-                                className={cn(
-                                  "inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                  status.className,
-                                  statusPopoverKey === key && "bg-surface-subtle"
-                                )}
-                                aria-expanded={statusPopoverKey === key}
-                                aria-haspopup="dialog"
-                                aria-label={status.label}
-                                onClick={() => {
-                                  if (statusPopoverKey === key) {
-                                    setStatusPopoverKey(null);
-                                    setStatusBubble(null);
-                                  } else {
-                                    openStatusBubble(key, status.label);
-                                  }
-                                }}
-                              >
-                                <StatusIcon className="h-4 w-4 shrink-0" aria-hidden />
-                              </button>
+                              <DialogHelpTip
+                                variant="status"
+                                text={status.label}
+                                icon={<StatusIcon className="h-4 w-4 shrink-0" aria-hidden />}
+                                className={status.className}
+                                open={statusPopoverKey === key}
+                                onOpenChange={(next) =>
+                                  setStatusPopoverKey((current) => next ? key : current === key ? null : current)
+                                }
+                              />
                             </TableCell>
                           </TableRow>
                         );
@@ -487,19 +345,6 @@ export function NormalizeSubtitlesDialog({ open, onOpenChange, scope, onApplied 
         </DialogFooter>
       </DialogContent>
 
-      {typeof document !== "undefined" && statusBubble
-        ? createPortal(
-            <div
-              ref={statusBubbleRef}
-              role="tooltip"
-              className="fixed z-[200] w-max max-w-none rounded-xl border border-border/90 bg-popover/95 px-3 py-2 text-left text-xs font-normal leading-none text-popover-foreground shadow-[var(--shadow-menu)] backdrop-blur-xl"
-              style={{ top: statusBubble.pos.top, left: statusBubble.pos.left, width: statusBubble.pos.width }}
-            >
-              <p className="whitespace-nowrap">{statusBubble.label}</p>
-            </div>,
-            document.body
-          )
-        : null}
     </Dialog>
   );
 }

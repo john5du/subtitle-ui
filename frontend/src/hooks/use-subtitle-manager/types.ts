@@ -160,7 +160,6 @@ export interface SubtitleManagerMovieDomain {
   setPageSize: (pageSize: number) => void;
   setSortBy: (value: MovieSortBy) => void;
   toggleSortOrder: () => void;
-  loadWorkspace: () => Promise<void>;
 }
 
 export interface SubtitleManagerTvDomain {
@@ -229,7 +228,6 @@ export interface SubtitleManagerController extends SubtitleManagerActions,
   cancelLoads: () => void;
   finishBootstrapping: () => void;
   clearLogs: () => Promise<boolean>;
-  loadMovieWorkspace: () => Promise<void>;
   loadTvWorkspace: (seriesPath?: string) => Promise<Video[]>;
   selectMovieVideo: (video: Video) => void;
   selectTvVideo: (video: Video) => void;

@@ -45,20 +45,6 @@ func prefixedError(prefix string, err error) error {
 	return fmt.Errorf("%s: %w", prefix, err)
 }
 
-func combineErrors(errs ...error) error {
-	parts := make([]string, 0, len(errs))
-	for _, err := range errs {
-		if err == nil {
-			continue
-		}
-		parts = append(parts, err.Error())
-	}
-	if len(parts) == 0 {
-		return nil
-	}
-	return errors.New(strings.Join(parts, "; "))
-}
-
 func sameFilePath(a string, b string) bool {
 	left := filepath.Clean(strings.TrimSpace(a))
 	right := filepath.Clean(strings.TrimSpace(b))
@@ -74,7 +60,7 @@ func ensureDirectoryWritable(root string) error {
 	name := file.Name()
 	closeErr := file.Close()
 	removeErr := os.Remove(name)
-	return combineErrors(closeErr, removeErr)
+	return errors.Join(closeErr, removeErr)
 }
 
 func uniqueCleanPaths(paths ...string) []string {

@@ -44,7 +44,6 @@ export function createSubtitleManagerController({
     triggerScan: workspace.triggerScan,
     reloadLibraryAfterScan: workspace.reloadLibraryAfterScan,
     refreshActiveTab: workspace.refreshActiveTab,
-    loadMovieWorkspace: workspace.loadMovieWorkspace,
     loadTvWorkspace: workspace.loadTvWorkspace,
     selectMovieVideo: workspace.selectMovieVideo,
     selectTvVideo: workspace.selectTvVideo,

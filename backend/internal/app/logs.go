@@ -154,16 +154,6 @@ func (s *Service) ClearLogsByAction(action string) error {
 	return nil
 }
 
-// ClearLogsOlderThanDays deletes logs older than keepDays (minimum 1 day retained window for “older than”).
-// keepDays=0 means delete all then write clear_logs marker (same as ClearLogs for full wipe via before=now).
-func (s *Service) ClearLogsOlderThanDays(keepDays int) (domain.ClearLogsResult, error) {
-	return s.ClearLogsOlderThanDaysCtx(context.Background(), keepDays)
-}
-
-func (s *Service) ClearLogsOlderThanDaysCtx(ctx context.Context, keepDays int) (domain.ClearLogsResult, error) {
-	return s.ClearLogsOlderThanFilteredCtx(ctx, keepDays, "")
-}
-
 // ClearLogsOlderThanFilteredCtx deletes logs older than keepDays, optionally limited to one action.
 // An empty action deletes every action. keepDays=0 deletes the matching set.
 func (s *Service) ClearLogsOlderThanFilteredCtx(ctx context.Context, keepDays int, action string) (domain.ClearLogsResult, error) {
@@ -198,11 +188,6 @@ func (s *Service) ClearLogsOlderThanFilteredCtx(ctx context.Context, keepDays in
 		Meta:    clearLogsMeta(n, keepDays, action),
 	})
 	return domain.ClearLogsResult{Deleted: n}, nil
-}
-
-// CountLogsOlderThanDays returns how many logs would be deleted for keepDays.
-func (s *Service) CountLogsOlderThanDays(keepDays int) (int, error) {
-	return s.CountLogsOlderThanFiltered(keepDays, "")
 }
 
 // CountLogsOlderThanFiltered counts logs that ClearLogsOlderThanFilteredCtx would delete.

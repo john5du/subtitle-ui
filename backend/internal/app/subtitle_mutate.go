@@ -43,7 +43,7 @@ func (s *Service) ConvertSubtitleToASSCtx(ctx context.Context, videoID string, s
 	}
 
 	sourceOverrides := map[string]subtitleSourceOverride{
-		subtitleSourceOverrideKey(targetPath): {
+		subtitle.PathKey(targetPath): {
 			Source:       domain.SubtitleSourceGenerated,
 			SourceDetail: existing.FileName,
 		},
@@ -174,7 +174,7 @@ func (s *Service) OffsetSubtitleTimingCtx(ctx context.Context, videoID string, s
 	}
 
 	sourceOverrides := map[string]subtitleSourceOverride{
-		subtitleSourceOverrideKey(existing.Path): {
+		subtitle.PathKey(existing.Path): {
 			Source:       existing.Source,
 			SourceDetail: existing.SourceDetail,
 		},

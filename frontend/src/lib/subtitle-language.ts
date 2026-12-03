@@ -82,7 +82,7 @@ export type SubtitleLanguageDisplay = {
     | "language.unknown";
 };
 
-export function describeSubtitleLanguage(language: string | undefined | null): SubtitleLanguageDisplay {
+function describeSubtitleLanguage(language: string | undefined | null): SubtitleLanguageDisplay {
   const code = formatSubtitleLanguageLabel(language);
   if (!code || code === "und") {
     return { code: code || "und", bilingual: false, labelKey: "language.unknown" };

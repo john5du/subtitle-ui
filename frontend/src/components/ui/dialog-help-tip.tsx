@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 
 type BubblePos = { top: number; left: number; width: number };
 
-function measureBubbleSize(text: string): { width: number; height: number } {
+function measureBubbleSize(text: string, isStatus: boolean): { width: number; height: number } {
   if (typeof document === "undefined") {
-    return { width: Math.min(280, Math.max(48, text.length * 8 + 20)), height: 32 };
+    return { width: Math.min(isStatus ? 160 : 280, Math.max(48, text.length * 8 + 20)), height: 32 };
   }
   const el = document.createElement("div");
   el.style.cssText = [
@@ -21,12 +21,11 @@ function measureBubbleSize(text: string): { width: number; height: number } {
     "top:0",
     "z-index:-1",
     "box-sizing:border-box",
-    "padding:8px 10px",
+    isStatus ? "padding:8px 12px" : "padding:8px 10px",
     "font-size:12px",
     "line-height:1.5",
     "font-weight:400",
-    "max-width:min(20rem,calc(100vw - 1rem))",
-    "white-space:normal"
+    isStatus ? "width:max-content;white-space:nowrap" : "max-width:min(20rem,calc(100vw - 1rem));white-space:normal"
   ].join(";");
   el.textContent = text;
   document.body.appendChild(el);
@@ -38,10 +37,10 @@ function measureBubbleSize(text: string): { width: number; height: number } {
   };
 }
 
-function bubbleStyle(anchor: DOMRect, text: string): BubblePos {
+function bubbleStyle(anchor: DOMRect, text: string, isStatus: boolean): BubblePos {
   const gap = 8;
   const viewportPad = 8;
-  const size = measureBubbleSize(text);
+  const size = measureBubbleSize(text, isStatus);
   const width = size.width;
   const height = size.height;
   const spaceBelow = window.innerHeight - anchor.bottom;
@@ -51,7 +50,7 @@ function bubbleStyle(anchor: DOMRect, text: string): BubblePos {
   const top = placeBelow
     ? anchor.bottom + gap
     : Math.max(viewportPad, anchor.top - gap - height);
-  let left = anchor.left + anchor.width / 2 - width / 2;
+  let left = isStatus ? anchor.right - width : anchor.left + (anchor.width - width) / 2;
   if (width + viewportPad * 2 <= window.innerWidth) {
     left = Math.min(Math.max(viewportPad, left), window.innerWidth - width - viewportPad);
   } else {
@@ -66,6 +65,10 @@ export type DialogHelpTipProps = {
   /** Accessible label for the trigger (defaults to text). */
   label?: string;
   className?: string;
+  variant?: "help" | "status";
+  icon?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Optional multi-line content instead of plain text. */
   children?: ReactNode;
 };
@@ -74,21 +77,25 @@ export type DialogHelpTipProps = {
  * Exclamation icon + popover bubble for functional help copy.
  * Prefer this over long DialogDescription paragraphs for non-critical explanations.
  */
-export function DialogHelpTip({ text, label, className, children }: DialogHelpTipProps) {
+export function DialogHelpTip({
+  text, label, className, variant = "help", icon, open: controlledOpen, onOpenChange, children
+}: DialogHelpTipProps) {
   const tipId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = onOpenChange ?? setLocalOpen;
+  const isStatus = variant === "status";
   const [pos, setPos] = useState<BubblePos | null>(null);
   const content = children ?? text;
-  const measureText = text;
 
   function openBubble() {
     const anchor = buttonRef.current?.getBoundingClientRect();
     if (!anchor) {
       return;
     }
-    setPos(bubbleStyle(anchor, measureText));
+    setPos(bubbleStyle(anchor, text, isStatus));
     setOpen(true);
   }
 
@@ -102,7 +109,7 @@ export function DialogHelpTip({ text, label, className, children }: DialogHelpTi
       if (!anchor) {
         return;
       }
-      setPos(bubbleStyle(anchor, measureText));
+      setPos(bubbleStyle(anchor, text, isStatus));
     }
 
     function onPointerDown(event: PointerEvent) {
@@ -119,9 +126,11 @@ export function DialogHelpTip({ text, label, className, children }: DialogHelpTi
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        buttonRef.current?.focus();
+        if (!isStatus) {
+          event.preventDefault();
+          event.stopPropagation();
+          buttonRef.current?.focus();
+        }
         setOpen(false);
         setPos(null);
       }
@@ -138,7 +147,7 @@ export function DialogHelpTip({ text, label, className, children }: DialogHelpTi
       document.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [measureText, open]);
+  }, [isStatus, open, setOpen, text]);
 
   return (
     <>
@@ -146,8 +155,11 @@ export function DialogHelpTip({ text, label, className, children }: DialogHelpTi
         ref={buttonRef}
         type="button"
         className={cn(
-          "ui-control inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          open && "bg-muted text-foreground",
+          "inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isStatus
+            ? "h-7 w-7 rounded-lg hover:bg-surface-subtle"
+            : "ui-control h-5 w-5 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground",
+          open && (isStatus ? "bg-surface-subtle" : "bg-muted text-foreground"),
           className
         )}
         aria-expanded={open}
@@ -163,7 +175,7 @@ export function DialogHelpTip({ text, label, className, children }: DialogHelpTi
           }
         }}
       >
-        <CircleAlert className="h-3.5 w-3.5" aria-hidden />
+        {icon ?? <CircleAlert className="h-3.5 w-3.5" aria-hidden />}
       </button>
       {typeof document !== "undefined" && open && pos
         ? createPortal(
@@ -171,10 +183,15 @@ export function DialogHelpTip({ text, label, className, children }: DialogHelpTi
               ref={bubbleRef}
               id={tipId}
               role="tooltip"
-              className="fixed z-[200] max-w-[min(20rem,calc(100vw-1rem))] rounded-xl border border-border/90 bg-popover/95 px-3 py-2.5 text-left text-xs font-normal leading-relaxed text-popover-foreground shadow-[var(--shadow-menu)] backdrop-blur-xl"
+              className={cn(
+                "fixed z-[200] rounded-xl border border-border/90 bg-popover/95 px-3 text-left text-xs font-normal text-popover-foreground shadow-[var(--shadow-menu)] backdrop-blur-xl",
+                isStatus ? "w-max max-w-none py-2 leading-none" : "max-w-[min(20rem,calc(100vw-1rem))] py-2.5 leading-relaxed"
+              )}
               style={{ top: pos.top, left: pos.left, width: pos.width }}
             >
-              {typeof content === "string" ? <p className="whitespace-pre-wrap">{content}</p> : content}
+              {typeof content === "string"
+                ? <p className={isStatus ? "whitespace-nowrap" : "whitespace-pre-wrap"}>{content}</p>
+                : content}
             </div>,
             document.body
           )

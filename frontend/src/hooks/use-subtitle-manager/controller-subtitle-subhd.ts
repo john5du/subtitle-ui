@@ -12,12 +12,10 @@ import type {
 import { ApiRequestError, requestPayload } from "@/lib/subtitle-manager/api-client";
 
 import type { ControllerRuntime } from "./controller-runtime";
-import type { LoadActions } from "./controller-load";
 import type { SubtitleRefresh } from "./controller-subtitle-refresh";
 
 export function createSubtitleSubHDActions(
   runtime: ControllerRuntime,
-  load: LoadActions,
   refresh: SubtitleRefresh
 ) {
   const {
@@ -28,8 +26,7 @@ export function createSubtitleSubHDActions(
     notifyInfo,
     reportRequestError
   } = runtime;
-  const { loadTvSeriesPage, refreshTvVideosForPath } = load;
-  const { refreshAfterSubtitleMutation, maybeRefreshLogs } = refresh;
+  const { refreshAfterSubtitleMutation, refreshTvAfterBatch } = refresh;
 
   async function searchSubHDSubtitles(video: Video, opts: { query?: string; page?: number } = {}) {
     const params = new URLSearchParams();
@@ -157,25 +154,8 @@ export function createSubtitleSubHDActions(
       const errorText = error instanceof Error ? error.message : String(error);
       errors.push(errorText);
     } finally {
-      try {
-        const state = runtime.state;
-        const selectors = runtime.selectors;
-        await Promise.all([
-          loadTvSeriesPage({ page: state.tvSeriesPager.page || 1, force: true }),
-          refreshTvVideosForPath(
-            selectors.selectedTvSeries?.path ||
-              state.selectedTvDirPath ||
-              state.tvEpisodesPath ||
-              selectors.tvRootPath ||
-              state.directoryScan.tvRoot ||
-              ""
-          ),
-          maybeRefreshLogs()
-        ]);
-      } catch (error) {
-        const errorText = error instanceof Error ? error.message : String(error);
-        errors.push(runtime.t("toast.seasonInstallRefreshFailed", { error: errorText }));
-      }
+      const refreshError = await refreshTvAfterBatch("toast.seasonInstallRefreshFailed");
+      if (refreshError) errors.push(refreshError);
       endUpload();
       setSubtitleActionPending(null);
     }

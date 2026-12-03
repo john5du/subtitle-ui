@@ -42,10 +42,38 @@ export function createSubtitleRefresh(runtime: ControllerRuntime, load: LoadActi
   }
 
   async function maybeRefreshLogs() {
-    if (!refs.logsDialogOpenRef.current) {
-      return;
+    if (refs.logsDialogOpenRef.current) {
+      return loadLogs({ page: 1 });
     }
-    await loadLogs({ page: 1 });
+  }
+
+  function getTvSubtitlePath() {
+    const state = runtime.state;
+    return runtime.selectors.selectedTvSeries?.path ||
+      state.selectedTvDirPath ||
+      state.tvEpisodesPath ||
+      runtime.selectors.tvRootPath ||
+      state.directoryScan.tvRoot ||
+      "";
+  }
+
+  async function refreshTvAfterBatch(
+    message: "toast.afterMutationRefreshFailed" | "toast.seasonInstallRefreshFailed" = "toast.afterMutationRefreshFailed"
+  ) {
+    const results = await Promise.allSettled([
+      loadTvSeriesPage({ page: runtime.state.tvSeriesPager.page || 1, force: true }),
+      refreshTvVideosForPath(getTvSubtitlePath()),
+      maybeRefreshLogs()
+    ]);
+    const labels = ["error.loadTvSeries", "error.loadTvEpisodes", "error.loadLogs"] as const;
+    const errors = results.flatMap((result, index) => {
+      if (result.status === "rejected") {
+        const reason = result.reason;
+        return [reason instanceof Error ? reason.message : String(reason)];
+      }
+      return result.value?.status === "failed" ? [runtime.t(labels[index])] : [];
+    });
+    return errors.length > 0 ? runtime.t(message, { error: errors.join(" · ") }) : "";
   }
 
   async function fallbackRefreshAfterSubtitleMutation(video: Video) {
@@ -53,16 +81,10 @@ export function createSubtitleRefresh(runtime: ControllerRuntime, load: LoadActi
     if (mediaType === "tv") {
       const videoDirectory = video.directory || "";
       const matchedSeries = runtime.state.tvSeriesRows.find((row) => isVideoUnderSeriesPath(videoDirectory, row.path));
-      const targetDir =
-        matchedSeries?.path ||
-        runtime.selectors.selectedTvSeries?.path ||
-        runtime.state.selectedTvDirPath ||
-        runtime.state.tvEpisodesPath ||
-        runtime.selectors.tvRootPath ||
-        runtime.state.directoryScan.tvRoot;
+      const targetDir = matchedSeries?.path || getTvSubtitlePath();
       await Promise.all([
         loadTvSeriesPage({ page: runtime.state.tvSeriesPager.page || 1, force: true }),
-        refreshTvVideosForPath(targetDir || "")
+        refreshTvVideosForPath(targetDir)
       ]);
       return;
     }
@@ -114,7 +136,8 @@ export function createSubtitleRefresh(runtime: ControllerRuntime, load: LoadActi
   }
 
   return {
-    maybeRefreshLogs,
+    getTvSubtitlePath,
+    refreshTvAfterBatch,
     refreshAfterSubtitleMutation,
     refreshVideoAfterMutation,
     refreshSeriesVideos

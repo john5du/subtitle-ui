@@ -16,6 +16,8 @@ import (
 	"subtitle-ui/backend/internal/subtitle"
 )
 
+const maxSubtitleUploadBytes = 64 << 20
+
 type SubtitleUploadOptions struct {
 	ConvertTo      string
 	SourceEncoding string
@@ -62,12 +64,7 @@ func (s *Service) UploadSubtitle(videoID string, file multipart.File, header *mu
 	return s.UploadSubtitleWithOptions(videoID, file, header, label, replaceID, SubtitleUploadOptions{})
 }
 
-// InstallSubtitleFromPath installs a subtitle file from a path under media roots (MCP / agent friendly).
-func (s *Service) InstallSubtitleFromPath(videoID string, filePath string, label string, replaceID string, options SubtitleUploadOptions) (domain.Subtitle, error) {
-	return s.InstallSubtitleFromPathCtx(context.Background(), videoID, filePath, label, replaceID, options)
-}
-
-// InstallSubtitleFromPathCtx is InstallSubtitleFromPath with audit context.
+// InstallSubtitleFromPathCtx installs a subtitle from a media-root path with audit context.
 func (s *Service) InstallSubtitleFromPathCtx(ctx context.Context, videoID string, filePath string, label string, replaceID string, options SubtitleUploadOptions) (domain.Subtitle, error) {
 	filePath = strings.TrimSpace(filePath)
 	if filePath == "" {
@@ -90,7 +87,7 @@ func (s *Service) InstallSubtitleFromPathCtx(ctx context.Context, videoID string
 	if info.IsDir() {
 		return domain.Subtitle{}, fmt.Errorf("%w: path is a directory", ErrBadRequest)
 	}
-	if info.Size() > 64<<20 {
+	if info.Size() > maxSubtitleUploadBytes {
 		return domain.Subtitle{}, fmt.Errorf("%w: file too large", ErrBadRequest)
 	}
 	payload, err := os.ReadFile(abs)
@@ -101,12 +98,9 @@ func (s *Service) InstallSubtitleFromPathCtx(ctx context.Context, videoID string
 }
 
 func (s *Service) UploadSubtitleWithOptions(videoID string, file multipart.File, header *multipart.FileHeader, label string, replaceID string, options SubtitleUploadOptions) (domain.Subtitle, error) {
-	payload, err := io.ReadAll(io.LimitReader(file, 64<<20+1))
+	payload, err := readSubtitleUpload(file)
 	if err != nil {
 		return domain.Subtitle{}, err
-	}
-	if len(payload) > 64<<20 {
-		return domain.Subtitle{}, fmt.Errorf("%w: file too large", ErrBadRequest)
 	}
 	uploadName := ""
 	if header != nil {
@@ -115,16 +109,24 @@ func (s *Service) UploadSubtitleWithOptions(videoID string, file multipart.File,
 	return s.installSubtitleBytes(context.Background(), videoID, payload, uploadName, label, replaceID, options)
 }
 
-func readUploadPayload(file multipart.File, header *multipart.FileHeader) ([]byte, string, error) {
+func readSubtitleUpload(file io.Reader) ([]byte, error) {
 	if file == nil {
-		return nil, "", fmt.Errorf("%w: missing file", ErrBadRequest)
+		return nil, fmt.Errorf("%w: missing file", ErrBadRequest)
 	}
-	payload, err := io.ReadAll(io.LimitReader(file, 64<<20+1))
+	payload, err := io.ReadAll(io.LimitReader(file, maxSubtitleUploadBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(payload) > maxSubtitleUploadBytes {
+		return nil, fmt.Errorf("%w: file too large", ErrBadRequest)
+	}
+	return payload, nil
+}
+
+func readUploadPayload(file multipart.File, header *multipart.FileHeader) ([]byte, string, error) {
+	payload, err := readSubtitleUpload(file)
 	if err != nil {
 		return nil, "", err
-	}
-	if len(payload) > 64<<20 {
-		return nil, "", fmt.Errorf("%w: file too large", ErrBadRequest)
 	}
 	name := "upload.bin"
 	if header != nil && strings.TrimSpace(header.Filename) != "" {
@@ -329,7 +331,7 @@ func (s *Service) installPreparedSubtitle(ctx context.Context, videoID string, i
 	}
 
 	changes := []subtitleFileChange{change}
-	overrides := map[string]subtitleSourceOverride{subtitleSourceOverrideKey(change.to): input.source}
+	overrides := map[string]subtitleSourceOverride{subtitle.PathKey(change.to): input.source}
 	targetPath := change.to
 	var convertedVersion string
 	if input.convertToASS {
@@ -340,7 +342,7 @@ func (s *Service) installPreparedSubtitle(ctx context.Context, videoID string, i
 			return domain.Subtitle{}, err
 		}
 		changes = append(changes, subtitleFileChange{to: targetPath})
-		overrides[subtitleSourceOverrideKey(targetPath)] = subtitleSourceOverride{
+		overrides[subtitle.PathKey(targetPath)] = subtitleSourceOverride{
 			Source: domain.SubtitleSourceGenerated, SourceDetail: filepath.Base(change.to),
 		}
 	}

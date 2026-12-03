@@ -1,0 +1,14 @@
+[
+  {"input": "Show.S01E05.mkv", "defaultSeason": 0, "want": {"season": 1, "episode": 5}},
+  {"input": "Show.1x02.mkv", "defaultSeason": 0, "want": {"season": 1, "episode": 2}},
+  {"input": "Season 2 Episode 3", "defaultSeason": 0, "want": {"season": 2, "episode": 3}},
+  {"input": "第12集", "defaultSeason": 1, "want": {"season": 1, "episode": 12}},
+  {"input": "E04", "defaultSeason": 2, "want": {"season": 2, "episode": 4}},
+  {"input": "S02/05.srt", "defaultSeason": 1, "want": {"season": 2, "episode": 5}},
+  {"input": "S00E01", "defaultSeason": 0, "want": {"season": 0, "episode": 1}},
+  {"input": "S01E200", "defaultSeason": 0, "want": {"season": 1, "episode": 200}},
+  {"input": "S01E201", "defaultSeason": 0, "want": null},
+  {"input": "2025.srt", "defaultSeason": 1, "want": null},
+  {"input": "E04", "defaultSeason": 0, "want": null},
+  {"input": "random", "defaultSeason": 1, "want": null}
+]

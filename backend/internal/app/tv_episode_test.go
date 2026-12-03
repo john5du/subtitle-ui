@@ -1,38 +1,34 @@
 package app
 
 import (
+	"encoding/json"
+	"os"
 	"testing"
 	"time"
 
 	"subtitle-ui/backend/internal/provider/sonarr"
 )
 
-func TestParseSeasonEpisodeNumbersForCompleteness(t *testing.T) {
-	cases := []struct {
-		text    string
-		def     int
-		season  int
-		episode int
-		ok      bool
-	}{
-		{"Show.S01E05.mkv", 0, 1, 5, true},
-		{"Show 1x07", 0, 1, 7, true},
-		{"Season 2 Episode 3", 0, 2, 3, true},
-		{"第12集", 1, 1, 12, true},
-		{"E04", 2, 2, 4, true},
-		{"random", 1, 0, 0, false},
+func TestSeasonEpisodeContract(t *testing.T) {
+	data, err := os.ReadFile("../../../testdata/season-episodes.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Input         string
+		DefaultSeason int
+		Want          *seasonEpisode
+	}
+	if err = json.Unmarshal(data, &cases); err != nil {
+		t.Fatal(err)
 	}
 	for _, tc := range cases {
-		got := parseSeasonEpisodeNumbersWithDefault(tc.text, tc.def)
-		if (got != nil) != tc.ok {
-			t.Fatalf("%q ok=%v want %v", tc.text, got != nil, tc.ok)
-		}
-		if got == nil {
-			continue
-		}
-		if got.Season != tc.season || got.Episode != tc.episode {
-			t.Fatalf("%q got S%02dE%02d want S%02dE%02d", tc.text, got.Season, got.Episode, tc.season, tc.episode)
-		}
+		t.Run(tc.Input, func(t *testing.T) {
+			got := parseSeasonEpisodeNumbersWithDefault(tc.Input, tc.DefaultSeason)
+			if (got == nil) != (tc.Want == nil) || got != nil && *got != *tc.Want {
+				t.Fatalf("got %+v, want %+v", got, tc.Want)
+			}
+		})
 	}
 }
 

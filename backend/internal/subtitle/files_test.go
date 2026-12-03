@@ -159,3 +159,11 @@ func TestBackupFileUsesUniquePaths(t *testing.T) {
 		t.Fatalf("backup b missing: %v", err)
 	}
 }
+
+func TestPathKey(t *testing.T) {
+	a := PathKey(`/Media/Movie/film.zh.srt`)
+	b := PathKey(`\Media\Movie\film.zh.srt`)
+	if a == "" || a != b {
+		t.Fatalf("path keys should normalize separators: %q vs %q", a, b)
+	}
+}

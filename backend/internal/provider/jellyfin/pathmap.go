@@ -133,16 +133,6 @@ func pathMapTargetMatchesLibrary(mapTo string, physical []string) bool {
 	return false
 }
 
-// PathMaps returns a copy of configured path maps.
-func (c *Client) PathMaps() []PathMap {
-	if c == nil || len(c.pathMaps) == 0 {
-		return nil
-	}
-	out := make([]PathMap, len(c.pathMaps))
-	copy(out, c.pathMaps)
-	return out
-}
-
 // MapPath rewrites a local path using configured path maps.
 func (c *Client) MapPath(localPath string) string {
 	if c == nil {

@@ -190,7 +190,7 @@ func (s *Scanner) ScanDirectoriesIncrementalCtx(
 	})
 
 	if len(scanErrs) > 0 {
-		return out, joinErrors(scanErrs)
+		return out, errors.Join(scanErrs...)
 	}
 	return out, nil
 }
@@ -422,10 +422,6 @@ func uniqueAbsDirectories(roots []string) []string {
 		out = append(out, abs)
 	}
 	return out
-}
-
-func joinErrors(errs []error) error {
-	return errors.Join(errs...)
 }
 
 func skipWalkError(rootAbs, path string, d fs.DirEntry, walkErr error, skippedDirs *[]string) error {

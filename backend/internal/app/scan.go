@@ -73,41 +73,22 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 			return dirIndex.ComputeMediaFingerprint(videoPath, mediaType, poster)
 		}
 
-		var movieScanErr error
-		if len(movieTargets) > 0 {
-			movieResult, err := s.scanner.ScanDirectoriesIncrementalCtx(
-				ctx,
-				movieTargets,
-				domain.MediaTypeMovie,
-				previousByPath,
-				resolveFingerprint,
-				dirIndex,
-			)
-			movieScanErr = err
-			found = append(found, movieResult.Found...)
-			skipped += movieResult.Stats.Skipped
-			for _, video := range movieResult.Found {
-				if _, ok := movieResult.Rebuilt[video.Path]; ok {
-					rebuilt = append(rebuilt, video)
-				}
+		var scanErr error
+		for _, target := range []struct {
+			mediaType string
+			dirs      []string
+		}{{domain.MediaTypeMovie, movieTargets}, {domain.MediaTypeTV, tvTargets}} {
+			if len(target.dirs) == 0 {
+				continue
 			}
-		}
-
-		var tvScanErr error
-		if len(tvTargets) > 0 {
-			tvResult, err := s.scanner.ScanDirectoriesIncrementalCtx(
-				ctx,
-				tvTargets,
-				domain.MediaTypeTV,
-				previousByPath,
-				resolveFingerprint,
-				dirIndex,
+			scanned, err := s.scanner.ScanDirectoriesIncrementalCtx(
+				ctx, target.dirs, target.mediaType, previousByPath, resolveFingerprint, dirIndex,
 			)
-			tvScanErr = err
-			found = append(found, tvResult.Found...)
-			skipped += tvResult.Stats.Skipped
-			for _, video := range tvResult.Found {
-				if _, ok := tvResult.Rebuilt[video.Path]; ok {
+			scanErr = errors.Join(scanErr, prefixedError(target.mediaType+" scan", err))
+			found = append(found, scanned.Found...)
+			skipped += scanned.Stats.Skipped
+			for _, video := range scanned.Found {
+				if _, ok := scanned.Rebuilt[video.Path]; ok {
 					rebuilt = append(rebuilt, video)
 				}
 			}
@@ -144,11 +125,10 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 			skipped:       skipped,
 			replaceScopes: replaceScopes,
 			fullLibrary:   fullLibrary,
-			err: combineErrors(
+			err: errors.Join(
 				prefixedError("movie directory resolve", movieResolveErr),
 				prefixedError("tv directory resolve", tvResolveErr),
-				prefixedError("movie scan", movieScanErr),
-				prefixedError("tv scan", tvScanErr),
+				scanErr,
 			),
 		}
 	}()
@@ -157,11 +137,13 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 
 	finished := time.Now().UTC()
 
-	canceled := errors.Is(result.err, context.Canceled) || errors.Is(result.err, context.DeadlineExceeded)
+	if ctxErr := ctx.Err(); ctxErr != nil && !errors.Is(result.err, ctxErr) {
+		result.err = errors.Join(result.err, ctxErr)
+	}
 	wipeGuardTripped := false
 	// Only refuse empty full-library scans. Partial scans may legitimately find
 	// zero videos under the selected directories without wiping the rest of the DB.
-	if !canceled && result.err == nil && result.fullLibrary && len(result.found) == 0 && len(beforeVideos) > 0 {
+	if result.err == nil && result.fullLibrary && len(result.found) == 0 && len(beforeVideos) > 0 {
 		wipeGuardTripped = true
 		result.err = fmt.Errorf(
 			"scan returned no videos but previous scan had %d; refusing to overwrite database (check media root access)",
@@ -169,31 +151,35 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 		)
 	}
 
-	var saveErr error
-	if canceled {
-		// Do not persist partial canceled walks as a successful reconcile.
-	} else if wipeGuardTripped || result.err != nil {
-		// Record the failed run without mutating library rows.
-		// SaveScanReconcile also refuses mutation when scanErr is set (defense in depth).
-		saveErr = s.store.SaveScanReconcileCtx(ctx, nil, nil, started, finished, errorString(result.err), result.replaceScopes)
-		if saveErr != nil {
-			result.err = combineErrors(result.err, prefixedError("persist scan result", saveErr))
-		}
-	} else {
+	persisted := false
+	if result.err == nil {
 		for i := range result.rebuilt {
 			annotateVideoSeriesFields(&result.rebuilt[i], s.cfg.TVMediaRoot)
 		}
-		saveErr = s.store.SaveScanReconcileCtx(ctx, result.found, result.rebuilt, started, finished, "", result.replaceScopes)
-		if saveErr != nil {
-			result.err = combineErrors(result.err, prefixedError("persist scan result", saveErr))
-		} else if keyErr := s.syncSkippedTVSeriesKeys(result.found, result.rebuilt, previousByPath); keyErr != nil {
-			result.err = combineErrors(result.err, prefixedError("series keys", keyErr))
+		if err := s.store.SaveScanReconcileCtx(ctx, result.found, result.rebuilt, started, finished, "", result.replaceScopes); err != nil {
+			result.err = prefixedError("persist scan result", err)
+		} else {
+			persisted = true
+			if err := s.syncSkippedTVSeriesKeys(result.found, result.rebuilt, previousByPath); err != nil {
+				result.err = prefixedError("series keys", err)
+			}
+		}
+	}
+
+	canceled := errors.Is(result.err, context.Canceled) || errors.Is(result.err, context.DeadlineExceeded)
+	if result.err != nil && !persisted {
+		// A failed run records the previous library count without reconciling rows.
+		saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		err := s.store.SaveScanReconcileCtx(saveCtx, beforeVideos, nil, started, finished, result.err.Error(), nil)
+		cancel()
+		if err != nil {
+			result.err = errors.Join(result.err, prefixedError("persist failed scan run", err))
 		}
 	}
 
 	currentVideos, currentErr := s.listAllVideosMeta()
 	if currentErr != nil {
-		result.err = combineErrors(result.err, prefixedError("load current videos", currentErr))
+		result.err = errors.Join(result.err, prefixedError("load current videos", currentErr))
 		currentVideos = result.found
 	}
 
@@ -206,9 +192,6 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 		changes.Updated,
 		result.skipped,
 	)
-	if beforeErr != nil {
-		scanMessage += fmt.Sprintf("; baseline unavailable: %v", beforeErr)
-	}
 	if canceled {
 		scanMessage += "; scan canceled"
 	}
@@ -225,7 +208,7 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 	// Hourly scans are quiet when the library is unchanged. Failures, cancels,
 	// and the wipe guard still leave an audit row. scan_runs is recorded either way.
 	libraryUnchanged := changes.Added == 0 && changes.Removed == 0 && changes.Updated == 0
-	if result.err != nil || canceled || wipeGuardTripped || !libraryUnchanged {
+	if result.err != nil || !libraryUnchanged {
 		s.recordOpCtx(ctx, "scan", systemOperationVideoID, "", "", scanStatus, scanMessage)
 	}
 

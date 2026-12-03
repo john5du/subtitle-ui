@@ -88,9 +88,6 @@ function extractBareEpisodeNumber(text: string): number {
     if (!validEpisodeNumber(episode)) {
       continue;
     }
-    if (episode >= 1900 && episode <= 2100) {
-      continue;
-    }
     return episode;
   }
   return 0;
@@ -112,27 +109,18 @@ export function parseSeasonEpisode(text: string, defaultSeason = 0): SeasonEpiso
     return { season, episode };
   }
 
-  const seasonHint = extractSeasonHint(text);
-  const episodeOnly = extractEpisodeOnly(text);
-  if (episodeOnly > 0) {
-    const season = seasonHint > 0 ? seasonHint : defaultSeason;
-    if (season > 0) {
-      return { season, episode: episodeOnly };
-    }
-  }
-
-  const bareEpisode = extractBareEpisodeNumber(text);
-  if (bareEpisode > 0) {
-    const season = seasonHint > 0 ? seasonHint : defaultSeason;
-    if (season > 0) {
-      return { season, episode: bareEpisode };
+  const season = extractSeasonHint(text) || defaultSeason;
+  if (season > 0) {
+    const episode = extractEpisodeOnly(text) || extractBareEpisodeNumber(text);
+    if (episode > 0) {
+      return { season, episode };
     }
   }
 
   return null;
 }
 
-export function parseSeasonEpisodeForSort(text: string): SeasonEpisodeMatch {
+function parseSeasonEpisodeForSort(text: string): SeasonEpisodeMatch {
   const exact = parseSeasonEpisode(text);
   if (exact) {
     return exact;

@@ -9,7 +9,7 @@ export function createSubtitleActions(runtime: ControllerRuntime, load: LoadActi
   const refresh = createSubtitleRefresh(runtime, load);
   const track = createSubtitleTrackActions(runtime, refresh);
   const batch = createSubtitleBatchActions(runtime, load, refresh);
-  const subhd = createSubtitleSubHDActions(runtime, load, refresh);
+  const subhd = createSubtitleSubHDActions(runtime, refresh);
 
   return {
     ...track,

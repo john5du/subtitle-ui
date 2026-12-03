@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 type ToastItem = AppToastEventDetail;
 
-function toneAccent(level: ToastLevel) {
+function toneBackground(level: ToastLevel) {
   switch (level) {
     case "success":
       return "bg-success";
@@ -27,17 +27,6 @@ function toneIcon(level: ToastLevel) {
       return <Info className="h-4 w-4 text-info" aria-hidden />;
     default:
       return <AlertCircle className="h-4 w-4 text-destructive" aria-hidden />;
-  }
-}
-
-function toneProgress(level: ToastLevel) {
-  switch (level) {
-    case "success":
-      return "bg-success";
-    case "info":
-      return "bg-info";
-    default:
-      return "bg-destructive";
   }
 }
 
@@ -96,7 +85,7 @@ export function ToastViewport() {
             className="animate-scale-in pointer-events-auto overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-[var(--shadow-menu)]"
           >
             <div className="flex">
-              <div className={cn("w-1 shrink-0", toneAccent(toast.level))} />
+              <div className={cn("w-1 shrink-0", toneBackground(toast.level))} />
               <div className="min-w-0 flex-1 px-3 py-2.5">
                 <div className="flex items-start gap-2.5">
                   <div className="mt-0.5 shrink-0">{toneIcon(toast.level)}</div>
@@ -117,7 +106,7 @@ export function ToastViewport() {
                 </div>
                 <div className="mt-2 h-0.5 overflow-hidden rounded-full bg-border/80">
                   <div
-                    className={cn("toast-progress h-full origin-left opacity-70", toneProgress(toast.level))}
+                    className={cn("toast-progress h-full origin-left opacity-70", toneBackground(toast.level))}
                     style={{ animationDuration: `${duration}ms` }}
                   />
                 </div>

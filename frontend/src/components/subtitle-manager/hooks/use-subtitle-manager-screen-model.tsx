@@ -42,7 +42,6 @@ export function useSubtitleManagerScreenModel() {
     [t]
   );
   const movieSelectVideo = movie.selectVideo;
-  const movieLoadWorkspace = movie.loadWorkspace;
   const tvSelectSeries = tv.selectSeries;
   const tvLoadWorkspace = tv.loadWorkspace;
   const selectedTvSeries = tv.selectedSeries;
@@ -58,16 +57,14 @@ export function useSubtitleManagerScreenModel() {
     movieSelectVideo(targetVideo);
     setPendingMovieUploadPick(true);
     setMovieManagerOpen(true);
-    void movieLoadWorkspace();
-  }, [movieSelectVideo, movieLoadWorkspace, selectedMovie]);
+  }, [movieSelectVideo, selectedMovie]);
 
   const openMovieManager = useCallback((video?: Video) => {
     const targetVideo = video || selectedMovie;
     if (!targetVideo) return;
     movieSelectVideo(targetVideo);
     setMovieManagerOpen(true);
-    void movieLoadWorkspace();
-  }, [movieSelectVideo, movieLoadWorkspace, selectedMovie]);
+  }, [movieSelectVideo, selectedMovie]);
 
   const openTvManager = useCallback(() => {
     const targetSeries = selectedTvSeries;
@@ -296,7 +293,6 @@ export function useSubtitleManagerScreenModel() {
       setTvDrawerOpen,
       tvDrawerMode,
       setTvDrawerMode,
-      loadMovieWorkspaceOnDemand: movie.loadWorkspace,
       loadTvWorkspaceOnDemand: tv.loadWorkspace,
       loadTvBatchCandidates: tv.loadBatchCandidates,
       uploadBatchSubtitles: actions.uploadBatchSubtitles,
@@ -310,7 +306,6 @@ export function useSubtitleManagerScreenModel() {
       actions.removeSubtitlesBatch,
       actions.searchSubHDSeasonPacks,
       actions.uploadBatchSubtitles,
-      movie.loadWorkspace,
       movieManagerOpen,
       tv.loadBatchCandidates,
       tv.loadWorkspace,

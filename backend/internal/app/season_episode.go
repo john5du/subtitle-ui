@@ -48,24 +48,17 @@ func parseSeasonEpisodeNumbersWithDefault(text string, defaultSeason int) *seaso
 		return &seasonEpisode{Season: s, Episode: e}
 	}
 
-	seasonHint := extractSeasonHint(text)
-	if ep := extractEpisodeOnly(text); ep > 0 {
-		season := seasonHint
-		if season <= 0 {
-			season = defaultSeason
-		}
-		if season > 0 {
-			return &seasonEpisode{Season: season, Episode: ep}
-		}
+	season := extractSeasonHint(text)
+	if season <= 0 {
+		season = defaultSeason
 	}
-
-	if ep := extractBareEpisodeNumber(text); ep > 0 {
-		season := seasonHint
-		if season <= 0 {
-			season = defaultSeason
+	if season > 0 {
+		episode := extractEpisodeOnly(text)
+		if episode == 0 {
+			episode = extractBareEpisodeNumber(text)
 		}
-		if season > 0 {
-			return &seasonEpisode{Season: season, Episode: ep}
+		if episode > 0 {
+			return &seasonEpisode{Season: season, Episode: episode}
 		}
 	}
 
@@ -80,10 +73,6 @@ func extractSeasonHint(text string) int {
 	m := reSeasonOnly.FindStringSubmatch(text)
 	if len(m) < 3 {
 		return 0
-	}
-	// Avoid matching the S in SxxExx already handled; still useful for "S01/01.srt".
-	if reSE.MatchString(text) {
-		// Prefer explicit SxxExx season if present — already returned above usually.
 	}
 	raw := m[1]
 	if raw == "" {
@@ -142,10 +131,6 @@ func extractBareEpisodeNumber(text string) int {
 		}
 		e, err := strconv.Atoi(m[1])
 		if err != nil || !validEpisodeNumber(e) {
-			continue
-		}
-		// Reject years and common non-episode numbers when the whole token is just that number.
-		if e >= 1900 && e <= 2100 {
 			continue
 		}
 		return e

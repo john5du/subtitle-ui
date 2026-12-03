@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/subtitle"
 	"subtitle-ui/backend/internal/textsort"
 )
 
@@ -134,7 +135,7 @@ ORDER BY timestamp ASC`,
 			info.source = domain.SubtitleSourceUpload
 			info.sourceDetail = filepath.Base(targetPath)
 		}
-		latestByPath[subtitlePathKey(targetPath)] = info
+		latestByPath[subtitle.PathKey(targetPath)] = info
 	}
 	if err := rows.Err(); err != nil {
 		return err

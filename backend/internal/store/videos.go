@@ -3,11 +3,11 @@ package store
 import (
 	"database/sql"
 	"errors"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/subtitle"
 )
 
 func (s *Store) ListVideos(query string, mediaType string, directory string, page int, pageSize int, sortBy string, sortOrder string) ([]domain.Video, int, error) {
@@ -58,24 +58,6 @@ func (s *Store) listAllVideos(mediaType string, withSubtitles bool) ([]domain.Vi
 	baseQuery, args, _ := s.videosSelectQuery("", mediaType, "")
 	baseQuery += " " + s.buildVideoOrderBy("", "")
 	return s.queryVideosOpt(baseQuery, args, withSubtitles)
-}
-
-func (s *Store) SubtitleCountsByVideo() (map[string]int, error) {
-	rows, err := s.query(`SELECT video_id, COUNT(1) FROM subtitles GROUP BY video_id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make(map[string]int, 256)
-	for rows.Next() {
-		var id string
-		var n int
-		if err := rows.Scan(&id, &n); err != nil {
-			return nil, err
-		}
-		out[id] = n
-	}
-	return out, rows.Err()
 }
 
 func (s *Store) videosSelectQuery(query string, mediaType string, directory string) (string, []any, []string) {
@@ -255,7 +237,7 @@ func (s *Store) ReplaceVideoSubtitles(videoID string, subtitles []domain.Subtitl
 	}
 	// Overrides include explicit resets to the directory source.
 	for _, path := range explicitSourcePaths {
-		delete(existingSubtitleSources, subtitlePathKey(path))
+		delete(existingSubtitleSources, subtitle.PathKey(path))
 	}
 	if _, err = s.execTx(tx, `DELETE FROM subtitles WHERE video_id = ?`, videoID); err != nil {
 		return nil, err
@@ -463,7 +445,7 @@ func (s *Store) loadSubtitleSourcesTx(tx *sql.Tx, videoID string) (map[string]su
 		}
 		info.Source = normalizeSubtitleSourceValue(info.Source)
 		info.SourceDetail = strings.TrimSpace(info.SourceDetail)
-		out[subtitlePathKey(pathValue)] = info
+		out[subtitle.PathKey(pathValue)] = info
 	}
 	return out, rows.Err()
 }
@@ -472,7 +454,7 @@ func mergeSubtitleSource(sub domain.Subtitle, existing map[string]subtitleSource
 	source := strings.TrimSpace(sub.Source)
 	detail := strings.TrimSpace(sub.SourceDetail)
 	if source == "" || (normalizeSubtitleSourceValue(source) == domain.SubtitleSourceDirectory && detail == "") {
-		if info, ok := existing[subtitlePathKey(sub.Path)]; ok {
+		if info, ok := existing[subtitle.PathKey(sub.Path)]; ok {
 			sub.Source = info.Source
 			sub.SourceDetail = info.SourceDetail
 			return normalizeSubtitleSource(sub)
@@ -500,11 +482,6 @@ func normalizeSubtitleSourceValue(source string) string {
 	}
 }
 
-func subtitlePathKey(pathValue string) string {
-	normalized := filepath.Clean(strings.TrimSpace(pathValue))
-	normalized = strings.ReplaceAll(normalized, "\\", "/")
-	return strings.ToLower(normalized)
-}
 func normalizeMediaType(mediaType string) string {
 	switch strings.ToLower(strings.TrimSpace(mediaType)) {
 	case domain.MediaTypeMovie:

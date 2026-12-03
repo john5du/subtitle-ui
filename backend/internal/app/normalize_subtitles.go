@@ -98,7 +98,7 @@ func (s *Service) planNormalizeForVideo(video domain.Video) []domain.SubtitleNor
 
 	for _, sub := range video.Subtitles {
 		item := buildNormalizePlanItem(video, sub)
-		key := normalizePathKey(item.ToPath)
+		key := subtitle.PathKey(item.ToPath)
 		if item.Status == domain.SubtitleNormalizeRename {
 			if owner, taken := claimed[key]; taken && owner != sub.ID {
 				item.Status = domain.SubtitleNormalizeSkipConflict
@@ -303,7 +303,7 @@ func (s *Service) applyNormalizeItems(ctx context.Context, videos []domain.Video
 			result.Results = append(result.Results, out)
 			continue
 		}
-		targetKey := normalizePathKey(toPath)
+		targetKey := subtitle.PathKey(toPath)
 		if _, taken := claimedTargets[targetKey]; taken {
 			out.Status = domain.SubtitleNormalizeApplySkipped
 			out.Error = "target claimed by another rename in this batch"
@@ -362,7 +362,7 @@ func (s *Service) applyNormalizeItems(ctx context.Context, videos []domain.Video
 			}
 			renamed = append(renamed, item)
 			changes = append(changes, subtitleFileChange{from: item.from.Path, to: item.toPath, backup: backupPath})
-			overrides[subtitleSourceOverrideKey(item.toPath)] = subtitleSourceOverride{
+			overrides[subtitle.PathKey(item.toPath)] = subtitleSourceOverride{
 				Source: item.from.Source, SourceDetail: item.from.SourceDetail,
 			}
 		}
@@ -405,10 +405,4 @@ func (s *Service) applyNormalizeItems(ctx context.Context, videos []domain.Video
 	}
 
 	return result
-}
-
-func normalizePathKey(pathValue string) string {
-	normalized := filepath.Clean(strings.TrimSpace(pathValue))
-	normalized = strings.ReplaceAll(normalized, "\\", "/")
-	return strings.ToLower(normalized)
 }

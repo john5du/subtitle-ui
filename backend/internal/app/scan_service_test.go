@@ -84,6 +84,29 @@ func TestRunFileScanWritesScanLogWithChangeSummary(t *testing.T) {
 	}
 }
 
+func TestCanceledScanRecordsRunAndPreservesLibrary(t *testing.T) {
+	svc, video := newMovieServiceFixture(t, t.TempDir(), "")
+	t.Cleanup(func() { _ = svc.Close() })
+	before := svc.ScanStatus()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	status := svc.RunScan(ctx)
+	if status.Running || !strings.Contains(status.Error, "context canceled") {
+		t.Fatalf("expected canceled scan status, got %+v", status)
+	}
+	if status.LastFinishedAt == nil || before.LastFinishedAt == nil || !status.LastFinishedAt.After(*before.LastFinishedAt) {
+		t.Fatalf("canceled scan did not record a run: before=%+v after=%+v", before, status)
+	}
+	if status.VideoCount != 1 || mustGetVideo(t, svc, video.ID).ID != video.ID {
+		t.Fatalf("canceled scan should preserve the indexed video: %+v", status)
+	}
+	entry, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	if !ok || entry.Status != "error" || !strings.Contains(entry.Message, "scan canceled") || strings.Contains(entry.Message, "persist failed") {
+		t.Fatalf("expected a cancellation audit entry, got %+v", entry)
+	}
+}
+
 func TestCheckMediaRootWritePermissionsWritesErrorLog(t *testing.T) {
 	base := t.TempDir()
 	movieRoot := filepath.Join(base, "missing-movies")

@@ -158,17 +158,6 @@ func (c *Client) ListSeries(ctx context.Context) ([]Series, error) {
 	return out, nil
 }
 
-// InvalidateSeriesCache drops the cached series list.
-func (c *Client) InvalidateSeriesCache() {
-	if c == nil {
-		return
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.series = nil
-	c.seriesAt = time.Time{}
-}
-
 // ListEpisodes returns episodes for a series, optionally filtered by season.
 func (c *Client) ListEpisodes(ctx context.Context, seriesID int, seasonNumber int) ([]Episode, error) {
 	if !c.Enabled() {
@@ -197,23 +186,6 @@ func (c *Client) EpisodeSearch(ctx context.Context, episodeIDs []int) (CommandRe
 	body := map[string]any{
 		"name":       "EpisodeSearch",
 		"episodeIds": episodeIDs,
-	}
-	var result CommandResult
-	if err := c.postJSON(ctx, "/api/v3/command", body, &result); err != nil {
-		return CommandResult{}, err
-	}
-	return result, nil
-}
-
-// SeasonSearch queues a search for a whole season.
-func (c *Client) SeasonSearch(ctx context.Context, seriesID int, seasonNumber int) (CommandResult, error) {
-	if !c.Enabled() {
-		return CommandResult{}, ErrDisabled
-	}
-	body := map[string]any{
-		"name":         "SeasonSearch",
-		"seriesId":     seriesID,
-		"seasonNumber": seasonNumber,
 	}
 	var result CommandResult
 	if err := c.postJSON(ctx, "/api/v3/command", body, &result); err != nil {

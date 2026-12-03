@@ -81,7 +81,7 @@ func (s *Service) RollbackOperationCtx(ctx context.Context, opID string) (domain
 		var overrides map[string]subtitleSourceOverride
 		if source := stringMeta(meta, "fromSource"); change.from != "" && source != "" {
 			overrides = map[string]subtitleSourceOverride{
-				subtitleSourceOverrideKey(change.from): {Source: source, SourceDetail: stringMeta(meta, "fromSourceDetail")},
+				subtitle.PathKey(change.from): {Source: source, SourceDetail: stringMeta(meta, "fromSourceDetail")},
 			}
 		}
 		if _, _, err := s.refreshVideoSubtitles(videoID, change.from, overrides); err != nil {

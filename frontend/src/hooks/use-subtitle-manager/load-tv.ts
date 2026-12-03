@@ -134,7 +134,6 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
     loadTvSeriesPage,
     listAllTvVideos,
     requestTvVideosForPath,
-    shouldRefreshTvVideosForPath,
     refreshTvVideosForPath,
     cancelTvLoads: () => { seriesRequests.invalidate(); episodeRequests.invalidate(); }
   };

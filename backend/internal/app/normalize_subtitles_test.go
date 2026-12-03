@@ -26,11 +26,3 @@ func TestChooseNormalizeTargetLabel(t *testing.T) {
 		})
 	}
 }
-
-func TestNormalizePathKey(t *testing.T) {
-	a := normalizePathKey(`/Media/Movie/film.zh.srt`)
-	b := normalizePathKey(`\Media\Movie\film.zh.srt`)
-	if a == "" || a != b {
-		t.Fatalf("path keys should normalize separators: %q vs %q", a, b)
-	}
-}

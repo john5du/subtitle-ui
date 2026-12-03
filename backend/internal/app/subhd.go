@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -135,8 +134,8 @@ func buildSubHDQuery(video domain.Video) string {
 			parts = append(parts, y)
 		}
 	}
-	if se := extractSeasonEpisode(video.FileName); se != "" {
-		parts = append(parts, se)
+	if episode := parseSeasonEpisodeNumbers(video.FileName); episode != nil {
+		parts = append(parts, fmt.Sprintf("S%02dE%02d", episode.Season, episode.Episode))
 	}
 	if len(parts) == 0 {
 		if id := strings.TrimSpace(video.ImdbID); id != "" {
@@ -147,27 +146,6 @@ func buildSubHDQuery(video domain.Video) string {
 		}
 	}
 	return strings.Join(parts, " ")
-}
-
-var reSeasonEpisode = regexp.MustCompile(`(?i)\bS(\d{1,2})E(\d{1,3})\b`)
-
-func extractSeasonEpisode(fileName string) string {
-	m := reSeasonEpisode.FindStringSubmatch(fileName)
-	if len(m) < 3 {
-		return ""
-	}
-	return "S" + pad2(m[1]) + "E" + pad2(m[2])
-}
-
-func pad2(s string) string {
-	s = strings.TrimLeft(s, "0")
-	if s == "" {
-		s = "0"
-	}
-	if len(s) == 1 {
-		return "0" + s
-	}
-	return s
 }
 
 func inferLabelFromSubHD(resolved *subhd.ResolvedSubtitle) string {

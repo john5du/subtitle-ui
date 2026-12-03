@@ -19,6 +19,13 @@ var allowedExtensions = map[string]struct{}{
 	".sub": {},
 }
 
+// PathKey normalizes a subtitle path for matching indexed or planned paths.
+func PathKey(pathValue string) string {
+	normalized := filepath.Clean(strings.TrimSpace(pathValue))
+	normalized = strings.ReplaceAll(normalized, "\\", "/")
+	return strings.ToLower(normalized)
+}
+
 func IsValidExtension(ext string) bool {
 	_, ok := allowedExtensions[strings.ToLower(ext)]
 	return ok

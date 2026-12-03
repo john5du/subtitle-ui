@@ -38,7 +38,7 @@ export function useSubtitleManager(): SubtitleManagerResult {
   const {
     setMovieQuery, setTvQuery, selectMovieVideo, selectTvVideo, setMoviePage, setMoviePageSize,
     setTvPage, setTvPageSize, setLogsPage, setLogsAction, setLogsDialogOpen, setMovieSortBy, toggleMovieSortOrder,
-    setTvSeriesSortBy, toggleTvSeriesSortOrder, loadMovieWorkspace, loadTvWorkspace,
+    setTvSeriesSortBy, toggleTvSeriesSortOrder, loadTvWorkspace,
     selectTvDirectory, setSelectedTvSeason, loadTvBatchCandidates, switchTab, triggerScan,
     refreshActiveTab, clearLogs, uploadSubtitle, replaceSubtitle, convertSubtitleToAss,
     offsetSubtitleTiming, removeSubtitle, removeSubtitlesBatch, previewSubtitle,
@@ -82,8 +82,7 @@ export function useSubtitleManager(): SubtitleManagerResult {
       setPage: setMoviePage,
       setPageSize: setMoviePageSize,
       setSortBy: setMovieSortBy,
-      toggleSortOrder: toggleMovieSortOrder,
-      loadWorkspace: loadMovieWorkspace
+      toggleSortOrder: toggleMovieSortOrder
     },
     tv: {
       query: state.queryByType.tv,

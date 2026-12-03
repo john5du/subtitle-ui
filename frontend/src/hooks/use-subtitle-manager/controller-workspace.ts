@@ -244,10 +244,6 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
     }
   }
 
-  async function loadMovieWorkspace() {
-    return;
-  }
-
   async function loadTvWorkspace(seriesPath = "") {
     const state = runtime.state;
     const selectors = runtime.selectors;
@@ -389,7 +385,6 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
     triggerScan,
     reloadLibraryAfterScan,
     refreshActiveTab,
-    loadMovieWorkspace,
     loadTvWorkspace,
     setMoviePage,
     setMoviePageSize,

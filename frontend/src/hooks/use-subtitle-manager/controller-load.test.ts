@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { TranslateFn } from "@/lib/i18n";
-import type { ActiveTab } from "@/lib/types";
+import type { ActiveTab, Subtitle, Video } from "@/lib/types";
 import { createLoadActions } from "./controller-load";
 import { createControllerRuntime } from "./controller-runtime";
 import { createWorkspaceActions } from "./controller-workspace";
+import { createSubtitleActions } from "./controller-subtitles";
 import { createInitialState, createStateSetters, reducer } from "./state";
 import type { SubtitleManagerSelectors, SubtitleManagerStateApi } from "./types";
 
@@ -29,11 +30,14 @@ function harness() {
   const runtime = createControllerRuntime({ stateApi, getState: () => state, getSelectors: selectors, getT: () => ((key) => key) as TranslateFn });
   const errors: unknown[] = [];
   const successes: string[] = [];
+  const warnings: string[] = [];
   runtime.reportRequestError = (_prefix, error) => { errors.push(error); };
   runtime.notifySuccess = (message) => { successes.push(message); };
+  runtime.notifyInfo = (message) => { warnings.push(message); };
   const load = createLoadActions(runtime);
   const workspace = createWorkspaceActions(runtime, load);
-  return { get state() { return state; }, setters, load, workspace, errors, successes };
+  const subtitles = createSubtitleActions(runtime, load);
+  return { get state() { return state; }, setters, load, workspace, subtitles, errors, successes, warnings };
 }
 
 interface PendingFetch {
@@ -173,6 +177,47 @@ describe("library request ordering", () => {
     expect((await Promise.all(tasks)).every((result) => result.status === "cancelled")).toBe(true);
     expect(h.state.movieVideos).toEqual([]); expect(h.state.tvSeriesRows).toEqual([]); expect(h.state.logs).toEqual([]);
   });
+});
+
+describe("batch subtitle refresh", () => {
+  for (const action of ["upload", "delete", "season install"] as const) {
+    test(`${action} keeps the success count and reports refresh failures`, async () => {
+      const h = harness();
+      h.setters.setSelectedTvDirPath("/tv/A");
+      h.setters.setTvVideosRequestedPath("/tv/A");
+      const mockFetch = async (input: RequestInfo | URL, options?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/api/tv/series?")) {
+          return Response.json({ error: "offline" }, { status: 503 });
+        }
+        if (options?.method === "POST" && url.endsWith("/season-install")) {
+          return Response.json({ results: [{ ok: true, videoId: "episode" }] });
+        }
+        return Response.json({ items: [], totalPages: 1 });
+      };
+      fetchSpy = spyOn(globalThis, "fetch").mockImplementation(Object.assign(mockFetch, { preconnect: globalThis.fetch.preconnect }));
+      const video = { id: "episode", fileName: "episode.mkv" } as Video;
+      const subtitle = { id: "subtitle", fileName: "episode.srt" } as Subtitle;
+
+      const result = action === "upload"
+        ? await h.subtitles.uploadBatchSubtitles([{ video, file: new File(["subtitle"], "episode.srt"), label: "en" }])
+        : action === "delete"
+          ? await h.subtitles.removeSubtitlesBatch([{ video, subtitle }])
+          : await h.subtitles.installSubHDSeasonPack({
+            cacheToken: "pack",
+            mappings: [{ videoId: video.id, archiveEntry: "episode.srt" }]
+          });
+
+      expect(result).toEqual({
+        total: 1,
+        success: 1,
+        failed: 0,
+        errors: [action === "season install" ? "toast.seasonInstallRefreshFailed" : "toast.afterMutationRefreshFailed"]
+      });
+      expect(h.warnings).toHaveLength(1);
+      expect(h.successes).toHaveLength(0);
+    });
+  }
 });
 
 describe("logs and refresh outcomes", () => {
