@@ -3,24 +3,24 @@
 
 :root {
   color-scheme: light;
-  --background: #f4f5f8;
-  --sidebar: #eceef4;
+  --background: #f6f6f7;
+  --sidebar: #ededee;
   --card: #ffffff;
   --popover: #ffffff;
-  --foreground: #181c26;
-  --muted-foreground: #586071;
-  --foreground-subtle: #6e7688;
-  --border: rgb(15 23 42 / 0.08);
-  --input: rgb(15 23 42 / 0.2);
-  --surface-subtle: #eff1f6;
-  --surface-strong: #e6e9f1;
-  --surface-hover: #e7eaf2;
-  --primary: #5653cc;
+  --foreground: #141416;
+  --muted-foreground: #5a5a62;
+  --foreground-subtle: #73737c;
+  --border: rgb(0 0 0 / 0.08);
+  --input: rgb(0 0 0 / 0.18);
+  --surface-subtle: #f1f1f3;
+  --surface-strong: #e6e6e9;
+  --surface-hover: #e9e9ec;
+  --primary: #18181b;
   --primary-foreground: #ffffff;
-  --primary-hover: #4a47bd;
-  --primary-pressed: #3f3ca8;
-  --selection: #ecebff;
-  --selection-foreground: #4c49c2;
+  --primary-hover: #2b2b30;
+  --primary-pressed: #09090b;
+  --selection: #e4e4e7;
+  --selection-foreground: #111113;
   --success: #15803d;
   --success-foreground: #ffffff;
   --success-muted: #166534;
@@ -41,11 +41,11 @@
   --info-muted: #1d4ed8;
   --info-soft: #eff6ff;
   --info-border: color-mix(in srgb, var(--info) 25%, var(--info-soft));
-  --overlay-strong: rgb(12 14 20 / 0.58);
-  --shadow-menu: 0 8px 24px rgb(15 18 28 / 0.12);
-  --shadow-dialog: 0 24px 64px rgb(15 18 28 / 0.18);
-  --shadow-poster: 0 6px 20px rgb(15 18 28 / 0.1);
-  --shadow-poster-hover: 0 14px 32px rgb(86 83 204 / 0.16), 0 4px 12px rgb(15 18 28 / 0.12);
+  --overlay-strong: rgb(10 10 12 / 0.58);
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.1);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.16);
+  --shadow-poster: 0 6px 20px rgb(0 0 0 / 0.1);
+  --shadow-poster-hover: 0 14px 32px rgb(0 0 0 / 0.18), 0 4px 12px rgb(0 0 0 / 0.1);
   --secondary: var(--surface-subtle);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface-subtle);
@@ -67,31 +67,31 @@
   --motion-slow: 240ms;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --poster-badge-bg: rgb(10 12 18 / 0.72);
-  --poster-badge-border: rgb(255 255 255 / 0.16);
-  --poster-badge-fg: #f8fafc;
+  --poster-badge-bg: rgb(10 10 12 / 0.74);
+  --poster-badge-border: rgb(255 255 255 / 0.18);
+  --poster-badge-fg: #fafafa;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0c0d12;
-  --sidebar: #08090d;
-  --card: #13151d;
-  --popover: #191c27;
-  --foreground: #f1f3f9;
-  --muted-foreground: #9ca4b8;
-  --foreground-subtle: #7f879d;
-  --border: rgb(255 255 255 / 0.07);
+  --background: #0b0b0c;
+  --sidebar: #070708;
+  --card: #141416;
+  --popover: #1b1b1e;
+  --foreground: #f4f4f5;
+  --muted-foreground: #a1a1aa;
+  --foreground-subtle: #7d7d87;
+  --border: rgb(255 255 255 / 0.08);
   --input: rgb(255 255 255 / 0.18);
-  --surface-subtle: #181b25;
-  --surface-strong: #1f2330;
-  --surface-hover: #252a39;
-  --primary: #8b85ff;
-  --primary-foreground: #0e0c24;
-  --primary-hover: #9c97ff;
-  --primary-pressed: #ada8ff;
-  --selection: #232144;
-  --selection-foreground: #b4afff;
+  --surface-subtle: #19191c;
+  --surface-strong: #222226;
+  --surface-hover: #27272b;
+  --primary: #f4f4f5;
+  --primary-foreground: #09090b;
+  --primary-hover: #ffffff;
+  --primary-pressed: #d4d4d8;
+  --selection: #27272a;
+  --selection-foreground: #ffffff;
   --success: #4ade80;
   --success-foreground: #0c2618;
   --success-muted: #86efac;
@@ -112,24 +112,11 @@
   --info-muted: #93c5fd;
   --info-soft: #13233b;
   --info-border: color-mix(in srgb, var(--info) 26%, var(--info-soft));
-  --overlay-strong: rgb(4 5 9 / 0.78);
-  --shadow-menu: 0 10px 28px rgb(0 0 0 / 0.45);
-  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.62);
-  --shadow-poster: 0 8px 24px rgb(0 0 0 / 0.4);
-  --shadow-poster-hover: 0 16px 36px rgb(0 0 0 / 0.58), 0 0 0 1px rgb(139 133 255 / 0.35);
-}
-
-/* OLED keeps the dark foreground pairs and separates content from its black canvas. */
-html.oled {
-  --background: #000000;
-  --sidebar: #000000;
-  --card: #090a0f;
-  --popover: #13151e;
-  --surface-subtle: #10121a;
-  --surface-strong: #171a24;
-  --surface-hover: #1e222f;
-  --selection: #1f1d3b;
-  --border: rgb(255 255 255 / 0.09);
+  --overlay-strong: rgb(0 0 0 / 0.78);
+  --shadow-menu: 0 10px 28px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.65);
+  --shadow-poster: 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-poster-hover: 0 16px 36px rgb(0 0 0 / 0.62), 0 0 0 1px rgb(255 255 255 / 0.24);
 }
 
 * {
@@ -397,7 +384,7 @@ body {
   }
 
   .login-ambient-grid {
-    background-image: radial-gradient(circle, rgb(15 23 42 / 0.1) 1px, transparent 1px);
+    background-image: radial-gradient(circle, rgb(0 0 0 / 0.09) 1px, transparent 1px);
     background-size: 24px 24px;
     mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
     -webkit-mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
@@ -421,6 +408,26 @@ button:not(.artplayer-app button):focus-visible,
 a:not(.artplayer-app a):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* ArtPlayer paints hover/current labels with --art-theme, same token as the progress bar.
+   A near-white theme matches --art-font-color (#fff) and the selection disappears.
+   Keep the bar light; draw selected labels as dark text on a light chip.
+   The doubled class beats the stylesheet ArtPlayer injects at runtime. */
+.art-video-player.art-video-player .art-contextmenus .art-contextmenu span:hover,
+.art-video-player.art-video-player .art-contextmenus .art-contextmenu span.art-current,
+.art-video-player.art-video-player .art-settings .art-setting-panel .art-setting-item.art-current,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item:hover,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item.art-current {
+  color: #09090b;
+  background-color: #f4f4f5;
+  border-radius: 4px;
+}
+
+.art-video-player.art-video-player .art-settings .art-setting-panel .art-setting-item.art-current svg,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item:hover svg,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item.art-current svg {
+  fill: #09090b;
 }
 
 /* Keep sm modal bodies scrollable while header/footer stay pinned. */

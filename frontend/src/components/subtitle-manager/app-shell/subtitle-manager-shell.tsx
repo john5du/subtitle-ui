@@ -1,7 +1,7 @@
 import { memo, useCallback, useState } from "react";
 
 import Image from "next/image";
-import { Contrast, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { LogOut, Monitor, Moon, Sun } from "lucide-react";
 
 import { APP_REPOSITORY_URL, APP_VERSION } from "@/lib/app-version";
 import { useI18n } from "@/lib/i18n";
@@ -31,20 +31,14 @@ import { UploadBlockingOverlay } from "../shared/upload-blocking-overlay";
 import { TvSubtitleDrawer } from "../tv/tv-subtitle-drawer";
 import { TvSeriesListPanel } from "../tv/tv-series-list-panel";
 
-const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark", "oled"];
+const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark"];
 
 function TopBarThemeButton() {
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
 
   const currentLabel =
-    theme === "light"
-      ? t("theme.light")
-      : theme === "dark"
-        ? t("theme.dark")
-        : theme === "oled"
-          ? t("theme.oled")
-          : t("theme.system");
+    theme === "light" ? t("theme.light") : theme === "dark" ? t("theme.dark") : t("theme.system");
 
   const nextTheme = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length];
   const titleText = `${t("sidebar.changeTheme")}: ${currentLabel}`;
@@ -54,8 +48,6 @@ function TopBarThemeButton() {
       <Sun className="h-4 w-4" />
     ) : theme === "dark" ? (
       <Moon className="h-4 w-4" />
-    ) : theme === "oled" ? (
-      <Contrast className="h-4 w-4" />
     ) : (
       <Monitor className="h-4 w-4" />
     );

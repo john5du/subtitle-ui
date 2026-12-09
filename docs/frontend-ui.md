@@ -27,7 +27,7 @@ Implemented in `frontend/src/components/subtitle-manager/app-shell/subtitle-mana
 - Unified frosted-glass top bar (`bg-sidebar/85 backdrop-blur-xl`):
   - **Left**: Brand logo + `Subtitle UI` title.
   - **Center**: 4 navigation pills (`tv`, `movie`, `dashboard` overview, `settings`).
-  - **Right**: Quick theme switcher (`system` → `light` → `dark` → `oled`) and sign-out button (when auth is enabled).
+  - **Right**: Quick theme switcher (`system` → `light` → `dark`) and sign-out button (when auth is enabled).
 - Switching top-level tabs automatically closes any open movie or TV detail view.
 
 ## Library poster wall shell

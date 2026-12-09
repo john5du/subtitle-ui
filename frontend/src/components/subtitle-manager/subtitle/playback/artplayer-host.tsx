@@ -141,7 +141,7 @@ export function ArtPlayerHost({
         backdrop: true,
         playsInline: true,
         lang,
-        theme: "#3b82f6",
+        theme: "#f4f4f5",
         type: useHls ? "m3u8" : undefined,
         customType: useHls
           ? {

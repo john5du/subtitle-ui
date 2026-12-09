@@ -10,8 +10,8 @@ import {
   type ReactNode
 } from "react";
 
-export type ThemePreference = "system" | "light" | "dark" | "oled";
-export type ResolvedTheme = "light" | "dark" | "oled";
+export type ThemePreference = "system" | "light" | "dark";
+export type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "subtitle-ui:theme";
 
@@ -30,7 +30,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function isThemePreference(value: string | null | undefined): value is ThemePreference {
-  return value === "system" || value === "light" || value === "dark" || value === "oled";
+  return value === "system" || value === "light" || value === "dark";
 }
 
 function readStoredTheme(): ThemePreference {
@@ -42,6 +42,15 @@ function readStoredTheme(): ThemePreference {
     return bootstrap;
   }
   const stored = window.localStorage.getItem(STORAGE_KEY);
+  if (stored === "oled") {
+    // Rewrite the removed theme so later readers do not depend on this branch.
+    try {
+      persistTheme("dark");
+    } catch {
+      // Quota or private mode: still resolve to dark for this load.
+    }
+    return "dark";
+  }
   if (isThemePreference(stored)) {
     return stored;
   }
@@ -62,8 +71,7 @@ function resolveTheme(theme: ThemePreference): ResolvedTheme {
 function applyResolvedTheme(resolved: ResolvedTheme) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.classList.toggle("dark", resolved === "dark" || resolved === "oled");
-  root.classList.toggle("oled", resolved === "oled");
+  root.classList.toggle("dark", resolved === "dark");
 }
 
 function persistTheme(theme: ThemePreference) {

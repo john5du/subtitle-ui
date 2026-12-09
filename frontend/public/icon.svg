@@ -1,34 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1d2033" />
-      <stop offset="55%" stop-color="#121420" />
-      <stop offset="100%" stop-color="#0b0c14" />
+      <stop offset="0%" stop-color="#222226" />
+      <stop offset="55%" stop-color="#141416" />
+      <stop offset="100%" stop-color="#09090b" />
     </linearGradient>
     <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(152 108) rotate(48) scale(340 310)">
-      <stop offset="0%" stop-color="#8b85ff" stop-opacity="0.34" />
-      <stop offset="55%" stop-color="#5653cc" stop-opacity="0.1" />
-      <stop offset="100%" stop-color="#5653cc" stop-opacity="0" />
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14" />
+      <stop offset="55%" stop-color="#d4d4d8" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="play" x1="256" y1="112" x2="256" y2="304" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#dde3f4" />
+      <stop offset="100%" stop-color="#e4e4e7" />
     </linearGradient>
     <linearGradient id="pill" x1="108" y1="336" x2="404" y2="424" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#a8a3ff" />
-      <stop offset="50%" stop-color="#7c75f5" />
-      <stop offset="100%" stop-color="#5653cc" />
+      <stop offset="0%" stop-color="#fafafa" />
+      <stop offset="50%" stop-color="#e4e4e7" />
+      <stop offset="100%" stop-color="#b4b4bc" />
     </linearGradient>
     <linearGradient id="rim" x1="256" y1="12" x2="256" y2="500" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
       <stop offset="50%" stop-color="#ffffff" stop-opacity="0.06" />
-      <stop offset="100%" stop-color="#8b85ff" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.16" />
     </linearGradient>
     <filter id="softShadow" x="150" y="96" width="228" height="236" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#05060b" flood-opacity="0.45" />
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.48" />
     </filter>
     <filter id="pillGlow" x="80" y="316" width="352" height="136" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#5653cc" flood-opacity="0.45" />
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.42" />
     </filter>
   </defs>
 
@@ -45,12 +45,12 @@
     />
   </g>
 
-  <!-- Indigo-purple subtitle capsule -->
+  <!-- Monochrome silver subtitle capsule -->
   <g filter="url(#pillGlow)">
     <rect x="104" y="336" width="304" height="84" rx="42" fill="url(#pill)" />
   </g>
 
   <!-- Dual subtitle text bars -->
-  <rect x="152" y="368" width="84" height="20" rx="10" fill="#121326" fill-opacity="0.88" />
-  <rect x="254" y="368" width="106" height="20" rx="10" fill="#121326" fill-opacity="0.88" />
+  <rect x="152" y="368" width="84" height="20" rx="10" fill="#121214" fill-opacity="0.9" />
+  <rect x="254" y="368" width="106" height="20" rx="10" fill="#121214" fill-opacity="0.9" />
 </svg>

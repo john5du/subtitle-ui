@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { FormEvent, useState } from "react";
-import { AlertCircle, ArrowRight, Contrast, Eye, EyeOff, KeyRound, Languages, Monitor, Moon, Sun } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, KeyRound, Languages, Monitor, Moon, Sun } from "lucide-react";
 
 import { APP_REPOSITORY_URL, APP_VERSION } from "@/lib/app-version";
 import { useI18n } from "@/lib/i18n";
@@ -11,20 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SpinnerIcon } from "@/components/subtitle-manager/shared/pending-state";
 
-const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark", "oled"];
+const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark"];
 
 function LoginUtilityBar() {
   const { locale, setLocale, t } = useI18n();
   const { theme, setTheme } = useTheme();
 
   const currentThemeLabel =
-    theme === "light"
-      ? t("theme.light")
-      : theme === "dark"
-        ? t("theme.dark")
-        : theme === "oled"
-          ? t("theme.oled")
-          : t("theme.system");
+    theme === "light" ? t("theme.light") : theme === "dark" ? t("theme.dark") : t("theme.system");
 
   const nextTheme = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length];
   const themeAriaLabel = `${t("sidebar.changeTheme")}: ${currentThemeLabel}`;
@@ -36,8 +30,6 @@ function LoginUtilityBar() {
       <Sun className="h-3.5 w-3.5" aria-hidden />
     ) : theme === "dark" ? (
       <Moon className="h-3.5 w-3.5" aria-hidden />
-    ) : theme === "oled" ? (
-      <Contrast className="h-3.5 w-3.5" aria-hidden />
     ) : (
       <Monitor className="h-3.5 w-3.5" aria-hidden />
     );
@@ -217,7 +209,7 @@ export function LoginPage({
             <Button
               type="submit"
               disabled={submitting}
-              className="group mt-4 h-11 w-full rounded-xl shadow-[0_6px_20px_rgb(86_83_204/0.24)] dark:shadow-[0_6px_22px_rgb(139_133_255/0.22)]"
+              className="group mt-4 h-11 w-full rounded-xl shadow-[0_6px_20px_rgb(0_0_0/0.16)] dark:shadow-[0_6px_22px_rgb(255_255_255/0.12)]"
             >
               {submitting ? (
                 <span className="inline-flex items-center gap-2">

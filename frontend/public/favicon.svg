@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="fbg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1e2236" />
-      <stop offset="100%" stop-color="#0b0c14" />
+      <stop offset="0%" stop-color="#242428" />
+      <stop offset="100%" stop-color="#09090b" />
     </linearGradient>
     <linearGradient id="fpill" x1="11" y1="42" x2="53" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#a8a3ff" />
-      <stop offset="100%" stop-color="#5653cc" />
+      <stop offset="0%" stop-color="#f4f4f5" />
+      <stop offset="100%" stop-color="#b4b4bc" />
     </linearGradient>
   </defs>
 
   <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#fbg)" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2" />
   <path
     d="M24 14.5C24 12.6 26.1 11.4 27.7 12.4L44.2 22.4C45.8 23.4 45.8 25.6 44.2 26.6L27.7 36.6C26.1 37.6 24 36.4 24 34.5V14.5Z"
-    fill="#f4f6fc"
+    fill="#fafafa"
   />
   <rect x="11" y="42" width="42" height="12" rx="6" fill="url(#fpill)" />
-  <rect x="17" y="46.2" width="12" height="3.6" rx="1.8" fill="#111224" />
-  <rect x="32" y="46.2" width="15" height="3.6" rx="1.8" fill="#111224" />
+  <rect x="17" y="46.2" width="12" height="3.6" rx="1.8" fill="#111113" />
+  <rect x="32" y="46.2" width="15" height="3.6" rx="1.8" fill="#111113" />
 </svg>

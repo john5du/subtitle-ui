@@ -17,7 +17,6 @@ export function ThemeToggle({ className = "w-full sm:w-[160px]" }: { className?:
         <SelectItem value="system">{t("theme.system")}</SelectItem>
         <SelectItem value="light">{t("theme.light")}</SelectItem>
         <SelectItem value="dark">{t("theme.dark")}</SelectItem>
-        <SelectItem value="oled">{t("theme.oled")}</SelectItem>
       </SelectContent>
     </Select>
   );

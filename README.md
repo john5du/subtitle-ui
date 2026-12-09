@@ -16,7 +16,7 @@ A Go + Next.js web application for managing subtitle files alongside a Jellyfin-
 - **Subtitle editing & normalization** — safe upload/replace/delete (automatic `.bak` backup), online preview, timing offset (SRT/VTT/ASS/SSA), SRT → ASS conversion with customizable template, and single-video or whole-season language tag normalization.
 - **Sonarr & Jellyfin (optional)** — Sonarr missing-episode detection + `EpisodeSearch`; Jellyfin library refresh notifications, embedded track inspection, and stream-ticket playback preview (progressive / HLS).
 - **Overview, Settings & MCP** — dedicated Overview page (library stats, directory warnings, embedded operation logs), 6-category Settings UI, automatic scheduled scans, and optional embedded Streamable MCP (`/mcp`) for AI agents.
-- **Themes & i18n** — Light / Dark / OLED Black / System with one-click top-bar switching, plus English and 简体中文.
+- **Themes & i18n** — Light / Dark / System with one-click top-bar switching, plus English and 简体中文.
 
 ## Quick Start (Docker Compose)
 

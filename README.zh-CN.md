@@ -16,7 +16,7 @@ English version: [`README.md`](./README.md)
 - **字幕操作与规范化** — 上传、替换（先备份）、删除、在线预览、时间轴偏移（SRT/VTT/ASS/SSA）、可定制模板的 SRT 转 ASS，以及单集/整季语言标签规范化。
 - **Sonarr 与 Jellyfin（可选）** — Sonarr 缺集对照与 `EpisodeSearch`；Jellyfin 字幕变更通知、内嵌字幕轨检测以及 stream-ticket 播放预览（progressive / HLS）。
 - **概览、设置与 MCP** — 独立概览页（统计卡、目录告警明细、内嵌操作日志）、6 分类左右分栏设置页、定时增量扫描，以及可选内嵌的 Streamable MCP（`/mcp`）供 AI agent 调用。
-- **主题与多语言** — 浅色 / 深色 / OLED 纯黑 / 跟随系统（顶栏一键切换），支持简体中文与英文。
+- **主题与多语言** — 浅色 / 深色 / 跟随系统（顶栏一键切换），支持简体中文与英文。
 
 ## 快速部署（Docker Compose）
 
