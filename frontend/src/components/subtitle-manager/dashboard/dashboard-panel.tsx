@@ -258,13 +258,13 @@ export function DashboardPanel({
                   {t("dashboard.logCount", { count: logsPager.total })}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto">
                 <Select
                   value={selectedLogAction}
                   onValueChange={(value) => onSetLogsAction(value === ALL_LOG_ACTIONS ? "" : value)}
                   disabled={pending.logs}
                 >
-                  <SelectTrigger size="sm" className="h-8 w-[9.5rem] px-2.5 text-xs sm:w-44" aria-label={t("logs.filterAction")}>
+                  <SelectTrigger size="sm" className="h-8 min-w-0 px-2.5 text-xs sm:w-44" aria-label={t("logs.filterAction")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

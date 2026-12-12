@@ -222,16 +222,13 @@ export function TvSubtitleDrawer({
                     {selectedSeriesPrimaryTitle}
                   </h1>
                   {selectedSeries.latestEpisodeYear ? (
-                    <span className="rounded-md bg-surface-subtle/90 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                    <Badge variant="secondary" className="font-mono">
                       {selectedSeries.latestEpisodeYear}
-                    </span>
+                    </Badge>
                   ) : null}
                   <Badge
-                    variant={isComplete ? "outline" : "secondary"}
-                    className={cn(
-                      "shrink-0 whitespace-nowrap text-xs",
-                      isComplete ? "surface-status-success" : selectedSeries.noSubtitleCount > 0 ? "surface-status-warning" : ""
-                    )}
+                    variant={isComplete ? "success" : selectedSeries.noSubtitleCount > 0 ? "warning" : "secondary"}
+                    className="shrink-0 whitespace-nowrap"
                     title={selectedSeriesCoverageLabel}
                   >
                     {selectedSeriesCoverageLabel}

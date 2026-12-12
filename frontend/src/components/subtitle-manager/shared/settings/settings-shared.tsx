@@ -5,6 +5,7 @@ import { PlugZap, Save } from "lucide-react";
 
 import { useI18n, type Locale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { settingsSelectClassName } from "@/components/ui/control-sizes";
 import { DialogHelpTip } from "@/components/ui/dialog-help-tip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -88,7 +89,7 @@ export function TestConnectionButton({
   );
 }
 
-export function LocaleSelect({ className = "w-full sm:w-[140px]" }: { className?: string } = {}) {
+export function LocaleSelect({ className = settingsSelectClassName }: { className?: string } = {}) {
   const { locale, setLocale, t } = useI18n();
 
   return (

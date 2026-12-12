@@ -6,7 +6,6 @@ import { useEmbeddedSubtitles } from "@/hooks/use-embedded-subtitles";
 import { useI18n } from "@/lib/i18n";
 import { formatSubtitleLanguageLabel } from "@/lib/subtitle-language";
 import type { EmbeddedSubtitleTrack } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 import { SpinnerIcon } from "../shared/pending-state";
@@ -14,9 +13,6 @@ import { SpinnerIcon } from "../shared/pending-state";
 type EmbeddedSubtitlesSummaryProps = {
   videoId: string | undefined;
   jellyfinEnabled: boolean;
-  className?: string;
-  compact?: boolean;
-  hideLabel?: boolean;
 };
 
 const CHINESE_HINT_RE = /中文|国语|粤语|简体|繁体|简中|繁中|chinese|mandarin|cantonese|\bchi\b|\bzho\b|\bzh\b|\bchs\b|\bcht\b|\bcn\b|\btw\b|\bhk\b/i;
@@ -33,7 +29,7 @@ function trackLooksChinese(track: EmbeddedSubtitleTrack): boolean {
   return CHINESE_HINT_RE.test(blob);
 }
 
-export function EmbeddedSubtitlesSummary({ videoId, jellyfinEnabled, className }: EmbeddedSubtitlesSummaryProps) {
+export function EmbeddedSubtitlesSummary({ videoId, jellyfinEnabled }: EmbeddedSubtitlesSummaryProps) {
   const { t } = useI18n();
   const state = useEmbeddedSubtitles(videoId, jellyfinEnabled);
 
@@ -48,33 +44,23 @@ export function EmbeddedSubtitlesSummary({ videoId, jellyfinEnabled, className }
 
   if (state.status === "loading") {
     return (
-      <div className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+      <Badge variant="secondary" className="gap-1.5">
         <SpinnerIcon className="h-3 w-3" />
         <span>{t("details.embeddedLoading")}</span>
-      </div>
+      </Badge>
     );
   }
 
   if (state.status === "unavailable" || state.status === "error") {
     return (
-      <span
-        className={cn("text-xs text-muted-foreground", className)}
-        title={state.status === "error" ? state.message : undefined}
-      >
+      <Badge variant="secondary" title={state.status === "error" ? state.message : undefined}>
         {t("details.embeddedUnavailable")}
-      </span>
+      </Badge>
     );
   }
 
   return (
-    <Badge
-      variant={hasChinese ? "success" : "secondary"}
-      className={cn(
-        "shrink-0 px-1.5 py-0 text-xs font-normal normal-case tracking-normal",
-        !hasChinese && "text-muted-foreground",
-        className
-      )}
-    >
+    <Badge variant={hasChinese ? "success" : "secondary"}>
       {hasChinese ? t("details.embeddedChineseYes") : t("details.embeddedChineseNo")}
     </Badge>
   );

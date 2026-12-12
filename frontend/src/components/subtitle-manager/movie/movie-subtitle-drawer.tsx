@@ -184,22 +184,20 @@ export const MovieSubtitleDrawer = forwardRef<SubtitleDetailsPanelHandle, MovieS
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       {selectedVideo.year ? (
-                        <span className="rounded-md bg-surface-subtle/90 px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+                        <Badge variant="secondary" className="font-mono">
                           {selectedVideo.year}
-                        </span>
+                        </Badge>
                       ) : null}
                       <PlaybackStatusMark playback={selectedVideo.playback} variant="pill" />
                       {selectedVideo.subtitles.length === 0 ? (
-                        <Badge variant="outline" className="surface-status-warning">
-                          {t("movie.missingSubtitle")}
-                        </Badge>
+                        <Badge variant="warning">{t("movie.missingSubtitle")}</Badge>
                       ) : (
                         <Badge variant="secondary">
                           {t("tv.subtitleCount", { count: selectedVideo.subtitles.length })}
                         </Badge>
                       )}
                       {canShowEmbedded ? (
-                        <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled compact />
+                        <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled />
                       ) : null}
                     </div>
 

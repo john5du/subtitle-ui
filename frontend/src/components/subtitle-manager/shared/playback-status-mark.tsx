@@ -2,6 +2,7 @@
 
 import { Check, Clock } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/lib/i18n";
 import type { VideoPlayback } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -40,15 +41,9 @@ export function PlaybackStatusMark({
 
   if (variant === "pill") {
     return (
-      <span
-        className={cn(
-          "rounded-full px-1.5 py-px text-xs font-medium leading-none",
-          status === "played" ? "bg-success-soft text-success-muted" : "bg-warning-soft text-warning-muted",
-          className
-        )}
-      >
+      <Badge variant={status === "played" ? "success" : "warning"} className={cn("rounded-full", className)}>
         {label}
-      </span>
+      </Badge>
     );
   }
 

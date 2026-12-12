@@ -431,11 +431,11 @@ export function TvSubtitleManagementPanel({
         <div className="tv-workspace-narrow min-h-0 flex-1 flex-col overflow-hidden">
           <Tabs value={activeStep} onValueChange={handleStepChange} className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div className="shrink-0 border-b border-border/70 px-4 py-2">
-              <TabsList className="h-9 w-full">
-                <TabsTrigger value="episodes" className="h-full flex-1">
+              <TabsList className="w-full">
+                <TabsTrigger value="episodes" className="h-7 flex-1">
                   {t("tv.stepEpisodes")}
                 </TabsTrigger>
-                <TabsTrigger value="subtitles" className="h-full flex-1">
+                <TabsTrigger value="subtitles" className="h-7 flex-1">
                   {t("tv.stepSubtitles")}
                 </TabsTrigger>
               </TabsList>
@@ -464,11 +464,11 @@ export function TvSubtitleManagementPanel({
     <div className={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
       <Tabs value={activeStep} onValueChange={handleStepChange} className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="shrink-0 border-b border-border/70 px-4 py-3">
-          <TabsList className="h-9 w-full sm:max-w-[360px]">
-            <TabsTrigger value="episodes" className="h-full flex-1">
+          <TabsList className="w-full sm:max-w-[360px]">
+            <TabsTrigger value="episodes" className="h-7 flex-1">
               {t("tv.stepEpisodes")}
             </TabsTrigger>
-            <TabsTrigger value="subtitles" className="h-full flex-1">
+            <TabsTrigger value="subtitles" className="h-7 flex-1">
               {t("tv.stepSubtitles")}
             </TabsTrigger>
           </TabsList>

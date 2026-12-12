@@ -152,9 +152,10 @@ const ActiveWorkspace = memo(function ActiveWorkspace({
 
   const showMovieDetail = shell.activeTab === "movie" && movieManagerOpen;
   const showTvDetail = shell.activeTab === "tv" && tvDrawerOpen;
+  const showPosterWall = (shell.activeTab === "movie" && !movieManagerOpen) || (shell.activeTab === "tv" && !tvDrawerOpen);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-background">
+    <div className={cn("flex min-h-0 flex-1 flex-col bg-background", showPosterWall && "h-full")}>
       {shell.activeTab === "dashboard" && (
         <div className="min-h-0 flex-1 lg:h-full">
           <DashboardPanel

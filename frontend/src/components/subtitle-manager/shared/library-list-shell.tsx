@@ -100,7 +100,7 @@ export function LibraryListShell({
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ScrollArea viewportRef={scrollViewportRef} className="min-h-0 flex-1">
-          <div className={cn("px-4 py-3 sm:px-6 sm:py-4", hasMultiplePages ? "pb-24" : "pb-6")}>
+          <div className={cn("px-4 pt-3 sm:px-6 sm:pt-4", hasMultiplePages ? "pb-24" : "pb-6")}>
             {children}
           </div>
         </ScrollArea>

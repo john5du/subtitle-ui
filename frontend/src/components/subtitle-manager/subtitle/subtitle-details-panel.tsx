@@ -130,16 +130,14 @@ export const SubtitleDetailsPanel = forwardRef<SubtitleDetailsPanelHandle, Subti
                           {selectedVideo.title || selectedVideo.fileName}
                         </h3>
                         {selectedVideo.subtitles.length === 0 ? (
-                          <Badge variant="outline" className="surface-status-warning">
-                            {t("movie.missingSubtitle")}
-                          </Badge>
+                          <Badge variant="warning">{t("movie.missingSubtitle")}</Badge>
                         ) : (
                           <Badge variant="secondary">
                             {t("tv.subtitleCount", { count: selectedVideo.subtitles.length })}
                           </Badge>
                         )}
                         {canShowEmbedded ? (
-                          <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled compact />
+                          <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled />
                         ) : null}
                       </div>
                       <p className="mt-1 truncate font-mono text-xs text-foreground-subtle" title={selectedVideo.fileName}>

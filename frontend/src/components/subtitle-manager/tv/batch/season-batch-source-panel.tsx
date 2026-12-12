@@ -125,7 +125,7 @@ export function SeasonBatchSourcePanel({
                 checked={skipExisting}
                 disabled={busy || batchPreparing || uploading}
                 onChange={(event) => setSkipExisting(event.target.checked)}
-                className="rounded border-border"
+                className="h-4 w-4 accent-primary"
               />
               <span>{t("batch.subhd.skipExisting")}</span>
             </label>
