@@ -62,15 +62,6 @@ func TestDetectSubtitleLanguageLabelExplicitWins(t *testing.T) {
 	}
 }
 
-func TestDetectLanguageType(t *testing.T) {
-	if got := DetectLanguageType("中英双语.ass"); got != "bilingual" {
-		t.Fatalf("got %s", got)
-	}
-	if got := DetectLanguageType("简体.srt"); got != "simplified" {
-		t.Fatalf("got %s", got)
-	}
-}
-
 func TestContentUpgradesMonoNameToBilingual(t *testing.T) {
 	srt := `1
 00:00:01,000 --> 00:00:03,000

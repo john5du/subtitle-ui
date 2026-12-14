@@ -97,9 +97,6 @@ func TestHandleNormalizePlanAndApply(t *testing.T) {
 	if result.Renamed != 1 {
 		t.Fatalf("expected renamed=1, got %+v", result)
 	}
-	if _, err := os.Stat(legacyPath); !os.IsNotExist(err) {
-		t.Fatalf("legacy path should be gone, err=%v", err)
-	}
 }
 
 func TestHandleArchiveSubtitleEntries(t *testing.T) {

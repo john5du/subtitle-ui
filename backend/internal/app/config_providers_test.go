@@ -15,27 +15,40 @@ import (
 	"subtitle-ui/backend/internal/subtitle"
 )
 
-func TestScanConfigDefaultsAndUpdate(t *testing.T) {
+func configMediaRoots(t *testing.T) (movieRoot, tvRoot string) {
+	t.Helper()
 	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
+	movieRoot = filepath.Join(base, "movies")
+	tvRoot = filepath.Join(base, "tv")
 	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
 		t.Fatalf("mkdir movie root: %v", err)
 	}
 	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
 		t.Fatalf("mkdir tv root: %v", err)
 	}
+	return movieRoot, tvRoot
+}
 
-	svc, err := NewService(config.Config{
-		MovieMediaRoot:  movieRoot,
-		TVMediaRoot:     tvRoot,
-		DatabaseURL:     store.TestDSN(t),
-		ScanAutoEnabled: true,
-		ScanInterval:    time.Hour,
-	})
+func newConfigService(t *testing.T, cfg config.Config) *Service {
+	t.Helper()
+	if cfg.MovieMediaRoot == "" || cfg.TVMediaRoot == "" {
+		cfg.MovieMediaRoot, cfg.TVMediaRoot = configMediaRoots(t)
+	}
+	if cfg.DatabaseURL == "" {
+		cfg.DatabaseURL = store.TestDSN(t)
+	}
+	svc, err := NewService(cfg)
 	if err != nil {
 		t.Fatalf("new service: %v", err)
 	}
+	return svc
+}
+
+func TestScanConfigDefaultsAndUpdate(t *testing.T) {
+	svc := newConfigService(t, config.Config{
+		ScanAutoEnabled: true,
+		ScanInterval:    time.Hour,
+	})
 	defer func() {
 		_ = svc.Close()
 	}()
@@ -90,25 +103,9 @@ func TestScanConfigDefaultsAndUpdate(t *testing.T) {
 }
 
 func TestMCPConfigDefaultsAndUpdate(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
-
-	svc, err := NewService(config.Config{
-		MovieMediaRoot: movieRoot,
-		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
-		MCPEnabled:     false,
+	svc := newConfigService(t, config.Config{
+		MCPEnabled: false,
 	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
 	defer func() {
 		_ = svc.Close()
 	}()
@@ -145,27 +142,11 @@ func TestMCPConfigDefaultsAndUpdate(t *testing.T) {
 }
 
 func TestSubHDConfigDefaultsAndUpdate(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
-
-	svc, err := NewService(config.Config{
-		MovieMediaRoot: movieRoot,
-		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
-		SubHDEnabled:   true,
-		SubHDBaseURL:   "https://subhd.tv",
-		SubHDProxyURL:  "",
+	svc := newConfigService(t, config.Config{
+		SubHDEnabled:  true,
+		SubHDBaseURL:  "https://subhd.tv",
+		SubHDProxyURL: "",
 	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
 	defer func() {
 		_ = svc.Close()
 	}()
@@ -221,27 +202,11 @@ func TestSubHDConfigDefaultsAndUpdate(t *testing.T) {
 }
 
 func TestSonarrConfigDefaultsAndUpdate(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
-
-	svc, err := NewService(config.Config{
-		MovieMediaRoot: movieRoot,
-		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
-		SonarrEnabled:  true,
-		SonarrURL:      "http://127.0.0.1:8989",
-		SonarrAPIKey:   "env-key",
+	svc := newConfigService(t, config.Config{
+		SonarrEnabled: true,
+		SonarrURL:     "http://127.0.0.1:8989",
+		SonarrAPIKey:  "env-key",
 	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
 	defer func() {
 		_ = svc.Close()
 	}()
@@ -329,28 +294,12 @@ func TestSonarrConfigDefaultsAndUpdate(t *testing.T) {
 }
 
 func TestJellyfinConfigDefaultsAndUpdate(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
-
-	svc, err := NewService(config.Config{
-		MovieMediaRoot:  movieRoot,
-		TVMediaRoot:     tvRoot,
-		DatabaseURL:     store.TestDSN(t),
+	svc := newConfigService(t, config.Config{
 		JellyfinEnabled: true,
 		JellyfinURL:     "http://127.0.0.1:8096",
 		JellyfinAPIKey:  "env-key",
 		JellyfinPathMap: "/host/movies:/data/movies",
 	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
 	defer func() {
 		_ = svc.Close()
 	}()
@@ -457,24 +406,7 @@ func TestJellyfinConfigDefaultsAndUpdate(t *testing.T) {
 }
 
 func TestSubtitleConversionConfigDefaultsAndRejectsInvalidTemplate(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
-
-	svc, err := NewService(config.Config{
-		MovieMediaRoot: movieRoot,
-		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
-	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
+	svc := newConfigService(t, config.Config{})
 	defer func() {
 		_ = svc.Close()
 	}()
@@ -520,15 +452,7 @@ func TestSubtitleConversionConfigDefaultsAndRejectsInvalidTemplate(t *testing.T)
 }
 
 func TestJellyfinInvalidPathMapDoesNotBlockService(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
+	movieRoot, tvRoot := configMediaRoots(t)
 	dsn := store.TestDSN(t)
 
 	disabled, err := NewService(config.Config{
@@ -619,135 +543,106 @@ func TestJellyfinInvalidPathMapDoesNotBlockService(t *testing.T) {
 	}
 }
 
-func TestJellyfinAPIKeyDecryptFailurePreservesCiphertext(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
-
-	svc, err := NewService(config.Config{
-		MovieMediaRoot: movieRoot,
-		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
-		AdminToken:     "token-a",
-	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
-	defer func() { _ = svc.Close() }()
-
-	if _, err := svc.UpdateJellyfinConfig(domain.JellyfinConfigUpdate{
-		Enabled: true,
-		URL:     "http://jellyfin.local:8096",
-		APIKey:  "runtime-key",
-	}); err != nil {
-		t.Fatalf("save jellyfin: %v", err)
-	}
-
-	svc.cfg.AdminToken = "token-b"
-	got, err := svc.GetJellyfinConfig()
-	if err != nil {
-		t.Fatalf("get after rotate: %v", err)
-	}
-	if got.Enabled {
-		t.Fatal("unreadable key must not keep integration enabled")
-	}
-	if !got.APIKeySet {
-		t.Fatal("ciphertext must still report apiKeySet")
-	}
-
-	if _, err := svc.UpdateJellyfinConfig(domain.JellyfinConfigUpdate{
-		Enabled: false,
-		URL:     "http://jellyfin.local:8096",
-		APIKey:  "",
-	}); err != nil {
-		t.Fatalf("save after decrypt failure: %v", err)
-	}
-	raw := svc.rawAppSetting(settingJellyfinAPIKey)
-	if !secretcrypt.IsEncrypted(raw) {
-		t.Fatalf("empty save must not wipe ciphertext, got %q", raw)
-	}
-
-	if _, err := svc.UpdateJellyfinConfig(domain.JellyfinConfigUpdate{
-		Enabled: true,
-		URL:     "http://jellyfin.local:8096",
-		APIKey:  "",
-	}); !errors.Is(err, ErrBadRequest) {
-		t.Fatalf("enable without usable key should fail, got %v", err)
-	}
-	if !secretcrypt.IsEncrypted(svc.rawAppSetting(settingJellyfinAPIKey)) {
-		t.Fatal("failed enable must not wipe ciphertext")
+func TestProviderAPIKeyDecryptFailurePreservesCiphertext(t *testing.T) {
+	tests := []struct {
+		name              string
+		save              func(svc *Service, enabled bool, apiKey string) error
+		status            func(svc *Service) (enabled bool, keySet bool, err error)
+		raw               func(svc *Service) string
+		resolveKey        func(svc *Service) (string, error)
+		rejectEmptyEnable bool
+	}{
+		{
+			name: "jellyfin",
+			save: func(svc *Service, enabled bool, apiKey string) error {
+				_, err := svc.UpdateJellyfinConfig(domain.JellyfinConfigUpdate{
+					Enabled: enabled,
+					URL:     "http://jellyfin.local:8096",
+					APIKey:  apiKey,
+				})
+				return err
+			},
+			status: func(svc *Service) (bool, bool, error) {
+				got, err := svc.GetJellyfinConfig()
+				if err != nil {
+					return false, false, err
+				}
+				return got.Enabled, got.APIKeySet, nil
+			},
+			raw: func(svc *Service) string { return svc.rawAppSetting(settingJellyfinAPIKey) },
+			resolveKey: func(svc *Service) (string, error) {
+				got, err := svc.resolveJellyfinConfig()
+				return got.APIKey, err
+			},
+			rejectEmptyEnable: true,
+		},
+		{
+			name: "sonarr",
+			save: func(svc *Service, enabled bool, apiKey string) error {
+				_, err := svc.UpdateSonarrConfig(domain.SonarrConfigUpdate{
+					Enabled: enabled,
+					URL:     "http://sonarr.local:8989",
+					APIKey:  apiKey,
+				})
+				return err
+			},
+			status: func(svc *Service) (bool, bool, error) {
+				got, err := svc.GetSonarrConfig()
+				if err != nil {
+					return false, false, err
+				}
+				return got.Enabled, got.APIKeySet, nil
+			},
+			raw: func(svc *Service) string { return svc.rawAppSetting(settingSonarrAPIKey) },
+			resolveKey: func(svc *Service) (string, error) {
+				got, err := svc.resolveSonarrConfig()
+				return got.APIKey, err
+			},
+		},
 	}
 
-	svc.cfg.AdminToken = "token-a"
-	resolved, err := svc.resolveJellyfinConfig()
-	if err != nil || resolved.APIKey != "runtime-key" {
-		t.Fatalf("original key should still decrypt, got %+v err=%v", resolved, err)
-	}
-}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := newConfigService(t, config.Config{AdminToken: "token-a"})
+			defer func() { _ = svc.Close() }()
 
-func TestSonarrAPIKeyDecryptFailurePreservesCiphertext(t *testing.T) {
-	base := t.TempDir()
-	movieRoot := filepath.Join(base, "movies")
-	tvRoot := filepath.Join(base, "tv")
-	if err := os.MkdirAll(movieRoot, 0o755); err != nil {
-		t.Fatalf("mkdir movie root: %v", err)
-	}
-	if err := os.MkdirAll(tvRoot, 0o755); err != nil {
-		t.Fatalf("mkdir tv root: %v", err)
-	}
+			if err := tt.save(svc, true, "runtime-key"); err != nil {
+				t.Fatalf("save: %v", err)
+			}
 
-	svc, err := NewService(config.Config{
-		MovieMediaRoot: movieRoot,
-		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
-		AdminToken:     "token-a",
-	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
-	defer func() { _ = svc.Close() }()
+			svc.cfg.AdminToken = "token-b"
+			enabled, keySet, err := tt.status(svc)
+			if err != nil {
+				t.Fatalf("get after rotate: %v", err)
+			}
+			if enabled {
+				t.Fatal("unreadable key must not keep integration enabled")
+			}
+			if !keySet {
+				t.Fatal("ciphertext must still report apiKeySet")
+			}
 
-	if _, err := svc.UpdateSonarrConfig(domain.SonarrConfigUpdate{
-		Enabled: true,
-		URL:     "http://sonarr.local:8989",
-		APIKey:  "runtime-key",
-	}); err != nil {
-		t.Fatalf("save sonarr: %v", err)
-	}
+			if err := tt.save(svc, false, ""); err != nil {
+				t.Fatalf("save after decrypt failure: %v", err)
+			}
+			if !secretcrypt.IsEncrypted(tt.raw(svc)) {
+				t.Fatalf("empty save must not wipe ciphertext, got %q", tt.raw(svc))
+			}
 
-	svc.cfg.AdminToken = "token-b"
-	got, err := svc.GetSonarrConfig()
-	if err != nil {
-		t.Fatalf("get after rotate: %v", err)
-	}
-	if got.Enabled {
-		t.Fatal("unreadable key must not keep integration enabled")
-	}
-	if !got.APIKeySet {
-		t.Fatal("ciphertext must still report apiKeySet")
-	}
+			if tt.rejectEmptyEnable {
+				if err := tt.save(svc, true, ""); !errors.Is(err, ErrBadRequest) {
+					t.Fatalf("enable without usable key should fail, got %v", err)
+				}
+				if !secretcrypt.IsEncrypted(tt.raw(svc)) {
+					t.Fatal("failed enable must not wipe ciphertext")
+				}
+			}
 
-	if _, err := svc.UpdateSonarrConfig(domain.SonarrConfigUpdate{
-		Enabled: false,
-		URL:     "http://sonarr.local:8989",
-		APIKey:  "",
-	}); err != nil {
-		t.Fatalf("save after decrypt failure: %v", err)
-	}
-	raw := svc.rawAppSetting(settingSonarrAPIKey)
-	if !secretcrypt.IsEncrypted(raw) {
-		t.Fatalf("empty save must not wipe ciphertext, got %q", raw)
-	}
-
-	svc.cfg.AdminToken = "token-a"
-	resolved, err := svc.resolveSonarrConfig()
-	if err != nil || resolved.APIKey != "runtime-key" {
-		t.Fatalf("original key should still decrypt, got %+v err=%v", resolved, err)
+			svc.cfg.AdminToken = "token-a"
+			key, err := tt.resolveKey(svc)
+			if err != nil || key != "runtime-key" {
+				t.Fatalf("original key should still decrypt, got %q err=%v", key, err)
+			}
+		})
 	}
 }

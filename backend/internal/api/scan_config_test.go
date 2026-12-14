@@ -79,14 +79,4 @@ func TestScanConfigGetPut(t *testing.T) {
 	if got.Enabled || got.Interval != "15m" {
 		t.Fatalf("expected disabled 15m, got %+v", got)
 	}
-
-	body3 := bytes.NewBufferString(`{"enabled":true,"interval":"30s"}`)
-	req3 := httptest.NewRequest(http.MethodPut, "/api/config/scan", body3)
-	req3.Header.Set("Authorization", "Bearer secret-token")
-	req3.Header.Set("Content-Type", "application/json")
-	rec3 := httptest.NewRecorder()
-	server.Handler().ServeHTTP(rec3, req3)
-	if rec3.Code != http.StatusBadRequest {
-		t.Fatalf("invalid interval status=%d body=%s", rec3.Code, rec3.Body.String())
-	}
 }

@@ -76,21 +76,6 @@ func TestNormalizeLabelKeepsAmpersand(t *testing.T) {
 	}
 }
 
-func TestIsBilingualLanguage(t *testing.T) {
-	if !IsBilingualLanguage("zh&en") {
-		t.Fatal("expected zh&en bilingual")
-	}
-	if !IsBilingualLanguage("zh-en") {
-		t.Fatal("expected legacy zh-en bilingual")
-	}
-	if IsBilingualLanguage("zh") {
-		t.Fatal("zh should not be bilingual")
-	}
-	if IsBilingualLanguage("zh-hant") {
-		t.Fatal("zh-hant should not be bilingual")
-	}
-}
-
 func TestBuildNewSubtitlePathAvoidsCollision(t *testing.T) {
 	root := t.TempDir()
 	videoPath := filepath.Join(root, "movie.mkv")

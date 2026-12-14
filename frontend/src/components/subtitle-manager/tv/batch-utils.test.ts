@@ -8,7 +8,6 @@ import {
   applyBatchEntryPreferences,
   buildSeasonBatchRows,
   buildSeasonBatchRowsFromSubHDSuggestions,
-  detectSubtitleLanguageType,
   filterSeasonBatchRowViews,
   getSeasonBatchRowStatus
 } from "./batch-utils";
@@ -41,17 +40,6 @@ function makeEntry(partial: Partial<ZipSubtitleEntry> & Pick<ZipSubtitleEntry, "
     ...partial
   };
 }
-
-describe("detectSubtitleLanguageType", () => {
-  test("classifies common filename patterns", () => {
-    expect(detectSubtitleLanguageType("中英双语.ass")).toBe("bilingual");
-    expect(detectSubtitleLanguageType("Show.chs&eng.srt")).toBe("bilingual");
-    expect(detectSubtitleLanguageType("简体.srt")).toBe("simplified");
-    expect(detectSubtitleLanguageType("繁体.srt")).toBe("traditional");
-    expect(detectSubtitleLanguageType("English.srt")).toBe("english");
-    expect(detectSubtitleLanguageType("unknown.srt")).toBe("unknown");
-  });
-});
 
 describe("getSeasonBatchRowStatus", () => {
   const base: SeasonBatchMappingRow = {
