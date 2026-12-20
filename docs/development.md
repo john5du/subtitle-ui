@@ -4,7 +4,7 @@
 
 Requirements:
 - macOS with `bash` and `lsof`
-- Local `go` and `bun` (`frontend/package.json` pins `bun@1.4.4`)
+- Local Go 1.27.5 or newer (see `go.mod`) and Bun 1.5.0 (pinned in `frontend/package.json`)
 
 ### One-click scripts
 

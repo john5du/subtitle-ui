@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM oven/bun:1.4.4-alpine AS frontend-builder
+FROM oven/bun:1.5.0-alpine AS frontend-builder
 WORKDIR /workspace/frontend
 
 COPY frontend/package.json frontend/bun.lock ./
@@ -10,7 +10,7 @@ RUN bun ci
 COPY frontend/ ./
 RUN bun run build
 
-FROM golang:1.27.4-alpine AS backend-builder
+FROM golang:1.27.5-alpine AS backend-builder
 WORKDIR /workspace
 
 COPY go.mod go.sum ./
