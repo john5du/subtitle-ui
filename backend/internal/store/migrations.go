@@ -483,6 +483,15 @@ CREATE TABLE IF NOT EXISTS mcp_confirm_nonces (
 		}
 	}
 
+	// New column used by the v14 series backfill on fresh/legacy installs.
+	if hasReleaseDate, err := s.hasColumn("videos", "release_date"); err != nil {
+		return err
+	} else if !hasReleaseDate {
+		if _, err := s.exec(`ALTER TABLE videos ADD COLUMN release_date TEXT NOT NULL DEFAULT ''`); err != nil {
+			return fmt.Errorf("apply migration videos.release_date: %w", err)
+		}
+	}
+
 	applied, err = s.isMigrationApplied(14)
 	if err != nil {
 		return err
@@ -491,6 +500,8 @@ CREATE TABLE IF NOT EXISTS mcp_confirm_nonces (
 		if err := s.ensurePgTrgm(); err != nil {
 			return fmt.Errorf("apply migration v14 pg_trgm: %w", err)
 		}
+		// Fresh installs run v15's additions after this block; the v14 series
+		// backfill already needs release_date (ensured above).
 		if _, err := s.exec(`CREATE TABLE IF NOT EXISTS tv_series (
   series_key TEXT PRIMARY KEY,
   path TEXT NOT NULL DEFAULT '',
@@ -499,6 +510,7 @@ CREATE TABLE IF NOT EXISTS mcp_confirm_nonces (
   imdb_id TEXT NOT NULL DEFAULT '',
   tmdb_id TEXT NOT NULL DEFAULT '',
   latest_year INTEGER NOT NULL DEFAULT 0,
+  latest_air_date TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT '',
   video_count INTEGER NOT NULL DEFAULT 0,
   no_subtitle_count INTEGER NOT NULL DEFAULT 0,
@@ -525,6 +537,42 @@ CREATE TABLE IF NOT EXISTS mcp_confirm_nonces (
 			}
 		}
 		if _, err := s.exec(`INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)`, 14, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+			return err
+		}
+	}
+
+	applied, err = s.isMigrationApplied(15)
+	if err != nil {
+		return err
+	}
+	if !applied {
+		for _, column := range []struct {
+			table     string
+			name      string
+			statement string
+		}{
+			{table: "videos", name: "release_date", statement: `ALTER TABLE videos ADD COLUMN release_date TEXT NOT NULL DEFAULT ''`},
+			{table: "tv_series", name: "latest_air_date", statement: `ALTER TABLE tv_series ADD COLUMN latest_air_date TEXT NOT NULL DEFAULT ''`},
+		} {
+			has, err := s.hasColumn(column.table, column.name)
+			if err != nil {
+				return err
+			}
+			if !has {
+				if _, err := s.exec(column.statement); err != nil {
+					return fmt.Errorf("apply migration v15 %s.%s: %w", column.table, column.name, err)
+				}
+			}
+		}
+		for _, statement := range []string{
+			`CREATE INDEX IF NOT EXISTS idx_videos_release_date ON videos(release_date)`,
+			`CREATE INDEX IF NOT EXISTS idx_tv_series_latest_air_date ON tv_series(latest_air_date)`,
+		} {
+			if _, err := s.exec(statement); err != nil {
+				return fmt.Errorf("apply migration v15 index: %w", err)
+			}
+		}
+		if _, err := s.exec(`INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)`, 15, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
 			return err
 		}
 	}

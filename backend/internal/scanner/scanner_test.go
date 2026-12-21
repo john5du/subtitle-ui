@@ -32,7 +32,7 @@ func TestScanReadsVideoMetadataAndSubtitles(t *testing.T) {
 	if err := os.WriteFile(subPath, []byte("subtitle-data"), 0o644); err != nil {
 		t.Fatalf("write subtitle: %v", err)
 	}
-	nfo := `<movie><title>My Test Movie</title><originaltitle>My Test Movie Original</originaltitle><year>2025</year><imdb_id>tt1234567</imdb_id><tmdbid>7654321</tmdbid></movie>`
+	nfo := `<movie><title>My Test Movie</title><originaltitle>My Test Movie Original</originaltitle><year>2025</year><premiered>2025-03-14</premiered><releasedate>2025-03-01</releasedate><imdb_id>tt1234567</imdb_id><tmdbid>7654321</tmdbid></movie>`
 	if err := os.WriteFile(nfoPath, []byte(nfo), 0o644); err != nil {
 		t.Fatalf("write nfo: %v", err)
 	}
@@ -52,6 +52,9 @@ func TestScanReadsVideoMetadataAndSubtitles(t *testing.T) {
 	}
 	if video.Year != "2025" {
 		t.Fatalf("unexpected year: %q", video.Year)
+	}
+	if video.ReleaseDate != "2025-03-14" {
+		t.Fatalf("unexpected release date: %q", video.ReleaseDate)
 	}
 	if video.ImdbID != "tt1234567" || video.TmdbID != "7654321" {
 		t.Fatalf("unexpected external ids: imdb=%q tmdb=%q", video.ImdbID, video.TmdbID)
@@ -77,7 +80,7 @@ func TestScanTVReadsEpisodeAndSeriesMetadata(t *testing.T) {
 	if err := os.WriteFile(videoPath, []byte("video-data"), 0o644); err != nil {
 		t.Fatalf("write video: %v", err)
 	}
-	episodeNFO := `<episodedetails><title>Platform Zero</title><originaltitle>Platform Zero Original</originaltitle><year>2025</year></episodedetails>`
+	episodeNFO := `<episodedetails><title>Platform Zero</title><originaltitle>Platform Zero Original</originaltitle><year>2025</year><aired>2025-03-06</aired></episodedetails>`
 	if err := os.WriteFile(episodeNFOPath, []byte(episodeNFO), 0o644); err != nil {
 		t.Fatalf("write episode nfo: %v", err)
 	}
@@ -98,6 +101,9 @@ func TestScanTVReadsEpisodeAndSeriesMetadata(t *testing.T) {
 	}
 	if video.OriginalTitle != "Platform Zero Original" {
 		t.Fatalf("unexpected episode original title: %q", video.OriginalTitle)
+	}
+	if video.ReleaseDate != "2025-03-06" {
+		t.Fatalf("unexpected episode air date: %q", video.ReleaseDate)
 	}
 	if video.SeriesTitle != "夜魔侠：重生" {
 		t.Fatalf("unexpected series title: %q", video.SeriesTitle)

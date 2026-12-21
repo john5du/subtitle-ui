@@ -77,10 +77,10 @@ The same rollback is available over REST at `POST /api/logs/{id}/rollback`. It r
 
 ## Library
 
-- `GET /api/videos` — query: `mediaType=movie|tv`, optional `q`, `dir`, `page`, `pageSize`, `sortBy`, `sortOrder`
+- `GET /api/videos` — query: `mediaType=movie|tv`, optional `q`, `dir`, `page`, `pageSize`, `sortBy` (`year`, `releaseDate`, `title`, `updatedAt`, `subtitleCount`), `sortOrder`
 - `GET /api/videos/{videoId}`
 - `GET /api/videos/{videoId}/poster`
-- `GET /api/tv/series` — optional `q`, `page`, `pageSize`, `sortYear`, `sortOrder`
+- `GET /api/tv/series` — optional `q`, `page`, `pageSize`, `sortBy` (`year`, `airDate`, `title`, `updatedAt`, `videoCount`, `noSubtitleCount`), `sortOrder`
 - `GET /api/tv/series/completeness` — query: `path` or `key`, required `season` (Sonarr)
 - `POST /api/tv/series/sonarr/search` — body: `path`/`key`, `season`, optional `episodes[]` or `allMissing`
 

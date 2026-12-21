@@ -134,6 +134,7 @@ func (s *Store) videoUpsertSuffix() string {
   title = excluded.title,
   original_title = excluded.original_title,
   year = excluded.year,
+  release_date = excluded.release_date,
   imdb_id = excluded.imdb_id,
   tmdb_id = excluded.tmdb_id,
   media_type = excluded.media_type,

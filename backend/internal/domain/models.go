@@ -22,6 +22,7 @@ type Video struct {
 	Title               string         `json:"title"`
 	OriginalTitle       string         `json:"originalTitle,omitempty"`
 	Year                string         `json:"year,omitempty"`
+	ReleaseDate         string         `json:"releaseDate,omitempty"`
 	ImdbID              string         `json:"imdbId,omitempty"`
 	TmdbID              string         `json:"tmdbId,omitempty"`
 	MediaType           string         `json:"mediaType"`
@@ -298,6 +299,7 @@ type TVSeriesSummary struct {
 	ImdbID            string `json:"imdbId,omitempty"`
 	TmdbID            string `json:"tmdbId,omitempty"`
 	LatestEpisodeYear string `json:"latestEpisodeYear,omitempty"`
+	LatestAirDate     string `json:"latestAirDate,omitempty"`
 	UpdatedAt         string `json:"updatedAt"`
 	VideoCount        int    `json:"videoCount"`
 	NoSubtitleCount   int    `json:"noSubtitleCount"`

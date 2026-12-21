@@ -56,4 +56,20 @@ describe("normalizeVideo playback", () => {
     });
     expect(video.playback).toBeUndefined();
   });
+
+  test("preserves releaseDate", () => {
+    const video = normalizeVideo({
+      id: "v1",
+      path: "/m/a.mkv",
+      directory: "/m",
+      fileName: "a.mkv",
+      title: "A",
+      mediaType: "movie",
+      metadataSource: "nfo",
+      subtitles: [],
+      updatedAt: "2026-01-01T00:00:00Z",
+      releaseDate: "2025-03-14"
+    });
+    expect(video.releaseDate).toBe("2025-03-14");
+  });
 });

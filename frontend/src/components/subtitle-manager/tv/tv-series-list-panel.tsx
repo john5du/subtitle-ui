@@ -17,6 +17,7 @@ import { useCardGridColumns } from "../shared/use-card-grid-columns";
 
 const TV_SERIES_SORT_OPTIONS: LibrarySortOption<TvSeriesSortBy>[] = [
   { value: "year", labelKey: "tv.latestYear" },
+  { value: "airDate", labelKey: "tv.latestAirDate" },
   { value: "title", labelKey: "info.title" },
   { value: "updatedAt", labelKey: "movie.updatedTime" },
   { value: "videoCount", labelKey: "tv.videos" },

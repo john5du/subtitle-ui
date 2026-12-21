@@ -235,6 +235,69 @@ func TestTVSeriesSummaryTracksSubtitlesAndDeletion(t *testing.T) {
 	}
 }
 
+func TestListTVSeriesPageSortByLatestAirDate(t *testing.T) {
+	st, err := Open(TestDSN(t))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer func() { _ = st.Close() }()
+
+	now := time.Now().UTC()
+	root := filepath.Join(t.TempDir(), "tv")
+	type episode struct {
+		id, folder, title, airDate string
+	}
+	episodes := []episode{
+		{id: "A1", folder: "Alpha", title: "Alpha", airDate: "2024-01-05"},
+		{id: "A2", folder: "Alpha", title: "Alpha", airDate: "2024-06-20"},
+		{id: "B1", folder: "Bravo", title: "Bravo", airDate: "2024-03-10"},
+		{id: "C1", folder: "Charlie", title: "Charlie"},
+	}
+	videos := make([]domain.Video, 0, len(episodes))
+	for _, item := range episodes {
+		dir := filepath.Join(root, item.folder, "Season 1")
+		videos = append(videos, domain.Video{
+			ID:                 item.id,
+			Path:               filepath.Join(dir, item.id+".mkv"),
+			Directory:          dir,
+			FileName:           item.id + ".mkv",
+			Title:              "E",
+			ReleaseDate:        item.airDate,
+			MediaType:          domain.MediaTypeTV,
+			SeriesTitle:        item.title,
+			SeriesKey:          "key-" + item.folder,
+			SeriesPath:         filepath.Join(root, item.folder),
+			SeriesTitleSortKey: textsort.SortKey(item.title),
+			UpdatedAt:          now,
+		})
+	}
+	if err := st.SaveScanResult(videos, now, now.Add(time.Second), "", nil); err != nil {
+		t.Fatalf("save scan: %v", err)
+	}
+
+	desc, _, err := st.ListTVSeriesPage("", 1, 10, "airDate", "desc")
+	if err != nil {
+		t.Fatalf("list airDate desc: %v", err)
+	}
+	if got := titles(desc); !equalStrings(got, []string{"Alpha", "Bravo", "Charlie"}) {
+		t.Fatalf("airDate desc=%v", got)
+	}
+	if desc[0].LatestAirDate != "2024-06-20" {
+		t.Fatalf("Alpha latestAirDate=%q", desc[0].LatestAirDate)
+	}
+	if desc[2].LatestAirDate != "" {
+		t.Fatalf("Charlie latestAirDate=%q want empty", desc[2].LatestAirDate)
+	}
+
+	asc, _, err := st.ListTVSeriesPage("", 1, 10, "airDate", "asc")
+	if err != nil {
+		t.Fatalf("list airDate asc: %v", err)
+	}
+	if got := titles(asc); !equalStrings(got, []string{"Bravo", "Alpha", "Charlie"}) {
+		t.Fatalf("airDate asc=%v", got)
+	}
+}
+
 func titles(items []domain.TVSeriesSummary) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {

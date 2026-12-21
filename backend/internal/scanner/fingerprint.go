@@ -7,7 +7,7 @@ import (
 	"subtitle-ui/backend/internal/domain"
 )
 
-const fingerprintVersion = "fp2"
+const fingerprintVersion = "fp3"
 
 // ComputeMediaFingerprint builds a stable disk fingerprint for video + NFO +
 // sidecar subtitles (no content reads). posterPath may be empty.

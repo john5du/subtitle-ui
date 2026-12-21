@@ -348,6 +348,10 @@ func (s *Scanner) buildVideo(path string, mediaType string, index *DirIndex) (do
 	if year == "" && mediaType == domain.MediaTypeTV {
 		year = seriesMetadata.Year
 	}
+	releaseDate := firstNFODate(videoMetadata.Premiered, videoMetadata.ReleaseDate, videoMetadata.Aired)
+	if mediaType == domain.MediaTypeTV {
+		releaseDate = firstNFODate(videoMetadata.Aired, videoMetadata.Premiered, videoMetadata.ReleaseDate)
+	}
 
 	subtitles, err := s.scanSubtitles(absPath, index)
 	if err != nil {
@@ -369,6 +373,7 @@ func (s *Scanner) buildVideo(path string, mediaType string, index *DirIndex) (do
 		Title:               title,
 		OriginalTitle:       videoMetadata.OriginalTitle,
 		Year:                year,
+		ReleaseDate:         releaseDate,
 		ImdbID:              videoMetadata.ImdbID,
 		TmdbID:              videoMetadata.TmdbID,
 		MediaType:           mediaType,

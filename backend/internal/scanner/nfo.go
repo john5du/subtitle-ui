@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type nfoMetadata struct {
@@ -13,6 +14,9 @@ type nfoMetadata struct {
 	Year          string `xml:"year"`
 	ImdbID        string `xml:"imdb_id"`
 	TmdbID        string `xml:"tmdbid"`
+	Aired         string `xml:"aired"`
+	Premiered     string `xml:"premiered"`
+	ReleaseDate   string `xml:"releasedate"`
 }
 
 func readVideoMetadata(dir string, base string) (nfoMetadata, string) {
@@ -57,6 +61,9 @@ func parseNFO(path string) (nfoMetadata, bool) {
 	parsed.Year = strings.TrimSpace(parsed.Year)
 	parsed.ImdbID = strings.TrimSpace(parsed.ImdbID)
 	parsed.TmdbID = strings.TrimSpace(parsed.TmdbID)
+	parsed.Aired = strings.TrimSpace(parsed.Aired)
+	parsed.Premiered = strings.TrimSpace(parsed.Premiered)
+	parsed.ReleaseDate = strings.TrimSpace(parsed.ReleaseDate)
 	if parsed.Title == "" {
 		parsed.Title = parsed.OriginalTitle
 	}
@@ -66,3 +73,41 @@ func parseNFO(path string) (nfoMetadata, bool) {
 	return parsed, true
 }
 
+// normalizeNFODate returns YYYY-MM-DD so dates sort lexicographically, or ""
+// when the value is missing or not a valid calendar date.
+func normalizeNFODate(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if len(raw) > 10 {
+		raw = raw[:10]
+	}
+	candidate := raw
+	if len(candidate) < 10 {
+		parts := strings.Split(candidate, "-")
+		if len(parts) == 3 && len(parts[0]) == 4 {
+			candidate = parts[0] + "-" + leftPadDatePart(parts[1]) + "-" + leftPadDatePart(parts[2])
+		}
+	}
+	if t, err := time.Parse("2006-01-02", candidate); err == nil {
+		return t.Format("2006-01-02")
+	}
+	return ""
+}
+
+func leftPadDatePart(part string) string {
+	if len(part) == 1 {
+		return "0" + part
+	}
+	return part
+}
+
+func firstNFODate(values ...string) string {
+	for _, value := range values {
+		if normalized := normalizeNFODate(value); normalized != "" {
+			return normalized
+		}
+	}
+	return ""
+}

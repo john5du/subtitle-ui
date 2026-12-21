@@ -88,6 +88,7 @@ export interface Video {
   title: string;
   originalTitle?: string;
   year?: string;
+  releaseDate?: string;
   imdbId?: string;
   tmdbId?: string;
   mediaType: MediaType;
@@ -319,6 +320,7 @@ export interface TvSeriesSummary {
   imdbId?: string;
   tmdbId?: string;
   latestEpisodeYear?: string;
+  latestAirDate?: string;
   updatedAt: string;
   videoCount: number;
   noSubtitleCount: number;

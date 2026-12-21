@@ -36,6 +36,7 @@ export function normalizeVideo(payload: unknown, hint?: Partial<Video>): Video {
     title: typeof body.title === "string" ? body.title : hint?.title || "",
     originalTitle: typeof body.originalTitle === "string" ? body.originalTitle : hint?.originalTitle,
     year: typeof body.year === "string" ? body.year : hint?.year,
+    releaseDate: typeof body.releaseDate === "string" ? body.releaseDate : hint?.releaseDate,
     imdbId: typeof body.imdbId === "string" ? body.imdbId : hint?.imdbId,
     tmdbId: typeof body.tmdbId === "string" ? body.tmdbId : hint?.tmdbId,
     mediaType: normalizeMediaType(body.mediaType, hint?.mediaType),

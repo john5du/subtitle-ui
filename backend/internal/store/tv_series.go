@@ -78,7 +78,7 @@ func (s *Store) ListTVSeriesPage(query string, page int, pageSize int, sortBy st
 	}
 
 	offset := (page - 1) * pageSize
-	listQuery := `SELECT series_key, path, title, original_title, imdb_id, tmdb_id, latest_year, updated_at, video_count, no_subtitle_count, poster_video_id FROM tv_series` +
+	listQuery := `SELECT series_key, path, title, original_title, imdb_id, tmdb_id, latest_year, latest_air_date, updated_at, video_count, no_subtitle_count, poster_video_id FROM tv_series` +
 		filterSQL + " " + tvSeriesOrderBy(sortBy, sortOrder) + ` LIMIT ? OFFSET ?`
 	listArgs := append(append([]any{}, filterArgs...), pageSize, offset)
 
@@ -93,6 +93,7 @@ func (s *Store) ListTVSeriesPage(query string, page int, pageSize int, sortBy st
 		var (
 			item          domain.TVSeriesSummary
 			latestYear    int
+			latestAirDate string
 			updatedRaw    string
 			posterVideoID string
 			noSubtitle    int
@@ -105,6 +106,7 @@ func (s *Store) ListTVSeriesPage(query string, page int, pageSize int, sortBy st
 			&item.ImdbID,
 			&item.TmdbID,
 			&latestYear,
+			&latestAirDate,
 			&updatedRaw,
 			&item.VideoCount,
 			&noSubtitle,
@@ -116,6 +118,7 @@ func (s *Store) ListTVSeriesPage(query string, page int, pageSize int, sortBy st
 		if latestYear > 0 {
 			item.LatestEpisodeYear = strconv.Itoa(latestYear)
 		}
+		item.LatestAirDate = strings.TrimSpace(latestAirDate)
 		item.UpdatedAt = strings.TrimSpace(updatedRaw)
 		item.PosterVideoID = strings.TrimSpace(posterVideoID)
 		out = append(out, item)
@@ -210,7 +213,7 @@ func seriesKeyInFilter(alias string, keyCount int) string {
 
 func tvSeriesUpsertSQL(keyCount int) string {
 	return `INSERT INTO tv_series(
-  series_key, path, title, original_title, imdb_id, tmdb_id, latest_year, updated_at,
+  series_key, path, title, original_title, imdb_id, tmdb_id, latest_year, latest_air_date, updated_at,
   video_count, no_subtitle_count, poster_video_id, title_sort_key
 )
 SELECT
@@ -226,6 +229,7 @@ SELECT
   COALESCE((ARRAY_AGG(trim(videos.series_imdb_id) ORDER BY videos.updated_at DESC) FILTER (WHERE trim(coalesce(videos.series_imdb_id, '')) <> ''))[1], ''),
   COALESCE((ARRAY_AGG(trim(videos.series_tmdb_id) ORDER BY videos.updated_at DESC) FILTER (WHERE trim(coalesce(videos.series_tmdb_id, '')) <> ''))[1], ''),
   MAX(CASE WHEN trim(coalesce(videos.year, '')) ~ '^[0-9]+$' THEN CAST(trim(videos.year) AS INTEGER) ELSE 0 END),
+  COALESCE(MAX(trim(coalesce(videos.release_date, ''))), ''),
   COALESCE(MAX(videos.updated_at), ''),
   CAST(COUNT(*) AS INTEGER),
   CAST(SUM(CASE WHEN coalesce(sub_counts.n, 0) = 0 THEN 1 ELSE 0 END) AS INTEGER),
@@ -252,6 +256,7 @@ ON CONFLICT(series_key) DO UPDATE SET
   imdb_id = excluded.imdb_id,
   tmdb_id = excluded.tmdb_id,
   latest_year = excluded.latest_year,
+  latest_air_date = excluded.latest_air_date,
   updated_at = excluded.updated_at,
   video_count = excluded.video_count,
   no_subtitle_count = excluded.no_subtitle_count,
@@ -273,6 +278,8 @@ func tvSeriesOrderBy(sortBy string, sortOrder string) string {
 		return `ORDER BY video_count ` + dir + `, title_sort_key ASC, lower(path) ASC`
 	case "nosubtitlecount", "no_subtitle_count":
 		return `ORDER BY no_subtitle_count ` + dir + `, title_sort_key ASC, lower(path) ASC`
+	case "airdate", "air_date", "latestairdate", "latest_air_date":
+		return `ORDER BY (trim(coalesce(latest_air_date, '')) = '') ASC, latest_air_date ` + dir + `, title_sort_key ASC, lower(path) ASC`
 	default:
 		return `ORDER BY (latest_year = 0) ASC, latest_year ` + dir + `, title_sort_key ASC, lower(path) ASC`
 	}

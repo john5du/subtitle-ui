@@ -30,8 +30,8 @@ import type { LocalizedText } from "@/lib/subtitle-manager/messages";
 import type { LoadActions } from "./controller-load";
 
 export type SortOrder = "asc" | "desc";
-export type MovieSortBy = "year" | "title" | "updatedAt" | "subtitleCount";
-export type TvSeriesSortBy = "year" | "title" | "updatedAt" | "videoCount" | "noSubtitleCount";
+export type MovieSortBy = "year" | "releaseDate" | "title" | "updatedAt" | "subtitleCount";
+export type TvSeriesSortBy = "year" | "airDate" | "title" | "updatedAt" | "videoCount" | "noSubtitleCount";
 export type LoadChannel = "movieList" | "tvSeriesList" | "tvEpisodes" | "logs";
 
 export interface SubtitleManagerState {

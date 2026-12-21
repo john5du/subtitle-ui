@@ -26,6 +26,7 @@ func TestStoreScanAndLogs(t *testing.T) {
 		Title:               "Movie",
 		OriginalTitle:       "Movie Original",
 		Year:                "2025",
+		ReleaseDate:         "2025-03-14",
 		ImdbID:              "tt7654321",
 		TmdbID:              "12345",
 		MediaType:           domain.MediaTypeMovie,
@@ -78,6 +79,9 @@ func TestStoreScanAndLogs(t *testing.T) {
 	if videos[0].OriginalTitle != video.OriginalTitle || videos[0].ImdbID != video.ImdbID || videos[0].TmdbID != video.TmdbID {
 		t.Fatalf("unexpected movie metadata fields: %+v", videos[0])
 	}
+	if videos[0].ReleaseDate != video.ReleaseDate {
+		t.Fatalf("unexpected release date: %q", videos[0].ReleaseDate)
+	}
 	if videos[0].SeriesTitle != video.SeriesTitle || videos[0].SeriesOriginalTitle != video.SeriesOriginalTitle ||
 		videos[0].SeriesImdbID != video.SeriesImdbID || videos[0].SeriesTmdbID != video.SeriesTmdbID {
 		t.Fatalf("unexpected series metadata fields: %+v", videos[0])
@@ -106,6 +110,9 @@ func TestStoreScanAndLogs(t *testing.T) {
 	}
 	if storedVideo.OriginalTitle != video.OriginalTitle || storedVideo.ImdbID != video.ImdbID || storedVideo.TmdbID != video.TmdbID {
 		t.Fatalf("unexpected stored movie metadata fields: %+v", storedVideo)
+	}
+	if storedVideo.ReleaseDate != video.ReleaseDate {
+		t.Fatalf("unexpected stored release date: %q", storedVideo.ReleaseDate)
 	}
 	if storedVideo.SeriesTitle != video.SeriesTitle || storedVideo.SeriesOriginalTitle != video.SeriesOriginalTitle ||
 		storedVideo.SeriesImdbID != video.SeriesImdbID || storedVideo.SeriesTmdbID != video.SeriesTmdbID {
@@ -515,6 +522,43 @@ func TestListVideosSortByYear(t *testing.T) {
 	}
 	if asc[0].Year != "2022" || asc[1].Year != "2024" || asc[2].Year != "" {
 		t.Fatalf("unexpected asc order: %q, %q, %q", asc[0].Year, asc[1].Year, asc[2].Year)
+	}
+}
+
+func TestListVideosSortByReleaseDate(t *testing.T) {
+	st, err := Open(TestDSN(t))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer func() {
+		_ = st.Close()
+	}()
+
+	now := time.Now().UTC()
+	tempDir := t.TempDir()
+	videos := []domain.Video{
+		{ID: "A", Path: filepath.Join(tempDir, "a.mkv"), Directory: tempDir, FileName: "a.mkv", Title: "A", Year: "2024", ReleaseDate: "2024-02-10", MediaType: domain.MediaTypeMovie, MetadataSource: "nfo", UpdatedAt: now},
+		{ID: "B", Path: filepath.Join(tempDir, "b.mkv"), Directory: tempDir, FileName: "b.mkv", Title: "B", Year: "2024", ReleaseDate: "2024-11-03", MediaType: domain.MediaTypeMovie, MetadataSource: "nfo", UpdatedAt: now},
+		{ID: "C", Path: filepath.Join(tempDir, "c.mkv"), Directory: tempDir, FileName: "c.mkv", Title: "C", Year: "2024", MediaType: domain.MediaTypeMovie, MetadataSource: "nfo", UpdatedAt: now},
+	}
+	if err := st.SaveScanResult(videos, now, now, "", nil); err != nil {
+		t.Fatalf("save scan result: %v", err)
+	}
+
+	desc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "releaseDate", "desc")
+	if err != nil {
+		t.Fatalf("list videos desc: %v", err)
+	}
+	if got := titlesOf(desc); !equalStrings(got, []string{"B", "A", "C"}) {
+		t.Fatalf("unexpected desc order: %v", got)
+	}
+
+	asc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "releaseDate", "asc")
+	if err != nil {
+		t.Fatalf("list videos asc: %v", err)
+	}
+	if got := titlesOf(asc); !equalStrings(got, []string{"A", "B", "C"}) {
+		t.Fatalf("unexpected asc order: %v", got)
 	}
 }
 

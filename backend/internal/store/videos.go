@@ -61,7 +61,7 @@ func (s *Store) listAllVideos(mediaType string, withSubtitles bool) ([]domain.Vi
 }
 
 func (s *Store) videosSelectQuery(query string, mediaType string, directory string) (string, []any, []string) {
-	baseQuery := `SELECT id, path, directory, file_name, title, original_title, year, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key FROM videos`
+	baseQuery := `SELECT id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key FROM videos`
 	args := []any{}
 	conditions := make([]string, 0, 2)
 
@@ -121,7 +121,7 @@ func (s *Store) queryVideosOpt(baseQuery string, args []any, withSubtitles bool)
 
 func (s *Store) GetVideo(videoID string) (domain.Video, bool, error) {
 	row := s.queryRow(
-		`SELECT id, path, directory, file_name, title, original_title, year, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key FROM videos WHERE id = ?`,
+		`SELECT id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key FROM videos WHERE id = ?`,
 		videoID,
 	)
 
@@ -140,6 +140,7 @@ func (s *Store) GetVideo(videoID string) (domain.Video, bool, error) {
 		&video.Title,
 		&video.OriginalTitle,
 		&video.Year,
+		&video.ReleaseDate,
 		&video.ImdbID,
 		&video.TmdbID,
 		&video.MediaType,
@@ -497,6 +498,8 @@ func normalizeSortBy(sortBy string) string {
 	switch strings.ToLower(strings.TrimSpace(sortBy)) {
 	case "year":
 		return "year"
+	case "releasedate", "release_date":
+		return "releaseDate"
 	case "title":
 		return "title"
 	case "updatedat", "updated_at":
@@ -536,6 +539,8 @@ func (s *Store) buildVideoOrderBy(sortBy string, sortOrder string) string {
 	case "year":
 		emptyExpr, yearExpr := s.yearSortExprs()
 		return `ORDER BY ` + emptyExpr + ` ASC, ` + yearExpr + ` ` + dir + `, title_sort_key ASC, path ASC`
+	case "releaseDate":
+		return `ORDER BY (trim(coalesce(release_date, '')) = '') ASC, release_date ` + dir + `, title_sort_key ASC, path ASC`
 	default:
 		return `ORDER BY title_sort_key ASC, path ASC`
 	}
@@ -565,6 +570,7 @@ func scanVideoRow(rows *sql.Rows) (domain.Video, error) {
 		&video.Title,
 		&video.OriginalTitle,
 		&video.Year,
+		&video.ReleaseDate,
 		&video.ImdbID,
 		&video.TmdbID,
 		&video.MediaType,

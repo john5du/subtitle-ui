@@ -56,7 +56,7 @@ func TestConcurrentOpenAppliesMigrationsOnce(t *testing.T) {
 	defer func() {
 		_ = verify.Close()
 	}()
-	for version := 1; version <= 13; version++ {
+	for version := 1; version <= 15; version++ {
 		applied, err := verify.isMigrationApplied(version)
 		if err != nil {
 			t.Fatalf("check migration v%d: %v", version, err)
@@ -148,6 +148,8 @@ VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
 		{table: "videos", name: "series_key"},
 		{table: "videos", name: "series_path"},
 		{table: "videos", name: "series_title_sort_key"},
+		{table: "videos", name: "release_date"},
+		{table: "tv_series", name: "latest_air_date"},
 		{table: "operation_logs", name: "meta"},
 	} {
 		has, err := st.hasColumn(column.table, column.name)

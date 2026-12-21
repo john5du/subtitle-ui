@@ -14,6 +14,7 @@ import { useCardGridColumns } from "../shared/use-card-grid-columns";
 
 const MOVIE_SORT_OPTIONS: LibrarySortOption<MovieSortBy>[] = [
   { value: "year", labelKey: "info.year" },
+  { value: "releaseDate", labelKey: "movie.releaseDate" },
   { value: "title", labelKey: "info.title" },
   { value: "updatedAt", labelKey: "movie.updatedTime" },
   { value: "subtitleCount", labelKey: "movie.subtitles" }
