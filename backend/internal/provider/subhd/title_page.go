@@ -15,13 +15,6 @@ var (
 	reViewTextLink    = regexp.MustCompile(`(?is)class="view-text"[^>]*>\s*<a[^>]*href=['"]/a/([A-Za-z0-9]+)['"][^>]*>([^<]*)</a>`)
 )
 
-// TitlePage is a SubHD /d/{doubanId} media detail page.
-type TitlePage struct {
-	DoubanID string         `json:"doubanId"`
-	Title    string         `json:"title,omitempty"`
-	Packs    []SearchResult `json:"packs"`
-}
-
 // ListTitlePacks fetches /d/{doubanID} and returns only the 「合集」 section listings.
 func (c *Client) ListTitlePacks(ctx context.Context, doubanID string) (*TitlePage, error) {
 	if err := c.requireEnabled(); err != nil {

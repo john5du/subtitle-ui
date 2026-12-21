@@ -1,9 +1,7 @@
 package subhd
 
 import (
-	"context"
 	"fmt"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -11,7 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	xproxy "golang.org/x/net/proxy"
+	"subtitle-ui/backend/internal/provider"
+	"subtitle-ui/backend/internal/provider/httpx"
 )
 
 const defaultUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
@@ -31,6 +30,12 @@ type Options struct {
 	// OnCookiesChanged is called when persistent session cookies change.
 	OnCookiesChanged func([]CookieRecord)
 }
+
+// Compile-time capability checks.
+var (
+	_ provider.Source          = (*Client)(nil)
+	_ provider.TitlePackSource = (*Client)(nil)
+)
 
 // Client talks to SubHD (search HTML + download API).
 type Client struct {
@@ -101,103 +106,27 @@ func (c *Client) sessionHTTPClient() *http.Client {
 
 // NormalizeBaseURL validates and normalizes a SubHD site base URL.
 func NormalizeBaseURL(raw string) (string, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return "", fmt.Errorf("empty base url")
-	}
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("invalid base url: %w", err)
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "http", "https":
-	default:
-		return "", fmt.Errorf("base url must use http or https")
-	}
-	if u.Host == "" {
-		return "", fmt.Errorf("base url missing host")
-	}
-	u.Fragment = ""
-	u.RawQuery = ""
-	return strings.TrimRight(u.String(), "/"), nil
+	return httpx.NormalizeBaseURL(raw)
 }
 
 // NormalizeProxyURL validates an optional outbound proxy URL.
 // Empty input returns ("", nil).
 func NormalizeProxyURL(raw string) (string, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return "", nil
-	}
-	normalized := raw
-	if strings.HasPrefix(strings.ToLower(normalized), "socks://") {
-		normalized = "socks5://" + normalized[len("socks://"):]
-	}
-	if strings.HasPrefix(strings.ToLower(normalized), "socks5h://") {
-		normalized = "socks5://" + normalized[len("socks5h://"):]
-	}
-	u, err := url.Parse(normalized)
-	if err != nil {
-		return "", fmt.Errorf("invalid proxy url: %w", err)
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "socks5", "socks5h", "socks", "http", "https":
-	default:
-		return "", fmt.Errorf("unsupported proxy scheme %q", u.Scheme)
-	}
-	if u.Host == "" {
-		return "", fmt.Errorf("proxy url missing host")
-	}
-	return normalized, nil
+	return httpx.NormalizeProxyURL(raw)
 }
 
 func buildTransport(proxyRaw string) (http.RoundTripper, error) {
-	proxyRaw, err := NormalizeProxyURL(proxyRaw)
-	if err != nil {
-		return nil, err
-	}
-	if proxyRaw == "" {
-		return nil, nil
-	}
-	u, err := url.Parse(proxyRaw)
-	if err != nil {
-		return nil, err
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "socks5", "socks5h", "socks":
-		dialer, err := xproxy.FromURL(u, xproxy.Direct)
-		if err != nil {
-			return nil, err
-		}
-		contextDialer, ok := dialer.(xproxy.ContextDialer)
-		transport := &http.Transport{
-			Proxy:                 nil,
-			ForceAttemptHTTP2:     true,
-			MaxIdleConns:          10,
-			IdleConnTimeout:       90 * time.Second,
-			TLSHandshakeTimeout:   15 * time.Second,
-			ExpectContinueTimeout: 1 * time.Second,
-		}
-		if ok {
-			transport.DialContext = contextDialer.DialContext
-		} else {
-			transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-				return dialer.Dial(network, addr)
-			}
-		}
-		return transport, nil
-	case "http", "https":
-		return &http.Transport{
-			Proxy:                 http.ProxyURL(u),
-			ForceAttemptHTTP2:     true,
-			MaxIdleConns:          10,
-			IdleConnTimeout:       90 * time.Second,
-			TLSHandshakeTimeout:   15 * time.Second,
-			ExpectContinueTimeout: 1 * time.Second,
-		}, nil
-	default:
-		return nil, fmt.Errorf("unsupported proxy scheme %q", u.Scheme)
-	}
+	return httpx.BuildTransport(proxyRaw)
+}
+
+// ID implements provider.Source.
+func (c *Client) ID() string {
+	return provider.IDSubHD
+}
+
+// Name implements provider.Source.
+func (c *Client) Name() string {
+	return "SubHD"
 }
 
 // Enabled reports whether the provider is turned on.

@@ -13,6 +13,7 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/provider"
 	"subtitle-ui/backend/internal/provider/jellyfin"
 	"subtitle-ui/backend/internal/provider/sonarr"
 	"subtitle-ui/backend/internal/provider/subhd"
@@ -26,6 +27,8 @@ var (
 	ErrUnsafePath       = errors.New("unsafe path")
 	ErrInvalidFileType  = errors.New("invalid subtitle file extension")
 	ErrProviderDisabled = errors.New("provider disabled")
+	// ErrProviderCapability: the provider does not support the requested optional capability.
+	ErrProviderCapability = errors.New("provider capability unsupported")
 	// ErrPreviewUnavailable: Jellyfin cannot produce a browser-playable preview for this file.
 	ErrPreviewUnavailable = errors.New("preview unavailable")
 )
@@ -63,9 +66,8 @@ type Service struct {
 	scanner *scanner.Scanner
 	store   *store.Store
 
-	subhdMu        sync.RWMutex
-	subhd          SubHDProvider
-	subhdPackCache *subhdPackCache
+	providers *provider.Registry
+	packCache *packCache
 
 	sonarrMu sync.RWMutex
 	sonarr   *sonarr.Client
@@ -97,16 +99,17 @@ type Service struct {
 
 // SubHDParseStats returns HTML parse telemetry when the live SubHD client is in use.
 func (s *Service) SubHDParseStats() (subhd.ParseStats, bool) {
-	if s == nil {
+	if s == nil || s.providers == nil {
 		return subhd.ParseStats{}, false
 	}
-	s.subhdMu.RLock()
-	provider := s.subhd
-	s.subhdMu.RUnlock()
+	src, ok := s.providers.Get(provider.IDSubHD)
+	if !ok {
+		return subhd.ParseStats{}, false
+	}
 	type parseStatter interface {
 		ParseStats() subhd.ParseStats
 	}
-	if st, ok := provider.(parseStatter); ok {
+	if st, ok := src.(parseStatter); ok {
 		return st.ParseStats(), true
 	}
 	return subhd.ParseStats{}, false
@@ -129,18 +132,20 @@ func NewService(cfg config.Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	providers := provider.NewRegistry()
+	providers.Register(subhd.New(subhd.Options{
+		Enabled:     cfg.SubHDEnabled,
+		BaseURL:     cfg.SubHDBaseURL,
+		UserAgent:   cfg.SubHDUserAgent,
+		ProxyURL:    cfg.SubHDProxyURL,
+		MinInterval: cfg.SubHDMinInterval,
+	}))
 	svc := &Service{
-		cfg:            cfg,
-		scanner:        scanner.New(),
-		store:          st,
-		subhdPackCache: newSubHDPackCache(),
-		subhd: subhd.New(subhd.Options{
-			Enabled:     cfg.SubHDEnabled,
-			BaseURL:     cfg.SubHDBaseURL,
-			UserAgent:   cfg.SubHDUserAgent,
-			ProxyURL:    cfg.SubHDProxyURL,
-			MinInterval: cfg.SubHDMinInterval,
-		}),
+		cfg:       cfg,
+		scanner:   scanner.New(),
+		store:     st,
+		providers: providers,
+		packCache: newPackCache(),
 		sonarr: sonarr.New(sonarr.Options{
 			Enabled: cfg.SonarrEnabled,
 			BaseURL: cfg.SonarrURL,
@@ -190,10 +195,9 @@ func (s *Service) SonarrEnabled() bool {
 	return c != nil && c.Enabled()
 }
 
-func (s *Service) subhdClient() SubHDProvider {
-	s.subhdMu.RLock()
-	defer s.subhdMu.RUnlock()
-	return s.subhd
+// subhdClient returns the registered SubHD provider (nil if unregistered).
+func (s *Service) subhdClient() provider.Source {
+	return s.subtitleProvider(provider.IDSubHD)
 }
 
 // SubHDEnabled reports whether SubHD provider is configured on.
@@ -213,12 +217,12 @@ func (s *Service) rebuildSubHDClient(enabled bool, baseURL, proxy string) {
 		Cookies:          cookies,
 		OnCookiesChanged: s.saveSubHDSessionCookies,
 	})
-	s.subhdMu.Lock()
-	if st, ok := s.subhd.(interface{ ParseStats() subhd.ParseStats }); ok {
-		client.RestoreParseStats(st.ParseStats())
+	if prev, ok := s.providers.Get(provider.IDSubHD); ok {
+		if st, ok := prev.(interface{ ParseStats() subhd.ParseStats }); ok {
+			client.RestoreParseStats(st.ParseStats())
+		}
 	}
-	s.subhd = client
-	s.subhdMu.Unlock()
+	s.providers.Register(client)
 }
 
 func (s *Service) Close() error {

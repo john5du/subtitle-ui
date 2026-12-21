@@ -9,28 +9,40 @@ import (
 	"subtitle-ui/backend/internal/provider/subhd"
 )
 
+func (s *Service) subhdWechatClient() (subHDWechatProvider, error) {
+	src := s.subhdClient()
+	if src == nil || !src.Enabled() {
+		return nil, ErrProviderDisabled
+	}
+	client, ok := src.(subHDWechatProvider)
+	if !ok {
+		return nil, ErrProviderDisabled
+	}
+	return client, nil
+}
+
 // BeginSubHDWechatVerification requests a one-time WeChat gate code from SubHD.
 func (s *Service) BeginSubHDWechatVerification(ctx context.Context) (*subhd.WechatGateCode, error) {
-	client := s.subhdClient()
-	if client == nil || !client.Enabled() {
-		return nil, ErrProviderDisabled
+	client, err := s.subhdWechatClient()
+	if err != nil {
+		return nil, err
 	}
 	code, err := client.BeginWechatVerification(ctx)
 	if err != nil {
-		return nil, mapSubHDError(err)
+		return nil, mapProviderError(err)
 	}
 	return code, nil
 }
 
 // CheckSubHDWechatVerification polls whether the current SubHD session is verified.
 func (s *Service) CheckSubHDWechatVerification(ctx context.Context) (*subhd.WechatGateStatus, error) {
-	client := s.subhdClient()
-	if client == nil || !client.Enabled() {
-		return nil, ErrProviderDisabled
+	client, err := s.subhdWechatClient()
+	if err != nil {
+		return nil, err
 	}
 	status, err := client.CheckWechatVerification(ctx)
 	if err != nil {
-		return nil, mapSubHDError(err)
+		return nil, mapProviderError(err)
 	}
 	return status, nil
 }

@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"subtitle-ui/backend/internal/provider/subhd"
+	"subtitle-ui/backend/internal/provider"
 )
 
-func pickDoubanIDFromSearch(items []subhd.SearchResult, query string, season int) string {
+func pickDoubanIDFromSearch(items []provider.SearchResult, query string, season int) string {
 	type scored struct {
 		id    string
 		score int
@@ -61,12 +61,12 @@ func pickDoubanIDFromSearch(items []subhd.SearchResult, query string, season int
 	return majID
 }
 
-func sortPacksForSeason(items []subhd.SearchResult, season int) []subhd.SearchResult {
+func sortPacksForSeason(items []provider.SearchResult, season int) []provider.SearchResult {
 	if len(items) <= 1 {
 		return items
 	}
 	type ranked struct {
-		item  subhd.SearchResult
+		item  provider.SearchResult
 		score int
 	}
 	rankedItems := make([]ranked, 0, len(items))
@@ -81,7 +81,7 @@ func sortPacksForSeason(items []subhd.SearchResult, season int) []subhd.SearchRe
 			j--
 		}
 	}
-	out := make([]subhd.SearchResult, len(rankedItems))
+	out := make([]provider.SearchResult, len(rankedItems))
 	for i, r := range rankedItems {
 		out[i] = r.item
 	}
@@ -89,7 +89,7 @@ func sortPacksForSeason(items []subhd.SearchResult, season int) []subhd.SearchRe
 }
 
 // ScoreSubHDSeasonPack ranks a search result as a likely season pack (higher is better).
-func ScoreSubHDSeasonPack(item subhd.SearchResult, season int) int {
+func ScoreSubHDSeasonPack(item provider.SearchResult, season int) int {
 	if !item.Installable {
 		return -1000
 	}

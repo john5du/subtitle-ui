@@ -87,6 +87,13 @@ cd frontend && bun run build   # static export → frontend/out
   - Watch state (read-only, not stored in DB): `GET /api/videos` and `GET /api/videos/{id}` (and MCP `list_videos` / `get_video`) may include `playback: { played, inProgress }` from `GET /Users/{userId}/Items` (`Filters=IsPlayed` + `IsResumable`, Path+UserData, ~2m memory cache). UI: movie list + TV episode rows only. Fail-open if Jellyfin is off/slow. Same user as PlaybackInfo.
   - Embedded subtitle languages (read-only): `GET /api/videos/{id}/subtitles/embedded` → `{ tracks: [{ index, language, title, displayTitle, codec, isForced, isDefault, isText }] }` via JF `PlaybackInfo` MediaStreams (`IsExternal=false`); 503 if Jellyfin off
 
+## Subtitle provider abstraction (backend)
+
+- Shared contract/types: `backend/internal/provider` (`Source`, optional `TitlePackSource`, `Registry`, shared errors/archive resolution) and `backend/internal/provider/httpx` (base URL/proxy validation, proxy transport, rate limiter).
+- Providers register in `app.Service.providers`; generic operations go through `SearchSubtitleProvider`, `InstallFromSubtitleProvider`, `PrepareSubtitlePack`, `InstallSubtitlePack`, `SearchSubtitleProviderSeasonPacks`. REST routes are `/api/videos/{id}/subtitles/providers/{providerId}/search|download|season-packs` and `/api/subtitles/providers/{providerId}/season-prepare|season-install`; `GET /api/subtitles/providers` lists registered providers/capabilities. Legacy `subhd` wrappers/routes stay for compatibility.
+- Add a source: implement `provider.Source` (plus `TitlePackSource` for season packs) in `backend/internal/provider/<id>`, register it in `NewService`, add provider config/settings following `subhd_config.go` + `/api/config/subhd`, and optionally add MCP/UI wrappers. See `docs/subtitle-providers.md`.
+- Provider-specific features stay optional: SubHD's WeChat verification gate is an app-side capability interface; parse telemetry remains SubHD-specific.
+
 ## Layout
 
 | Path | Role |
@@ -99,6 +106,7 @@ cd frontend && bun run build   # static export → frontend/out
 | `backend/internal/scanner` | Disk scan (video + NFO + posters + subtitles) |
 | `backend/internal/subtitle` | Paths, ASS conversion, timing offset, language normalize |
 | `backend/internal/archive` | zip/7z/rar list + extract (pure-Go; used by upload/SubHD) |
+| `backend/internal/provider` | Provider contract/registry/errors/archive resolve + `httpx` helpers |
 | `backend/internal/provider/subhd` | SubHD search/download client (on by default) |
 | `backend/internal/provider/sonarr` | Optional Sonarr client (series match, episode list, EpisodeSearch) |
 | `backend/internal/provider/jellyfin` | Optional Jellyfin client (media updated + item refresh + PlaybackInfo stream + UserData watch state) |

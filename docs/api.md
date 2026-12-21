@@ -95,13 +95,18 @@ The same rollback is available over REST at `POST /api/logs/{id}/rollback`. It r
 - `POST /api/tv/series/subtitles/normalize/plan|apply` — body scopes series + season
 - `GET /api/videos/{videoId}/subtitles/embedded` — Jellyfin embedded tracks (`503` if Jellyfin is disabled)
 
-## SubHD
+## Subtitle providers
 
-- `GET /api/videos/{videoId}/subtitles/providers/subhd/search?q=&page=`
-- `POST /api/videos/{videoId}/subtitles/providers/subhd/download` — JSON `{ sid, label?, replaceId?, archiveEntry? }`
-- `GET /api/videos/{videoId}/subtitles/providers/subhd/season-packs`
-- `POST /api/subtitles/providers/subhd/season-prepare`
-- `POST /api/subtitles/providers/subhd/season-install`
+Providers are keyed by lowercase `providerId` (`subhd` is built in; the legacy `/providers/subhd/...` paths map to the same handlers).
+
+- `GET /api/subtitles/providers` → `{ items: [{ id, name, enabled, capabilities[] }] }` (capabilities: `search`, `download`, optional `season_packs`, `verification_gate`)
+- `GET /api/videos/{videoId}/subtitles/providers/{providerId}/search?q=&page=`
+- `POST /api/videos/{videoId}/subtitles/providers/{providerId}/download` — JSON `{ sid, label?, replaceId?, archiveEntry? }`
+- `GET /api/videos/{videoId}/subtitles/providers/{providerId}/season-packs` — requires `season_packs` capability
+- `POST /api/subtitles/providers/{providerId}/season-prepare`
+- `POST /api/subtitles/providers/{providerId}/season-install`
+
+SubHD-only capabilities (not part of the generic provider contract): `GET|PUT /api/config/subhd`, `POST /api/subtitles/providers/subhd/wechat/code`, `GET /api/subtitles/providers/subhd/wechat/status`.
 
 ## Archives
 

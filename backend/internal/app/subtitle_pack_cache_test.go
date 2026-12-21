@@ -8,11 +8,11 @@ import (
 	"time"
 )
 
-func TestSubHDPackCacheMemoryAndDisk(t *testing.T) {
+func TestPackCacheMemoryAndDisk(t *testing.T) {
 	dir := t.TempDir()
-	c := &subhdPackCache{
+	c := &packCache{
 		dir:             dir,
-		entries:         make(map[string]subhdPackCacheEntry),
+		entries:         make(map[string]packCacheEntry),
 		memoryThreshold: 8,
 		maxBytes:        1 << 20,
 		maxEntries:      2,
@@ -20,7 +20,7 @@ func TestSubHDPackCacheMemoryAndDisk(t *testing.T) {
 	}
 
 	small := []byte("tiny")
-	tokenSmall, err := c.put("s1", "a.srt", "http://x/a", small)
+	tokenSmall, err := c.put("subhd", "s1", "a.srt", "http://x/a", small)
 	if err != nil {
 		t.Fatalf("put small: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestSubHDPackCacheMemoryAndDisk(t *testing.T) {
 	}
 
 	large := bytes.Repeat([]byte("Z"), 32)
-	tokenLarge, err := c.put("s2", "pack.zip", "http://x/b", large)
+	tokenLarge, err := c.put("subhd", "s2", "pack.zip", "http://x/b", large)
 	if err != nil {
 		t.Fatalf("put large: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestSubHDPackCacheMemoryAndDisk(t *testing.T) {
 	}
 
 	// Evict oldest when full.
-	_, err = c.put("s3", "c.srt", "", []byte("next"))
+	_, err = c.put("subhd", "s3", "c.srt", "", []byte("next"))
 	if err != nil {
 		t.Fatalf("put third: %v", err)
 	}
@@ -58,31 +58,31 @@ func TestSubHDPackCacheMemoryAndDisk(t *testing.T) {
 	}
 }
 
-func TestSubHDPackCacheRejectsOversized(t *testing.T) {
-	c := &subhdPackCache{
+func TestPackCacheRejectsOversized(t *testing.T) {
+	c := &packCache{
 		dir:             t.TempDir(),
-		entries:         make(map[string]subhdPackCacheEntry),
+		entries:         make(map[string]packCacheEntry),
 		memoryThreshold: 1,
 		maxBytes:        10,
 		maxEntries:      4,
 		ttl:             time.Minute,
 	}
-	if _, err := c.put("sid", "x.zip", "", make([]byte, 11)); err == nil {
+	if _, err := c.put("subhd", "sid", "x.zip", "", make([]byte, 11)); err == nil {
 		t.Fatal("expected size error")
 	}
 }
 
-func TestSubHDPackCacheExpiryRemovesDisk(t *testing.T) {
+func TestPackCacheExpiryRemovesDisk(t *testing.T) {
 	dir := t.TempDir()
-	c := &subhdPackCache{
+	c := &packCache{
 		dir:             dir,
-		entries:         make(map[string]subhdPackCacheEntry),
+		entries:         make(map[string]packCacheEntry),
 		memoryThreshold: 1,
 		maxBytes:        1 << 20,
 		maxEntries:      4,
 		ttl:             20 * time.Millisecond,
 	}
-	token, err := c.put("sid", "pack.zip", "", bytes.Repeat([]byte("a"), 8))
+	token, err := c.put("subhd", "sid", "pack.zip", "", bytes.Repeat([]byte("a"), 8))
 	if err != nil {
 		t.Fatalf("put: %v", err)
 	}

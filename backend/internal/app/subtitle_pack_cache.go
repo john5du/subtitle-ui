@@ -11,13 +11,14 @@ import (
 )
 
 const (
-	subhdPackCacheTTL        = 30 * time.Minute
-	subhdPackCacheMaxEntries = 8
+	packCacheTTL        = 30 * time.Minute
+	packCacheMaxEntries = 8
 	// Per-entry cap: season packs are typically well under this; larger blobs are refused.
-	subhdPackCacheMaxBytes = 64 << 20 // 64 MiB
+	packCacheMaxBytes = 64 << 20 // 64 MiB
 )
 
-type subhdPackCacheEntry struct {
+type packCacheEntry struct {
+	Provider string
 	SID      string
 	FileName string
 	URL      string
@@ -29,10 +30,10 @@ type subhdPackCacheEntry struct {
 	ExpireAt time.Time
 }
 
-type subhdPackCache struct {
+type packCache struct {
 	mu      sync.Mutex
 	dir     string
-	entries map[string]subhdPackCacheEntry
+	entries map[string]packCacheEntry
 	// memoryThreshold: payloads at or below this stay in RAM; larger spill to disk.
 	memoryThreshold int
 	maxBytes        int
@@ -40,19 +41,19 @@ type subhdPackCache struct {
 	ttl             time.Duration
 }
 
-func newSubHDPackCache() *subhdPackCache {
-	dir := filepath.Join(os.TempDir(), "subtitle-ui-subhd-pack")
-	return &subhdPackCache{
+func newPackCache() *packCache {
+	dir := filepath.Join(os.TempDir(), "subtitle-ui-packs")
+	return &packCache{
 		dir:             dir,
-		entries:         make(map[string]subhdPackCacheEntry),
+		entries:         make(map[string]packCacheEntry),
 		memoryThreshold: 1 << 20, // 1 MiB
-		maxBytes:        subhdPackCacheMaxBytes,
-		maxEntries:      subhdPackCacheMaxEntries,
-		ttl:             subhdPackCacheTTL,
+		maxBytes:        packCacheMaxBytes,
+		maxEntries:      packCacheMaxEntries,
+		ttl:             packCacheTTL,
 	}
 }
 
-func (c *subhdPackCache) put(sid, fileName, downloadURL string, data []byte) (string, error) {
+func (c *packCache) put(providerID, sid, fileName, downloadURL string, data []byte) (string, error) {
 	if c == nil {
 		return "", fmt.Errorf("pack cache unavailable")
 	}
@@ -71,7 +72,8 @@ func (c *subhdPackCache) put(sid, fileName, downloadURL string, data []byte) (st
 	}
 
 	token := randomToken(16)
-	entry := subhdPackCacheEntry{
+	entry := packCacheEntry{
+		Provider: providerID,
 		SID:      sid,
 		FileName: fileName,
 		URL:      downloadURL,
@@ -97,9 +99,9 @@ func (c *subhdPackCache) put(sid, fileName, downloadURL string, data []byte) (st
 	return token, nil
 }
 
-func (c *subhdPackCache) get(token string) (subhdPackCacheEntry, bool) {
+func (c *packCache) get(token string) (packCacheEntry, bool) {
 	if c == nil {
-		return subhdPackCacheEntry{}, false
+		return packCacheEntry{}, false
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -110,20 +112,20 @@ func (c *subhdPackCache) get(token string) (subhdPackCacheEntry, bool) {
 		if ok {
 			c.removeLocked(token, entry)
 		}
-		return subhdPackCacheEntry{}, false
+		return packCacheEntry{}, false
 	}
 	if entry.DiskPath != "" && len(entry.Data) == 0 {
 		data, err := os.ReadFile(entry.DiskPath)
 		if err != nil {
 			c.removeLocked(token, entry)
-			return subhdPackCacheEntry{}, false
+			return packCacheEntry{}, false
 		}
 		entry.Data = data
 	}
 	return entry, true
 }
 
-func (c *subhdPackCache) purgeExpiredLocked(now time.Time) {
+func (c *packCache) purgeExpiredLocked(now time.Time) {
 	for key, entry := range c.entries {
 		if now.After(entry.ExpireAt) {
 			c.removeLocked(key, entry)
@@ -131,7 +133,7 @@ func (c *subhdPackCache) purgeExpiredLocked(now time.Time) {
 	}
 }
 
-func (c *subhdPackCache) evictOldestLocked() {
+func (c *packCache) evictOldestLocked() {
 	var oldestKey string
 	var oldestAt time.Time
 	for key, entry := range c.entries {
@@ -146,7 +148,7 @@ func (c *subhdPackCache) evictOldestLocked() {
 	c.removeLocked(oldestKey, c.entries[oldestKey])
 }
 
-func (c *subhdPackCache) removeLocked(key string, entry subhdPackCacheEntry) {
+func (c *packCache) removeLocked(key string, entry packCacheEntry) {
 	delete(c.entries, key)
 	if entry.DiskPath != "" {
 		_ = os.Remove(entry.DiskPath)

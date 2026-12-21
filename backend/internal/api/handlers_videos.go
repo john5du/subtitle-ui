@@ -103,16 +103,16 @@ func (s *Server) handleVideoRoute(w http.ResponseWriter, r *http.Request) {
 		s.handleVideoNormalizeApply(w, r, videoID)
 		return
 
-	case len(segments) == 5 && segments[1] == "subtitles" && segments[2] == "providers" && segments[3] == "subhd" && segments[4] == "search" && r.Method == http.MethodGet:
-		s.handleSubHDSearch(w, r, videoID)
+	case len(segments) == 5 && segments[1] == "subtitles" && segments[2] == "providers" && segments[4] == "search" && r.Method == http.MethodGet:
+		s.handleSubtitleProviderSearch(w, r, segments[3], videoID)
 		return
 
-	case len(segments) == 5 && segments[1] == "subtitles" && segments[2] == "providers" && segments[3] == "subhd" && segments[4] == "season-packs" && r.Method == http.MethodGet:
-		s.handleSubHDSeasonPacks(w, r, videoID)
+	case len(segments) == 5 && segments[1] == "subtitles" && segments[2] == "providers" && segments[4] == "season-packs" && r.Method == http.MethodGet:
+		s.handleSubtitleProviderSeasonPacks(w, r, segments[3], videoID)
 		return
 
-	case len(segments) == 5 && segments[1] == "subtitles" && segments[2] == "providers" && segments[3] == "subhd" && segments[4] == "download" && r.Method == http.MethodPost:
-		s.handleSubHDDownload(w, r, videoID)
+	case len(segments) == 5 && segments[1] == "subtitles" && segments[2] == "providers" && segments[4] == "download" && r.Method == http.MethodPost:
+		s.handleSubtitleProviderDownload(w, r, segments[3], videoID)
 		return
 
 	case len(segments) == 4 && segments[1] == "subtitles" && segments[3] == "content" && r.Method == http.MethodGet:

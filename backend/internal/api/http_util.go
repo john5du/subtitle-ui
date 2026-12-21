@@ -34,7 +34,9 @@ func (s *Server) writeAppError(w http.ResponseWriter, err error) {
 	case errors.Is(err, app.ErrPreviewUnavailable):
 		// 422: stream path known but not playable in browser preview (e.g. HDR tonemap fail).
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
-	case errors.Is(err, app.ErrBadRequest), errors.Is(err, app.ErrInvalidFileType):
+	case errors.Is(err, app.ErrBadRequest),
+		errors.Is(err, app.ErrInvalidFileType),
+		errors.Is(err, app.ErrProviderCapability):
 		writeError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, app.ErrUnsafePath):
 		writeError(w, http.StatusForbidden, err.Error())
