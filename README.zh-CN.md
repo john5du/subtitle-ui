@@ -4,7 +4,7 @@
 
 # subtitle-ui
 
-基于 Go + Next.js 开发的字幕文件管理 Web 应用，搭配 Jellyfin 风格的媒体库使用。面向中文用户的字幕工作流：从侧车 NFO 读取影片信息，支持站内 SubHD 搜索/下载（或一键打开字幕库 / SubHD 网页），安全上传或替换字幕（自动 `.bak` 备份），SRT 转 ASS，语言标签规范化，并可选集成 Sonarr 与 Jellyfin。
+基于 Go + Svelte 5（Vite）开发的字幕文件管理 Web 应用，搭配 Jellyfin 风格的媒体库使用。面向中文用户的字幕工作流：从侧车 NFO 读取影片信息，支持站内 SubHD 搜索/下载（或一键打开字幕库 / SubHD 网页），安全上传或替换字幕（自动 `.bak` 备份），SRT 转 ASS，语言标签规范化，并可选集成 Sonarr 与 Jellyfin。
 
 English version: [`README.md`](./README.md)
 

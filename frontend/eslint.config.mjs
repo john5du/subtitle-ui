@@ -5,7 +5,7 @@ import tseslint from "typescript-eslint";
 import svelteConfig from "./svelte.config.js";
 
 export default tseslint.config(
-  { ignores: ["out/**", "node_modules/**", ".svelte-kit/**", "next.config.mjs", "next-env.d.ts"] },
+  { ignores: ["out/**", "node_modules/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...svelte.configs.recommended,
