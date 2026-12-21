@@ -1,6 +1,4 @@
-"use client";
-
-export { useSubtitleManager } from "./use-subtitle-manager/index";
+export { createSubtitleManager, setupSubtitleManagerEffects, SubtitleManagerStore } from "./use-subtitle-manager/store.svelte.ts";
 export type {
   SubtitleManagerActions,
   SubtitleManagerCore,
@@ -9,4 +7,4 @@ export type {
   SubtitleManagerResult,
   SubtitleManagerState,
   SubtitleManagerTvDomain
-} from "./use-subtitle-manager/types";
+} from "./use-subtitle-manager/types.ts";

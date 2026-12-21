@@ -1,6 +1,6 @@
 # Frontend dialog conventions
 
-All modal dialogs use `DialogContent` or `AlertDialogContent` with a **size** prop (`sm` | `md` | `lg` | `xl`). Do not invent one-off `max-w-*` / `h-*` frames on individual dialogs unless the shared size tokens truly cannot fit (then update both `frontend/src/components/ui/dialog.tsx` and this doc).
+All modal dialogs use `DialogContent` or `AlertDialogContent` with a **size** prop (`sm` | `md` | `lg` | `xl`). Do not invent one-off `max-w-*` / `h-*` frames on individual dialogs unless the shared size tokens truly cannot fit (then update both `frontend/src/components/ui/dialog-content.svelte` and this doc).
 
 Modal `DialogContent` automatically adapts into a bottom sheet (`max-h-[92dvh]`) on mobile viewports (`< sm`).
 
@@ -15,7 +15,7 @@ Broader UI layout and workspace conventions live in [`frontend-ui.md`](./fronten
 | **lg** | width `56rem`, height `min(52rem, 90vh)` fixed | bottom sheet, max `92dvh` | Dense preview tables, batch delete, subtitle text preview |
 | **xl** | width `72rem` (max `96vw`); height `min(90vh, 56rem)` fixed | bottom sheet, max `92dvh` | Video playback + subtitle preview (ArtPlayer) |
 
-Tokens live in `dialogSizeClassName` (`frontend/src/components/ui/dialog.tsx`) and are shared by `AlertDialogContent`.
+Tokens live in `dialog-content.svelte` / `alert-dialog-content.svelte` (`dialogSizeClassName`), shared by `AlertDialogContent`.
 
 ### Active modal inventory
 
@@ -50,8 +50,8 @@ Tokens live in `dialogSizeClassName` (`frontend/src/components/ui/dialog.tsx`) a
 
 ## Layout structure
 
-```tsx
-<DialogContent size="md"> {/* sm | md | lg | xl */}
+```svelte
+<DialogContent size="md"> <!-- sm | md | lg | xl -->
   <DialogHeader>
     <DialogTitleWithHelp title={title} help={help} />
   </DialogHeader>
@@ -76,9 +76,9 @@ Tokens live in `dialogSizeClassName` (`frontend/src/components/ui/dialog.tsx`) a
 
 ## Functional help: exclamation + bubble
 
-Prefer **`DialogTitleWithHelp`** (`frontend/src/components/ui/dialog-title-with-help.tsx`) for standard dialog titles with a help tooltip + `sr-only` description.
+Prefer **`DialogTitleWithHelp`** (`frontend/src/components/ui/dialog-title-with-help.svelte`) for standard dialog titles with a help tooltip + `sr-only` description.
 
-Use **`DialogHelpTip`** (`frontend/src/components/ui/dialog-help-tip.tsx`) directly when building a custom header (such as `AlertDialogTitle`).
+Use **`DialogHelpTip`** (`frontend/src/components/ui/dialog-help-tip.svelte`) directly when building a custom header (such as `AlertDialogTitle`).
 
 Use help tips for secondary/explanatory copy (normalization rules, timing offset sign, `.bak` backup behavior). Keep destructive confirmation copy, live errors, and validation messages visible inline in the dialog body.
 
@@ -92,7 +92,7 @@ Use help tips for secondary/explanatory copy (normalization rules, timing offset
 
 ## Related files
 
-- `frontend/src/components/ui/dialog.tsx` — size tokens, `DialogContent`, `DialogBody`, `DialogFooter`
-- `frontend/src/components/ui/alert-dialog.tsx` — confirmation dialogs
-- `frontend/src/components/ui/dialog-help-tip.tsx` & `dialog-title-with-help.tsx` — help bubble components
+- `frontend/src/components/ui/dialog.ts` + `dialog-content.svelte` — size tokens, `DialogContent`, `DialogBody`, `DialogFooter`
+- `frontend/src/components/ui/alert-dialog.ts` — confirmation dialogs
+- `frontend/src/components/ui/dialog-help-tip.svelte` & `dialog-title-with-help.svelte` — help bubble components
 - `docs/frontend-ui.md` — global navigation, poster wall, full-workspace detail views

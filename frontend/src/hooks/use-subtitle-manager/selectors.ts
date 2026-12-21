@@ -1,7 +1,3 @@
-"use client";
-
-import { useMemo } from "react";
-
 import type { TranslateFn } from "@/lib/i18n";
 import { collectDetectedSeasons, compareTvVideosByEpisode, parseVideoSeasonEpisodeForSort } from "@/lib/subtitle-manager/tv-episode";
 import { deriveTreeRootPath, normalizeForCompare } from "@/lib/subtitle-manager/path-utils";
@@ -9,84 +5,56 @@ import type { TvSeasonOption } from "@/lib/types";
 
 import type { SubtitleManagerSelectors, SubtitleManagerState } from "./types";
 
-interface UseSubtitleManagerSelectorsParams {
-  state: SubtitleManagerState;
-  t: TranslateFn;
-}
+export function createSubtitleManagerSelectors(
+  state: SubtitleManagerState,
+  t: TranslateFn
+): SubtitleManagerSelectors {
+  const movieVideos = state.movieVideos ?? [];
+  const moviePager = state.moviePager;
+  const tvPager = state.tvSeriesPager;
 
-export function useSubtitleManagerSelectors({
-  state,
-  t
-}: UseSubtitleManagerSelectorsParams): SubtitleManagerSelectors {
-  const movieVideos = useMemo(() => state.movieVideos ?? [], [state.movieVideos]);
-  const moviePager = useMemo(() => state.moviePager, [state.moviePager]);
-  const tvPager = useMemo(() => state.tvSeriesPager, [state.tvSeriesPager]);
+  const tvRootPath = deriveTreeRootPath(state.directoryScan.tv ?? [], state.directoryScan.tvRoot);
 
-  const tvRootPath = useMemo(() => {
-    return deriveTreeRootPath(state.directoryScan.tv ?? [], state.directoryScan.tvRoot);
-  }, [state.directoryScan.tv, state.directoryScan.tvRoot]);
-
-  const selectedTvSeries = useMemo(() => {
+  const selectedTvSeries = (() => {
     const selectedNorm = normalizeForCompare(state.selectedTvDirPath);
     return state.tvSeriesRows.find((item) => normalizeForCompare(item.path) === selectedNorm) ?? null;
-  }, [state.selectedTvDirPath, state.tvSeriesRows]);
+  })();
 
-  const selectedTvSeriesVideos = useMemo(() => {
+  const selectedTvSeriesVideos = (() => {
     const selectedNorm = normalizeForCompare(selectedTvSeries?.path || state.selectedTvDirPath);
     const loadedNorm = normalizeForCompare(state.tvEpisodesPath);
     const requestedNorm = normalizeForCompare(state.tvVideosRequestedPath);
     if (!selectedNorm || selectedNorm !== loadedNorm || selectedNorm !== requestedNorm) {
       return [];
     }
-
     const items = [...state.tvEpisodes];
     items.sort(compareTvVideosByEpisode);
     return items;
-  }, [
-    selectedTvSeries?.path,
-    state.selectedTvDirPath,
-    state.tvEpisodes,
-    state.tvEpisodesPath,
-    state.tvVideosRequestedPath
-  ]);
+  })();
 
-  const tvSeasonOptions = useMemo<TvSeasonOption[]>(() => {
-    const detectedSeasons = collectDetectedSeasons(selectedTvSeriesVideos);
-    return detectedSeasons.map((season) => ({
-      value: `s${String(season).padStart(2, "0")}`,
-      label: t("tv.seasonOption", { season: String(season).padStart(2, "0") }),
-      season
-    }));
-  }, [selectedTvSeriesVideos, t]);
+  const tvSeasonOptions: TvSeasonOption[] = collectDetectedSeasons(selectedTvSeriesVideos).map((season) => ({
+    value: `s${String(season).padStart(2, "0")}`,
+    label: t("tv.seasonOption", { season: String(season).padStart(2, "0") }),
+    season
+  }));
 
-  const sortedTvVideos = useMemo(() => {
+  const sortedTvVideos = (() => {
     if (tvSeasonOptions.length === 0) {
       return selectedTvSeriesVideos;
     }
-
     const selectedOption =
       tvSeasonOptions.find((item) => item.value === state.selectedTvSeason) ??
       tvSeasonOptions[tvSeasonOptions.length - 1];
     if (!selectedOption?.season) {
       return selectedTvSeriesVideos;
     }
-
     return selectedTvSeriesVideos.filter((video) => parseVideoSeasonEpisodeForSort(video).season === selectedOption.season);
-  }, [state.selectedTvSeason, selectedTvSeriesVideos, tvSeasonOptions]);
+  })();
 
-  const selectedMovie = useMemo(() => {
-    return movieVideos.find((video) => video.id === state.selectedVideoIdByType.movie) ?? null;
-  }, [movieVideos, state.selectedVideoIdByType.movie]);
-
-  const selectedTvVideo = useMemo(() => {
-    return sortedTvVideos.find((video) => video.id === state.selectedVideoIdByType.tv) ?? null;
-  }, [sortedTvVideos, state.selectedVideoIdByType.tv]);
-
-  const showTvScanPrompt = useMemo(() => {
-    const noSeries = state.tvSeriesRows.length === 0;
-    const noScan = !(state.scanStatus?.lastFinishedAt) && !state.directoryScan.generatedAt;
-    return noSeries && noScan;
-  }, [state.directoryScan.generatedAt, state.scanStatus?.lastFinishedAt, state.tvSeriesRows.length]);
+  const selectedMovie = movieVideos.find((video) => video.id === state.selectedVideoIdByType.movie) ?? null;
+  const selectedTvVideo = sortedTvVideos.find((video) => video.id === state.selectedVideoIdByType.tv) ?? null;
+  const showTvScanPrompt =
+    state.tvSeriesRows.length === 0 && !state.scanStatus?.lastFinishedAt && !state.directoryScan.generatedAt;
 
   return {
     movieVideos,

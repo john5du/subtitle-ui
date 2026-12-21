@@ -1,0 +1,256 @@
+<script lang="ts">
+  import { ExternalLink, Globe, Search, CloudUpload } from "@lucide/svelte";
+
+  import { cn } from "@/lib/utils";
+  import { Badge } from "@/components/ui/badge";
+  import { buttonVariants, Button } from "@/components/ui/button";
+  import { Input } from "@/components/ui/input";
+
+  import { SpinnerIcon } from "../../shared/pending-state";
+  import type { SeasonBatchWorkspaceModel } from "./use-season-batch-workspace.svelte";
+
+  type SourcePanelProps = Pick<
+    SeasonBatchWorkspaceModel,
+    | "t"
+    | "busy"
+    | "uploading"
+    | "batchPreparing"
+    | "subhdEnabled"
+    | "sourceMode"
+    | "switchSourceMode"
+    | "subhdQuery"
+    | "setSubhdQuery"
+    | "subhdSearching"
+    | "searchSubHDSeason"
+    | "skipExisting"
+    | "setSkipExisting"
+    | "subhdTitlePage"
+    | "batchNotices"
+    | "subhdResults"
+    | "selectedSubhdSid"
+    | "setSelectedSubhdSid"
+    | "externalSearchLinks"
+    | "batchInputRef"
+  >;
+
+  let {
+    t,
+    busy,
+    uploading,
+    batchPreparing,
+    subhdEnabled,
+    sourceMode,
+    switchSourceMode,
+    subhdQuery,
+    setSubhdQuery,
+    subhdSearching,
+    searchSubHDSeason,
+    skipExisting,
+    setSkipExisting,
+    subhdTitlePage,
+    batchNotices,
+    subhdResults,
+    selectedSubhdSid,
+    setSelectedSubhdSid,
+    externalSearchLinks,
+    batchInputRef
+  }: SourcePanelProps = $props();
+</script>
+
+<div class="space-y-5">
+  {#if subhdEnabled}
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={busy || batchPreparing || uploading}
+        onclick={() => switchSourceMode("subhd")}
+        class={cn(
+          "surface-transition inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-60",
+          sourceMode === "subhd"
+            ? "bg-selection text-selection-foreground shadow-sm"
+            : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+        )}
+      >
+        <Globe class="h-4 w-4" />
+        <span>{t("batch.source.subhd")}</span>
+      </button>
+      <button
+        type="button"
+        disabled={busy || batchPreparing || uploading}
+        onclick={() => switchSourceMode("local")}
+        class={cn(
+          "surface-transition inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-60",
+          sourceMode === "local"
+            ? "bg-selection text-selection-foreground shadow-sm"
+            : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+        )}
+      >
+        <CloudUpload class="h-4 w-4" />
+        <span>{t("batch.source.localFallback")}</span>
+      </button>
+    </div>
+  {/if}
+
+  {#if sourceMode === "subhd"}
+    <div class="space-y-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div class="flex min-w-0 flex-1 gap-2">
+          <Input
+            size="sm"
+            value={subhdQuery}
+            oninput={(event) => setSubhdQuery(event.currentTarget.value)}
+            onkeydown={(event) => {
+              if (event.key === "Enter" && !busy && !batchPreparing && !uploading && !subhdSearching) {
+                event.preventDefault();
+                void searchSubHDSeason();
+              }
+            }}
+            placeholder={t("batch.subhd.queryPlaceholder")}
+            disabled={busy || batchPreparing || uploading || subhdSearching}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="h-9 shrink-0 gap-1.5 px-3.5"
+            disabled={busy || batchPreparing || uploading || subhdSearching}
+            onclick={() => void searchSubHDSeason()}
+          >
+            {#if subhdSearching}
+              <SpinnerIcon class="h-4 w-4" />
+            {:else}
+              <Search class="h-4 w-4" />
+            {/if}
+            <span>{subhdSearching ? t("batch.subhd.searching") : t("common.search")}</span>
+          </Button>
+        </div>
+
+        <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={skipExisting}
+            disabled={busy || batchPreparing || uploading}
+            onchange={(event) => setSkipExisting(event.currentTarget.checked)}
+            class="h-4 w-4 accent-primary"
+          />
+          <span>{t("batch.subhd.skipExisting")}</span>
+        </label>
+      </div>
+
+      {#if subhdTitlePage.doubanId}
+        <p class="text-xs text-muted-foreground">
+          {t("batch.subhd.titlePage", {
+            title: subhdTitlePage.title || "-",
+            id: subhdTitlePage.doubanId
+          })}
+          {#if subhdTitlePage.url}
+            <span aria-hidden="true"> · </span>
+            <a
+              class="underline underline-offset-2 hover:text-foreground"
+              href={`https://subhd.tv${subhdTitlePage.url.startsWith("/") ? subhdTitlePage.url : `/${subhdTitlePage.url}`}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {subhdTitlePage.url}
+            </a>
+          {/if}
+        </p>
+      {/if}
+
+      {#if batchNotices.length > 0}
+        <div class="space-y-1 text-sm text-muted-foreground">
+          {#each batchNotices as notice (notice)}
+            <p>{notice}</p>
+          {/each}
+        </div>
+      {/if}
+
+      {#if subhdResults.length > 0}
+        <div class="space-y-2.5">
+          {#each subhdResults.slice(0, 20) as item (item.sid)}
+            <button
+              type="button"
+              disabled={!item.installable || busy || batchPreparing || uploading}
+              aria-pressed={selectedSubhdSid === item.sid}
+              onclick={() => setSelectedSubhdSid(item.sid)}
+              class={cn(
+                "surface-transition flex w-full flex-col gap-1.5 rounded-xl border px-4 py-3 text-left text-sm",
+                selectedSubhdSid === item.sid
+                  ? "border-primary bg-selection text-selection-foreground shadow-sm"
+                  : "border-border/80 bg-card hover:border-border hover:bg-surface-subtle/70",
+                !item.installable && "opacity-50"
+              )}
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary">{t("batch.subhd.packBadge")}</Badge>
+                <span class="font-semibold text-foreground">{item.version || item.title || item.sid}</span>
+                {#if item.format}
+                  <Badge variant="outline" class="font-mono text-[11px] uppercase">{item.format}</Badge>
+                {/if}
+                {#if !item.installable}
+                  <Badge variant="secondary">{t("download.notInstallable")}</Badge>
+                {/if}
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                {#if item.langs && item.langs.length > 0}
+                  <span>{item.langs.join(" / ")}</span>
+                {/if}
+                {#if item.downloads}
+                  <span>
+                    {t("download.downloads")}: {item.downloads}
+                  </span>
+                {/if}
+              </div>
+            </button>
+          {/each}
+        </div>
+      {/if}
+
+      {#if !subhdSearching && subhdResults.length === 0 && (batchNotices.length > 0 || subhdTitlePage.message)}
+        <div class="flex flex-wrap gap-2 pt-1">
+          <a
+            href={externalSearchLinks.subhd}
+            target="_blank"
+            rel="noreferrer"
+            class={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 px-3 text-xs")}
+          >
+            <ExternalLink class="h-3.5 w-3.5" />
+            <span>{t("download.openSubHDSearch")}</span>
+          </a>
+          <a
+            href={externalSearchLinks.zimuku}
+            target="_blank"
+            rel="noreferrer"
+            class={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 px-3 text-xs")}
+          >
+            <ExternalLink class="h-3.5 w-3.5" />
+            <span>{t("download.openZimuku")}</span>
+          </a>
+        </div>
+      {/if}
+    </div>
+  {:else}
+    <div class="surface-panel flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+      <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/12 text-primary">
+        <CloudUpload class="h-6 w-6" />
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        class="h-9 gap-2 px-4"
+        disabled={busy || batchPreparing}
+        onclick={() => batchInputRef.current?.click()}
+      >
+        <CloudUpload class="h-4 w-4" />
+        <span>{t("batch.selectFiles")}</span>
+      </Button>
+      {#if batchNotices.length > 0}
+        <div class="space-y-1 text-xs text-muted-foreground">
+          {#each batchNotices as notice (notice)}
+            <p>{notice}</p>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
+</div>

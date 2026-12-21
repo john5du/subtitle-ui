@@ -1,10 +1,3 @@
-"use client";
-
-import { useMemo, useReducer, useRef } from "react";
-import type { Dispatch, SetStateAction } from "react";
-
-import { useCommittedValue } from "@/hooks/use-committed-value";
-
 import type {
   ActiveTab,
   DirectoryScanResult,
@@ -20,13 +13,11 @@ import type {
 import type { LocalizedText } from "@/lib/subtitle-manager/messages";
 
 import type {
-  LoadChannel,
   MovieSortBy,
   SortOrder,
-  SubtitleManagerRefs,
   SubtitleManagerState,
-  SubtitleManagerStateApi,
-  TvSeriesSortBy
+  TvSeriesSortBy,
+  Updater
 } from "./types";
 
 export const DEFAULT_PAGE_SIZE = 30;
@@ -101,38 +92,38 @@ export function createInitialState(): SubtitleManagerState {
   };
 }
 
-type StateAction =
-  | { type: "setActiveTab"; value: SetStateAction<ActiveTab> }
-  | { type: "setMovieVideos"; value: SetStateAction<Video[]> }
+export type StateAction =
+  | { type: "setActiveTab"; value: Updater<ActiveTab> }
+  | { type: "setMovieVideos"; value: Updater<Video[]> }
   | { type: "patchMovieVideo"; video: Video }
-  | { type: "setSelectedVideoIdByType"; value: SetStateAction<Record<MediaType, string>> }
-  | { type: "setTvEpisodes"; value: SetStateAction<Video[]> }
+  | { type: "setSelectedVideoIdByType"; value: Updater<Record<MediaType, string>> }
+  | { type: "setTvEpisodes"; value: Updater<Video[]> }
   | { type: "patchTvEpisode"; video: Video }
-  | { type: "setTvEpisodesPath"; value: SetStateAction<string> }
-  | { type: "setTvVideosRequestedPath"; value: SetStateAction<string> }
-  | { type: "setSelectedTvDirPath"; value: SetStateAction<string> }
-  | { type: "setSelectedTvSeason"; value: SetStateAction<string> }
-  | { type: "setTvSeriesRows"; value: SetStateAction<TvSeriesSummary[]> }
-  | { type: "setTvSeriesPager"; value: SetStateAction<Pager> }
-  | { type: "setQueryByType"; value: SetStateAction<Record<MediaType, string>> }
-  | { type: "setMoviePager"; value: SetStateAction<Pager> }
-  | { type: "setMovieSortBy"; value: SetStateAction<MovieSortBy> }
-  | { type: "setMovieSortOrder"; value: SetStateAction<SortOrder> }
-  | { type: "setTvSeriesSortBy"; value: SetStateAction<TvSeriesSortBy> }
-  | { type: "setTvSeriesSortOrder"; value: SetStateAction<SortOrder> }
-  | { type: "setPending"; value: SetStateAction<UiPendingState> }
-  | { type: "setUploading"; value: SetStateAction<boolean> }
-  | { type: "setUploadingMessageState"; value: SetStateAction<LocalizedText> }
-  | { type: "setScanStatus"; value: SetStateAction<ScanStatus | null> }
-  | { type: "setLogs"; value: SetStateAction<OperationLog[]> }
-  | { type: "setLogsPager"; value: SetStateAction<Pager> }
-  | { type: "setLogsAction"; value: SetStateAction<string> }
-  | { type: "setLogActions"; value: SetStateAction<string[]> }
-  | { type: "setDirectoryScan"; value: SetStateAction<DirectoryScanResult> }
-  | { type: "setVersionInfo"; value: SetStateAction<VersionInfo | null> }
-  | { type: "setLoadedTabs"; value: SetStateAction<Record<ActiveTab, boolean>> };
+  | { type: "setTvEpisodesPath"; value: Updater<string> }
+  | { type: "setTvVideosRequestedPath"; value: Updater<string> }
+  | { type: "setSelectedTvDirPath"; value: Updater<string> }
+  | { type: "setSelectedTvSeason"; value: Updater<string> }
+  | { type: "setTvSeriesRows"; value: Updater<TvSeriesSummary[]> }
+  | { type: "setTvSeriesPager"; value: Updater<Pager> }
+  | { type: "setQueryByType"; value: Updater<Record<MediaType, string>> }
+  | { type: "setMoviePager"; value: Updater<Pager> }
+  | { type: "setMovieSortBy"; value: Updater<MovieSortBy> }
+  | { type: "setMovieSortOrder"; value: Updater<SortOrder> }
+  | { type: "setTvSeriesSortBy"; value: Updater<TvSeriesSortBy> }
+  | { type: "setTvSeriesSortOrder"; value: Updater<SortOrder> }
+  | { type: "setPending"; value: Updater<UiPendingState> }
+  | { type: "setUploading"; value: Updater<boolean> }
+  | { type: "setUploadingMessageState"; value: Updater<LocalizedText> }
+  | { type: "setScanStatus"; value: Updater<ScanStatus | null> }
+  | { type: "setLogs"; value: Updater<OperationLog[]> }
+  | { type: "setLogsPager"; value: Updater<Pager> }
+  | { type: "setLogsAction"; value: Updater<string> }
+  | { type: "setLogActions"; value: Updater<string[]> }
+  | { type: "setDirectoryScan"; value: Updater<DirectoryScanResult> }
+  | { type: "setVersionInfo"; value: Updater<VersionInfo | null> }
+  | { type: "setLoadedTabs"; value: Updater<Record<ActiveTab, boolean>> };
 
-function resolveUpdate<T>(prev: T, value: SetStateAction<T>): T {
+function resolveUpdate<T>(prev: T, value: Updater<T>): T {
   return typeof value === "function" ? (value as (previous: T) => T)(prev) : value;
 }
 
@@ -272,45 +263,13 @@ export function reducer(state: SubtitleManagerState, action: StateAction): Subti
   }
 }
 
-function createSetter<T>(dispatch: Dispatch<StateAction>, type: StateAction["type"]): Dispatch<SetStateAction<T>> {
+function createSetter<T>(dispatch: (action: StateAction) => void, type: StateAction["type"]): (value: Updater<T>) => void {
   return (value) => {
     dispatch({ type, value } as StateAction);
   };
 }
 
-export function useSubtitleManagerState(): SubtitleManagerStateApi {
-  const [state, dispatch] = useReducer(reducer, undefined, createInitialState);
-  const getState = useCommittedValue(state);
-
-  const pendingUploadsRef = useRef(0);
-  const pendingLoadChannelsRef = useRef<Record<LoadChannel, number>>({
-    movieList: 0,
-    tvSeriesList: 0,
-    tvEpisodes: 0,
-    logs: 0
-  });
-  const logsDialogOpenRef = useRef(false);
-
-  const refs = useMemo<SubtitleManagerRefs>(
-    () => ({
-      pendingUploadsRef,
-      pendingLoadChannelsRef,
-      logsDialogOpenRef
-    }),
-    []
-  );
-
-  const setters = useMemo(() => createStateSetters(dispatch), []);
-
-  return {
-    state,
-    getState,
-    setters,
-    refs
-  };
-}
-
-export function createStateSetters(dispatch: Dispatch<StateAction>) {
+export function createStateSetters(dispatch: (action: StateAction) => void) {
   return {
     setActiveTab: createSetter<ActiveTab>(dispatch, "setActiveTab"),
     setMovieVideos: createSetter<Video[]>(dispatch, "setMovieVideos"),

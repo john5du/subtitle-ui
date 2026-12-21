@@ -1,4 +1,3 @@
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type {
   ActiveTab,
@@ -29,6 +28,7 @@ import type {
 import type { LocalizedText } from "@/lib/subtitle-manager/messages";
 import type { LoadActions } from "./controller-load";
 
+export type Updater<T> = T | ((prev: T) => T);
 export type SortOrder = "asc" | "desc";
 export type MovieSortBy = "year" | "releaseDate" | "title" | "updatedAt" | "subtitleCount";
 export type TvSeriesSortBy = "year" | "airDate" | "title" | "updatedAt" | "videoCount" | "noSubtitleCount";
@@ -65,41 +65,41 @@ export interface SubtitleManagerState {
 }
 
 export interface SubtitleManagerRefs {
-  pendingUploadsRef: MutableRefObject<number>;
-  pendingLoadChannelsRef: MutableRefObject<Record<LoadChannel, number>>;
-  logsDialogOpenRef: MutableRefObject<boolean>;
+  pendingUploadsRef: { current: number };
+  pendingLoadChannelsRef: { current: Record<LoadChannel, number> };
+  logsDialogOpenRef: { current: boolean };
 }
 
 export interface SubtitleManagerSetters {
-  setActiveTab: Dispatch<SetStateAction<ActiveTab>>;
-  setMovieVideos: Dispatch<SetStateAction<Video[]>>;
+  setActiveTab: (value: Updater<ActiveTab>) => void;
+  setMovieVideos: (value: Updater<Video[]>) => void;
   patchMovieVideo: (video: Video) => void;
-  setSelectedVideoIdByType: Dispatch<SetStateAction<Record<MediaType, string>>>;
-  setTvEpisodes: Dispatch<SetStateAction<Video[]>>;
+  setSelectedVideoIdByType: (value: Updater<Record<MediaType, string>>) => void;
+  setTvEpisodes: (value: Updater<Video[]>) => void;
   patchTvEpisode: (video: Video) => void;
-  setTvEpisodesPath: Dispatch<SetStateAction<string>>;
-  setTvVideosRequestedPath: Dispatch<SetStateAction<string>>;
-  setSelectedTvDirPath: Dispatch<SetStateAction<string>>;
-  setSelectedTvSeason: Dispatch<SetStateAction<string>>;
-  setTvSeriesRows: Dispatch<SetStateAction<TvSeriesSummary[]>>;
-  setTvSeriesPager: Dispatch<SetStateAction<Pager>>;
-  setQueryByType: Dispatch<SetStateAction<Record<MediaType, string>>>;
-  setMoviePager: Dispatch<SetStateAction<Pager>>;
-  setMovieSortBy: Dispatch<SetStateAction<MovieSortBy>>;
-  setMovieSortOrder: Dispatch<SetStateAction<SortOrder>>;
-  setTvSeriesSortBy: Dispatch<SetStateAction<TvSeriesSortBy>>;
-  setTvSeriesSortOrder: Dispatch<SetStateAction<SortOrder>>;
-  setPending: Dispatch<SetStateAction<UiPendingState>>;
-  setUploading: Dispatch<SetStateAction<boolean>>;
-  setUploadingMessageState: Dispatch<SetStateAction<LocalizedText>>;
-  setScanStatus: Dispatch<SetStateAction<ScanStatus | null>>;
-  setLogs: Dispatch<SetStateAction<OperationLog[]>>;
-  setLogsPager: Dispatch<SetStateAction<Pager>>;
-  setLogsAction: Dispatch<SetStateAction<string>>;
-  setLogActions: Dispatch<SetStateAction<string[]>>;
-  setDirectoryScan: Dispatch<SetStateAction<DirectoryScanResult>>;
-  setVersionInfo: Dispatch<SetStateAction<VersionInfo | null>>;
-  setLoadedTabs: Dispatch<SetStateAction<Record<ActiveTab, boolean>>>;
+  setTvEpisodesPath: (value: Updater<string>) => void;
+  setTvVideosRequestedPath: (value: Updater<string>) => void;
+  setSelectedTvDirPath: (value: Updater<string>) => void;
+  setSelectedTvSeason: (value: Updater<string>) => void;
+  setTvSeriesRows: (value: Updater<TvSeriesSummary[]>) => void;
+  setTvSeriesPager: (value: Updater<Pager>) => void;
+  setQueryByType: (value: Updater<Record<MediaType, string>>) => void;
+  setMoviePager: (value: Updater<Pager>) => void;
+  setMovieSortBy: (value: Updater<MovieSortBy>) => void;
+  setMovieSortOrder: (value: Updater<SortOrder>) => void;
+  setTvSeriesSortBy: (value: Updater<TvSeriesSortBy>) => void;
+  setTvSeriesSortOrder: (value: Updater<SortOrder>) => void;
+  setPending: (value: Updater<UiPendingState>) => void;
+  setUploading: (value: Updater<boolean>) => void;
+  setUploadingMessageState: (value: Updater<LocalizedText>) => void;
+  setScanStatus: (value: Updater<ScanStatus | null>) => void;
+  setLogs: (value: Updater<OperationLog[]>) => void;
+  setLogsPager: (value: Updater<Pager>) => void;
+  setLogsAction: (value: Updater<string>) => void;
+  setLogActions: (value: Updater<string[]>) => void;
+  setDirectoryScan: (value: Updater<DirectoryScanResult>) => void;
+  setVersionInfo: (value: Updater<VersionInfo | null>) => void;
+  setLoadedTabs: (value: Updater<Record<ActiveTab, boolean>>) => void;
 }
 
 export interface SubtitleManagerStateApi {

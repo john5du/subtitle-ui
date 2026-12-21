@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Subtitle UI</title>
+    <meta name="description" content="Subtitle manager dashboard" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <script>
+      (() => {
+        try {
+          const localeKey = "subtitle-ui:locale";
+          const storedLocale = window.localStorage.getItem(localeKey);
+          const locale = storedLocale === "en" || storedLocale === "zh-CN"
+            ? storedLocale
+            : (String(window.navigator.language || "").toLowerCase().startsWith("zh") ? "zh-CN" : "en");
+          window.__subtitleUiLocale = locale;
+          document.documentElement.lang = locale;
+
+          const themeKey = "subtitle-ui:theme";
+          const storedTheme = window.localStorage.getItem(themeKey);
+          const theme = storedTheme === "oled"
+            ? "dark"
+            : (storedTheme === "light" || storedTheme === "dark" || storedTheme === "system") ? storedTheme : "system";
+          window.__subtitleUiTheme = theme;
+          if (storedTheme === "oled") {
+            try {
+              window.localStorage.setItem(themeKey, "dark");
+            } catch {
+              // Quota or private mode: keep the in-memory dark theme for this load.
+            }
+          }
+          const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const isDark = theme === "dark" || (theme === "system" && systemDark);
+          document.documentElement.classList.toggle("dark", isDark);
+        } catch {
+          window.__subtitleUiLocale = "zh-CN";
+          window.__subtitleUiTheme = "system";
+          document.documentElement.lang = "zh-CN";
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

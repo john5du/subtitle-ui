@@ -1,17 +1,48 @@
-import { fixupConfigRules } from "@eslint/compat";
-import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
-import nextTypescript from "eslint-config-next/typescript";
+import js from "@eslint/js";
+import svelte from "eslint-plugin-svelte";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+import svelteConfig from "./svelte.config.js";
 
-const config = [
-  ...fixupConfigRules(nextCoreWebVitals),
-  ...fixupConfigRules(nextTypescript),
+export default tseslint.config(
+  { ignores: ["out/**", "node_modules/**", ".svelte-kit/**", "next.config.mjs", "next-env.d.ts"] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  ...svelte.configs.recommended,
   {
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+      parserOptions: {
+        extraFileExtensions: [".svelte"],
+        parser: tseslint.parser
+      }
+    },
     rules: {
-      "react-hooks/refs": "error",
-      "react-hooks/set-state-in-effect": "error",
-      "react-hooks/immutability": "error"
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      "no-undef": "off",
+      "no-useless-assignment": "off",
+      "no-useless-escape": "off",
+      "no-import-assign": "off",
+      "svelte/no-navigation-without-resolve": "off",
+      "svelte/no-at-html-tags": "off",
+      "svelte/prefer-writable-derived": "off",
+      "svelte/prefer-svelte-reactivity": "off"
+    }
+  },
+  {
+    files: ["**/*.svelte", "**/*.svelte.ts"],
+    languageOptions: {
+      parserOptions: {
+        parser: tseslint.parser,
+        svelteConfig
+      }
+    }
+  },
+  {
+    files: ["src/**/*.test.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off"
     }
   }
-];
-
-export default config;
+);

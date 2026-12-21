@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Go API + Next.js static UI for subtitle management against a Jellyfin-style media library (`movies/` + `tv/` + sidecar NFO). Production: one Go binary serves API and `frontend/out` on `:9307`.
+Go API + Svelte 5 (Vite) static UI for subtitle management against a Jellyfin-style media library (`movies/` + `tv/` + sidecar NFO). Production: one Go binary serves API and `frontend/out` on `:9307`.
 
 ## Commands
 
@@ -112,7 +112,7 @@ cd frontend && bun run build   # static export → frontend/out
 | `backend/internal/provider/jellyfin` | Optional Jellyfin client (media updated + item refresh + PlaybackInfo stream + UserData watch state) |
 | `backend/internal/config` | Env config |
 | `backend/internal/version` | `const Value` — release source of truth (with FE package version) |
-| `frontend/src/app` | Next App Router shell |
+| `frontend/src` | Vite entry (`main.ts`, `App.svelte`, `app.css`) + Svelte UI |
 | `frontend/src/hooks/use-subtitle-manager` | Client state + controllers |
 | `frontend/src/lib` | API client, i18n, archive helpers (call server; no client unzip) |
 | `frontend/src/components/subtitle-manager` | UI panels/dialogs |
@@ -121,7 +121,7 @@ cd frontend && bun run build   # static export → frontend/out
 | `media/` | Local media roots (gitignored); defaults `./media/movies`, `./media/tv` |
 | `tmp/` | Local logs and pids (gitignored) |
 
-`frontend/next.config.mjs`: `output: "export"` (no Next server in prod). Go default `UI_DIST=./frontend/out`.
+`frontend/vite.config.ts`: static SPA build (`bun run build`) writes `./out`. Go default `UI_DIST=./frontend/out`.
 
 ## Config gotchas
 
@@ -143,6 +143,7 @@ cd frontend && bun run build   # static export → frontend/out
 
 ## Agent notes
 
+- Frontend: Svelte 5 + Vite + Tailwind 4 + bits-ui (`frontend/src/components/ui`, `@lucide/svelte`, `@/lib/i18n`, `@/lib/theme`). Svelte 5 runes only (`$props`/`$state`/`$derived`/`$effect`/snippets); no React/Next. `bun run typecheck` runs `svelte-check`. Frontend dev-only API override: `VITE_API_BASE`.
 - Frontend unit tests: `cd frontend && bun test` (Bun test runner). Prefer pure-function tests.
 - Prefer focused `go test` packages under `backend/internal/...` while iterating.
 - After FE changes that ship in the container, `bun run build` must succeed (static export).

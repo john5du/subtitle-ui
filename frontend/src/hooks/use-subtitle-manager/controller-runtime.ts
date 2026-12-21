@@ -1,5 +1,3 @@
-"use client";
-
 import type { MessageKey, TranslateFn, TranslationValues } from "@/lib/i18n";
 import { emitToast } from "@/lib/toast";
 import type { PendingSubtitleAction } from "@/lib/types";

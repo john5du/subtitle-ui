@@ -1,0 +1,447 @@
+<script lang="ts">
+  import { ArrowLeft, CaseSensitive, Layers, ListVideo, ListX } from "@lucide/svelte";
+
+  import { useI18n } from "@/lib/i18n";
+  import { cn } from "@/lib/utils";
+  import { Badge } from "@/components/ui/badge";
+  import { Button } from "@/components/ui/button";
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+  import EmptyPanel from "../shared/empty-panel.svelte";
+  import MediaExternalLinks from "../shared/media-external-links.svelte";
+  import PosterThumbnail from "../shared/poster-thumbnail.svelte";
+
+  import type {
+    BatchSubtitleDeleteItem,
+    BatchSubtitleUploadItem,
+    BatchSubtitleUploadResult,
+    PendingSubtitleAction,
+    SubHDSeasonInstallOptions,
+    SubHDSeasonPacksResult,
+    SubHDSeasonPrepareOptions,
+    SubHDSeasonPrepareResult,
+    TvSeasonOption,
+    TvSeriesSummary,
+    Video
+  } from "@/lib/types";
+  import type { SubtitleDetailsPanelProps, TvDrawerMode } from "../types";
+  import { tvSeriesDisplayTitleParts } from "@/lib/subtitle-manager/media-metadata";
+  import NormalizeSubtitlesDialog from "../subtitle/dialogs/normalize-subtitles-dialog.svelte";
+  import TvBatchDeleteDialog from "./tv-batch-delete-dialog.svelte";
+  import { TvSeasonBatchUploadWorkspace } from "./tv-season-batch-upload-dialog.svelte";
+  import TvSubtitleManagementPanel from "./tv-subtitle-management-panel.svelte";
+
+  type NormalizeDialogScope =
+    | { kind: "video"; videoId: string }
+    | { kind: "season"; path?: string; key?: string; season: number };
+
+  interface TvSubtitleDrawerProps {
+    selectedSeries: TvSeriesSummary | null;
+    selectedSeason: string;
+    seasonOptions: TvSeasonOption[];
+    videos: Video[];
+    seriesVideos: Video[];
+    selectedVideo: Video | null;
+    selectedVideoId: string;
+    onSelectVideo: (video: Video) => void;
+    onSeasonChange: (value: string) => void;
+    onBack?: () => void;
+    onUpload: SubtitleDetailsPanelProps["onUpload"];
+    onReplace: SubtitleDetailsPanelProps["onReplace"];
+    onConvertSubtitle: SubtitleDetailsPanelProps["onConvertSubtitle"];
+    onOffsetSubtitle: SubtitleDetailsPanelProps["onOffsetSubtitle"];
+    onRemove: SubtitleDetailsPanelProps["onRemove"];
+    onPreviewSubtitle: SubtitleDetailsPanelProps["onPreviewSubtitle"];
+    onSearchSubHD?: SubtitleDetailsPanelProps["onSearchSubHD"];
+    onDownloadSubHD?: SubtitleDetailsPanelProps["onDownloadSubHD"];
+    formatTime: SubtitleDetailsPanelProps["formatTime"];
+    busy: boolean;
+    uploading: boolean;
+    uploadingMessage: string;
+    episodesPending: boolean;
+    subtitleAction: PendingSubtitleAction | null;
+    drawerMode: TvDrawerMode;
+    onModeChange: (mode: TvDrawerMode) => void;
+    onLoadBatchCandidates: () => Promise<Video[]>;
+    onUploadBatch: (items: BatchSubtitleUploadItem[]) => Promise<BatchSubtitleUploadResult>;
+    onDeleteBatch: (items: BatchSubtitleDeleteItem[]) => Promise<BatchSubtitleUploadResult>;
+    onSearchSubHDSeasonPacks?: (video: Video, opts?: { query?: string; season?: number }) => Promise<SubHDSeasonPacksResult>;
+    onPrepareSubHDSeason?: (options: SubHDSeasonPrepareOptions) => Promise<SubHDSeasonPrepareResult>;
+    onInstallSubHDSeason?: (options: SubHDSeasonInstallOptions) => Promise<BatchSubtitleUploadResult>;
+    onRefreshVideo?: (video: Video) => Promise<void>;
+    onRefreshSeriesVideos?: (seriesPath: string) => Promise<void>;
+  }
+
+  let {
+    selectedSeries,
+    selectedSeason,
+    seasonOptions,
+    videos,
+    seriesVideos,
+    selectedVideo,
+    selectedVideoId,
+    onSelectVideo,
+    onSeasonChange,
+    onBack,
+    onUpload,
+    onReplace,
+    onConvertSubtitle,
+    onOffsetSubtitle,
+    onRemove,
+    onPreviewSubtitle,
+    onSearchSubHD,
+    onDownloadSubHD,
+    formatTime,
+    busy,
+    uploading,
+    uploadingMessage,
+    episodesPending,
+    subtitleAction,
+    drawerMode,
+    onModeChange,
+    onLoadBatchCandidates,
+    onUploadBatch,
+    onDeleteBatch,
+    onSearchSubHDSeasonPacks,
+    onPrepareSubHDSeason,
+    onInstallSubHDSeason,
+    onRefreshVideo,
+    onRefreshSeriesVideos
+  }: TvSubtitleDrawerProps = $props();
+
+  const i18n = useI18n();
+  let batchDeleteOpen = $state(false);
+  let normalizeOpen = $state(false);
+  let normalizeScope = $state<NormalizeDialogScope | null>(null);
+
+  const selectedSeriesTitle = $derived(tvSeriesDisplayTitleParts(selectedSeries, i18n.locale));
+  const selectedSeriesPrimaryTitle = $derived(selectedSeriesTitle.title || selectedSeries?.path || "");
+  const selectedSeriesFullTitle = $derived(selectedSeriesTitle.fullTitle || selectedSeriesPrimaryTitle);
+  const selectedSeriesSubtitledCount = $derived(
+    selectedSeries ? Math.max(selectedSeries.videoCount - selectedSeries.noSubtitleCount, 0) : 0
+  );
+  const selectedSeriesCoverageLabel = $derived(
+    selectedSeries
+      ? i18n.t("tv.subtitleCoverage", { subtitled: selectedSeriesSubtitledCount, total: selectedSeries.videoCount })
+      : ""
+  );
+  const isComplete = $derived(
+    Boolean(selectedSeries && selectedSeries.noSubtitleCount === 0 && selectedSeries.videoCount > 0)
+  );
+  const useSeasonPills = $derived(seasonOptions.length > 0 && seasonOptions.length <= 6);
+  const seasonSelectItems = $derived(seasonOptions.map((option) => ({ value: option.value, label: option.label })));
+
+  function openNormalizeSeason() {
+    if (!selectedSeries) return;
+    const option = seasonOptions.find((item) => item.value === selectedSeason);
+    const match = String(selectedSeason || "").match(/(\d{1,2})/);
+    const seasonNumber =
+      typeof option?.season === "number" && Number.isFinite(option.season)
+        ? option.season
+        : match
+          ? Number(match[1])
+          : 0;
+    normalizeScope = {
+      kind: "season",
+      path: selectedSeries.path,
+      key: selectedSeries.key,
+      season: seasonNumber
+    };
+    normalizeOpen = true;
+  }
+
+  $effect(() => {
+    if (!onBack) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || uploading || batchDeleteOpen || normalizeOpen) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]')) {
+        return;
+      }
+      event.preventDefault();
+      onBack?.();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
+</script>
+
+<div class="flex h-full min-h-0 w-full flex-col bg-background">
+  <!-- Unified Cinema Hero + Season Control Bar -->
+  <section class="cinema-hero shrink-0">
+    {#if selectedSeries?.posterUrl}
+      <img
+        src={selectedSeries.posterUrl}
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 -z-20 h-full w-full scale-110 object-cover opacity-20 blur-3xl dark:opacity-35"
+      />
+    {/if}
+    <div
+      class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background/55 via-background/85 to-background"
+      aria-hidden="true"
+    ></div>
+
+    <div class="mx-auto w-full max-w-6xl px-4 pt-4 pb-4 sm:px-6 sm:pt-5">
+      <!-- Row 1: Back link & external metadata links -->
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {#if onBack}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="-ml-2 h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle/80 hover:text-foreground"
+            onclick={() => onBack?.()}
+            disabled={uploading}
+          >
+            <ArrowLeft class="h-3.5 w-3.5" />
+            <span>{i18n.t("tv.backToLibrary")}</span>
+          </Button>
+        {:else}
+          <div></div>
+        {/if}
+
+        {#if selectedSeries}
+          <MediaExternalLinks imdbId={selectedSeries.imdbId} tmdbId={selectedSeries.tmdbId} mediaType="tv" />
+        {/if}
+      </div>
+
+      <!-- Row 2: Series Poster + Identity -->
+      {#if selectedSeries}
+        <div class="flex items-center gap-4">
+          <div class="cinema-poster-frame hidden w-14 shrink-0 overflow-hidden rounded-lg border border-border/70 bg-card sm:block sm:w-16">
+            <PosterThumbnail
+              src={selectedSeries.posterUrl}
+              class="aspect-[2/3] w-full rounded-none border-0"
+              imageClass="h-full w-full"
+              sizes="64px"
+            />
+          </div>
+
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1
+                class="min-w-0 break-words text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+                title={selectedSeriesFullTitle}
+              >
+                {selectedSeriesPrimaryTitle}
+              </h1>
+              {#if selectedSeries.latestEpisodeYear}
+                <Badge variant="secondary" class="font-mono">
+                  {selectedSeries.latestEpisodeYear}
+                </Badge>
+              {/if}
+              <Badge
+                variant={isComplete ? "success" : selectedSeries.noSubtitleCount > 0 ? "warning" : "secondary"}
+                class="shrink-0 whitespace-nowrap"
+                title={selectedSeriesCoverageLabel}
+              >
+                {selectedSeriesCoverageLabel}
+              </Badge>
+            </div>
+            {#if selectedSeriesTitle.secondaryTitle}
+              <p class="truncate text-sm text-muted-foreground">{selectedSeriesTitle.secondaryTitle}</p>
+            {/if}
+          </div>
+        </div>
+      {/if}
+
+      <!-- Row 3: Unified Season Selector + Mode Switch + Season Actions -->
+      {#if selectedSeries}
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+          <!-- Left: Season pills (<=6 seasons) or Select (>6 seasons) -->
+          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+            {#if useSeasonPills}
+              {#each seasonOptions as option (option.value)}
+                <button
+                  type="button"
+                  disabled={busy || episodesPending || uploading}
+                  aria-pressed={option.value === selectedSeason}
+                  onclick={() => onSeasonChange(option.value)}
+                  class={cn(
+                    "surface-transition focus-ring-inset h-8 rounded-lg px-3 text-xs font-medium disabled:opacity-60",
+                    option.value === selectedSeason
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "bg-surface-subtle/80 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  )}
+                >
+                  {option.label}
+                </button>
+              {/each}
+            {:else if seasonOptions.length > 0}
+              <Select
+                value={selectedSeason}
+                onValueChange={onSeasonChange}
+                disabled={busy || episodesPending || uploading}
+                items={seasonSelectItems}
+              >
+                <SelectTrigger size="sm" class="h-8 w-[148px]" aria-label={i18n.t("tv.selectSeason")}>
+                  <SelectValue placeholder={i18n.t("tv.selectSeason")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {#each seasonOptions as option (option.value)}
+                    <SelectItem value={option.value} label={option.label}>
+                      {option.label}
+                    </SelectItem>
+                  {/each}
+                </SelectContent>
+              </Select>
+            {/if}
+          </div>
+
+          <!-- Right: Mode segmented toggle + Season-level actions -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center rounded-lg border border-border/80 bg-surface-subtle/90 p-0.5">
+              <button
+                type="button"
+                onclick={() => onModeChange("manage")}
+                disabled={uploading}
+                class={cn(
+                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium",
+                  drawerMode === "manage"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <ListVideo class="h-3.5 w-3.5" />
+                <span>{i18n.t("tv.workspaceSingle")}</span>
+              </button>
+              <button
+                type="button"
+                onclick={() => onModeChange("batch")}
+                disabled={uploading}
+                class={cn(
+                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium",
+                  drawerMode === "batch"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Layers class="h-3.5 w-3.5" />
+                <span>{i18n.t("tv.workspaceBatch")}</span>
+              </button>
+            </div>
+
+            <div class="hidden h-4 w-px bg-border/70 sm:block" aria-hidden="true"></div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="h-8 gap-1.5 px-2.5 text-xs"
+              disabled={busy || episodesPending || uploading || videos.length === 0}
+              onclick={openNormalizeSeason}
+            >
+              <CaseSensitive class="h-3.5 w-3.5" />
+              <span>{i18n.t("tv.normalizeAction")}</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              class="h-8 gap-1.5 px-2.5 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted"
+              disabled={busy || episodesPending || uploading}
+              onclick={() => (batchDeleteOpen = true)}
+            >
+              <ListX class="h-3.5 w-3.5" />
+              <span>{i18n.t("tv.batchDeleteAction")}</span>
+            </Button>
+          </div>
+        </div>
+      {/if}
+    </div>
+  </section>
+
+  <!-- Main Content Area -->
+  {#if !selectedSeries}
+    <div class="flex min-h-0 flex-1 items-center justify-center p-6">
+      <EmptyPanel padded={false}>{i18n.t("tv.drawerEmptySeries")}</EmptyPanel>
+    </div>
+  {:else if drawerMode === "batch"}
+    <div class="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+      {#key `${selectedSeries.path}:${selectedSeason}`}
+        <TvSeasonBatchUploadWorkspace
+          className="min-h-0 flex-1"
+          {busy}
+          {uploading}
+          {uploadingMessage}
+          {onLoadBatchCandidates}
+          {onUploadBatch}
+          {selectedSeries}
+          {selectedSeason}
+          seasonVideos={videos}
+          {onSearchSubHDSeasonPacks}
+          {onPrepareSubHDSeason}
+          {onInstallSubHDSeason}
+          onComplete={() => onModeChange("manage")}
+          autoSearchOnMount
+        />
+      {/key}
+    </div>
+  {:else}
+    <div class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 overflow-hidden px-4 pb-4 sm:px-6">
+      <TvSubtitleManagementPanel
+        className="min-h-0 h-full flex-1 overflow-hidden"
+        variant="drawer"
+        {selectedSeries}
+        {selectedSeason}
+        {seasonOptions}
+        {videos}
+        {selectedVideo}
+        {selectedVideoId}
+        {onSelectVideo}
+        {onSeasonChange}
+        {onUpload}
+        {onReplace}
+        {onConvertSubtitle}
+        {onOffsetSubtitle}
+        {onRemove}
+        {onPreviewSubtitle}
+        {onSearchSubHD}
+        {onDownloadSubHD}
+        {onRefreshVideo}
+        {onRefreshSeriesVideos}
+        {formatTime}
+        {busy}
+        {uploading}
+        {uploadingMessage}
+        {episodesPending}
+        {subtitleAction}
+      />
+    </div>
+  {/if}
+
+  <NormalizeSubtitlesDialog
+    open={normalizeOpen}
+    onOpenChange={(next) => {
+      normalizeOpen = next;
+      if (!next) normalizeScope = null;
+    }}
+    scope={normalizeScope}
+    onApplied={async () => {
+      if (selectedSeries?.path && onRefreshSeriesVideos) {
+        await onRefreshSeriesVideos(selectedSeries.path);
+        return;
+      }
+      if (selectedVideo && onRefreshVideo) {
+        await onRefreshVideo(selectedVideo);
+      }
+    }}
+  />
+
+  <TvBatchDeleteDialog
+    open={batchDeleteOpen}
+    onOpenChange={(next) => (batchDeleteOpen = next)}
+    seriesTitle={selectedSeriesPrimaryTitle}
+    {seriesVideos}
+    {seasonOptions}
+    initialSeason={selectedSeason}
+    {busy}
+    {uploading}
+    {uploadingMessage}
+    {onDeleteBatch}
+  />
+</div>

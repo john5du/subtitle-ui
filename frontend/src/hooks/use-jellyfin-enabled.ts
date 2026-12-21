@@ -1,7 +1,3 @@
-"use client";
-
-import { useEffect, useSyncExternalStore } from "react";
-
 import { requestPayload } from "@/lib/subtitle-manager/api-client";
 import type { JellyfinConfig } from "@/lib/types";
 
@@ -16,35 +12,17 @@ let snapshot: Snapshot = { enabled: false, loaded: false };
 let inflight: Promise<boolean> | null = null;
 let generation = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let subscribers = 0;
 const listeners = new Set<() => void>();
 
 function emit() {
-  for (const listener of listeners) {
-    listener();
-  }
+  for (const listener of listeners) listener();
 }
 
 function setSnapshot(next: Snapshot) {
-  if (snapshot.enabled === next.enabled && snapshot.loaded === next.loaded) {
-    return;
-  }
+  if (snapshot.enabled === next.enabled && snapshot.loaded === next.loaded) return;
   snapshot = next;
   emit();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function getSnapshot(): Snapshot {
-  return snapshot;
-}
-
-function getServerSnapshot(): Snapshot {
-  return { enabled: false, loaded: false };
 }
 
 function clearRetryTimer() {
@@ -55,49 +33,44 @@ function clearRetryTimer() {
 }
 
 function scheduleRetry() {
-  if (retryTimer != null || typeof window === "undefined") {
-    return;
-  }
+  if (retryTimer != null || typeof window === "undefined") return;
   retryTimer = setTimeout(() => {
     retryTimer = null;
-    if (!snapshot.loaded && listeners.size > 0) {
-      void ensureLoaded();
-    }
+    if (!snapshot.loaded && subscribers > 0) void ensureJellyfinEnabledLoaded();
   }, RETRY_MS);
 }
 
-function ensureLoaded(): Promise<boolean> {
-  if (snapshot.loaded) {
-    return Promise.resolve(snapshot.enabled);
-  }
-  if (inflight) {
-    return inflight;
-  }
+export function subscribeJellyfinEnabled(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function ensureJellyfinEnabledLoaded(): Promise<boolean> {
+  if (snapshot.loaded) return Promise.resolve(snapshot.enabled);
+  if (inflight) return inflight;
   const gen = generation;
   inflight = requestPayload<JellyfinConfig>("/api/config/jellyfin")
     .then((cfg) => {
-      if (gen !== generation) {
-        return snapshot.enabled;
-      }
+      if (gen !== generation) return snapshot.enabled;
       clearRetryTimer();
-      const enabled = Boolean(cfg.enabled);
-      setSnapshot({ enabled, loaded: true });
+      setSnapshot({ enabled: Boolean(cfg.enabled), loaded: true });
       inflight = null;
-      return enabled;
+      return snapshot.enabled;
     })
     .catch(() => {
-      if (gen !== generation) {
-        return snapshot.enabled;
-      }
-      // Keep loaded=false so later mounts / scheduled retries can try again.
+      if (gen !== generation) return snapshot.enabled;
       setSnapshot({ enabled: false, loaded: false });
       inflight = null;
-      if (listeners.size > 0) {
-        scheduleRetry();
-      }
+      if (subscribers > 0) scheduleRetry();
       return false;
     });
   return inflight;
+}
+
+export function setJellyfinSubscriberCount(count: number) {
+  subscribers = Math.max(0, count);
 }
 
 /** Current shared snapshot (tests / debug). */
@@ -119,19 +92,4 @@ export function invalidateJellyfinEnabled() {
   inflight = null;
   clearRetryTimer();
   setSnapshot({ enabled: false, loaded: false });
-}
-
-/**
- * Shared Jellyfin enabled flag for gating video play-preview.
- * Module-level cache: one successful config fetch per session; failures leave
- * loaded=false and retry while subscribers remain (or on remount / settings save).
- */
-export function useJellyfinEnabled() {
-  const { enabled, loaded } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
-  useEffect(() => {
-    void ensureLoaded();
-  }, []);
-
-  return { enabled, loaded };
 }

@@ -4,7 +4,7 @@
 
 # subtitle-ui
 
-A Go + Next.js web application for managing subtitle files alongside a Jellyfin-style media library. Built around Chinese subtitle workflows: browse movies and TV shows from sidecar NFO metadata, search and download from SubHD in-app (or jump to Zimuku / SubHD), upload or replace subtitles safely with `.bak` backups, convert SRT to ASS, normalize language labels, and optionally integrate Sonarr and Jellyfin.
+A Go + Svelte 5 (Vite) web application for managing subtitle files alongside a Jellyfin-style media library. Built around Chinese subtitle workflows: browse movies and TV shows from sidecar NFO metadata, search and download from SubHD in-app (or jump to Zimuku / SubHD), upload or replace subtitles safely with `.bak` backups, convert SRT to ASS, normalize language labels, and optionally integrate Sonarr and Jellyfin.
 
 中文文档：[`README.zh-CN.md`](./README.zh-CN.md)
 

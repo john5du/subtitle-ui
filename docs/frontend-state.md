@@ -1,10 +1,14 @@
 # Frontend state and loading
 
+The frontend is Svelte 5 (runes) + Vite. Reactive stores live in `.svelte.ts`
+modules; pure logic and tests stay in plain `.ts`.
+
 ## Request lifecycle
 
 The subtitle manager's movie list, TV series list, episode list, and logs use
 `createLatestLoad` in `frontend/src/hooks/use-subtitle-manager/latest-load.ts`.
-Each channel owns its pending request and cache identity; these are not React state.
+Each channel owns its pending request and cache identity; these are plain
+module/controller state, not component state.
 
 - Cancel an obsolete request **before** returning a cached result.
 - Deduplicate ordinary requests with the same key. A forced refresh replaces even
@@ -19,23 +23,31 @@ Each channel owns its pending request and cache identity; these are not React st
 - Suspend log reads for the full duration of log deletion. On failure, retain the
   last displayed logs and permit retries. On success, clear them.
 - Cancel all load channels when the manager unmounts. Effect cleanup must also
-  work with Strict Mode's setup/cleanup/setup cycle.
+  work with the component lifecycle.
 
 `controller-load.test.ts` exercises real loaders and the state reducer with
 controlled responses, including responses deliberately delivered after abort.
 
-## React state
+## Svelte state
 
-The reducer owns UI data. Controllers read the last committed state through
-`useCommittedValue`; never publish state or callbacks to refs during render.
-Controller actions are stable and can be forwarded without additional callback wrappers.
+The reducer (`state.ts`) still owns UI data shape. `SubtitleManagerStore`
+(`store.svelte.ts`) wraps it in a deep `$state` proxy: every setter dispatches an
+action, runs the reducer against the current state (`untrack`ed so effects that
+call setters do not self-invalidate), and assigns only changed top-level fields
+onto the proxy.
 
-Prefer deriving values directly from inputs. Editable drafts may reset with a
-conditional render-time update when their source changes; guard the update with
-stable source identity so it converges. Do not mirror derived values through an effect.
-Keep actual network subscriptions, DOM observers, and browser storage hydration in effects.
+Controllers (`controller-*.ts`, `load-*.ts`) stay framework-agnostic and read the
+latest state through `getState()` / `runtime.state`. Reactive effects live in
+`setupSubtitleManagerEffects` and run once during component initialisation.
 
-`refs`, `immutability`, and `set-state-in-effect` are errors globally. A narrow
-`set-state-in-effect` exception needs an inline explanation of the external system
-being synchronized (for example, the loading state of a cancellable request).
-Do not disable these rules for a directory or the entire application.
+Prefer deriving values directly from inputs (`$derived` or selector functions).
+Keep actual network subscriptions, DOM observers, and browser storage hydration
+in `$effect` with cleanup. Do not mirror derived values into state.
+
+## i18n / theme / toast
+
+- `@/lib/i18n` exposes a singleton reactive store (`useI18n()`); always read
+  `i18n.t(...)` / `i18n.locale` so templates stay reactive.
+- `@/lib/theme` exposes a singleton reactive theme store (`useTheme()`).
+- Toasts remain module-level `emitToast()` events consumed by
+  `components/ui/toast-viewport.svelte`.

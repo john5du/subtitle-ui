@@ -1,0 +1,164 @@
+<script lang="ts">
+  import { ChevronLeft, ChevronRight } from "@lucide/svelte";
+  import { useI18n } from "@/lib/i18n";
+  import type { Pager } from "@/lib/types";
+  import { cn } from "@/lib/utils";
+  import { Button } from "@/components/ui/button";
+  import Input from "@/components/ui/input.svelte";
+
+  type PageToken = number | "ellipsis-left" | "ellipsis-right";
+
+  function buildPageTokens(current: number, total: number): PageToken[] {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, index) => index + 1);
+    }
+    const tokens: PageToken[] = [1];
+    const left = Math.max(2, current - 1);
+    const right = Math.min(total - 1, current + 1);
+    if (left > 2) tokens.push("ellipsis-left");
+    for (let p = left; p <= right; p += 1) tokens.push(p);
+    if (right < total - 1) tokens.push("ellipsis-right");
+    tokens.push(total);
+    return tokens;
+  }
+
+  let {
+    pager,
+    onSetPage,
+    disabled = false,
+    variant = "inline"
+  }: {
+    pager: Pager;
+    onSetPage: (page: number) => void;
+    disabled?: boolean;
+    variant?: "inline" | "floating";
+  } = $props();
+
+  const i18n = useI18n();
+  const jumpInputId = $props.id();
+  const totalPages = $derived(Math.max(1, pager.totalPages));
+  let jumpDraft = $state(String(pager.page));
+  let previousPage = $state(pager.page);
+
+  $effect.pre(() => {
+    if (previousPage !== pager.page) {
+      previousPage = pager.page;
+      jumpDraft = String(pager.page);
+    }
+  });
+
+  const pageTokens = $derived(buildPageTokens(pager.page, totalPages));
+  const showFloating = $derived(variant === "floating");
+  const jumpAria = $derived(i18n.t("pager.gotoAria", { page: pager.page, totalPages }));
+
+  function commitJump() {
+    const next = Number.parseInt(jumpDraft, 10);
+    if (!Number.isFinite(next)) {
+      jumpDraft = String(pager.page);
+      return;
+    }
+    const clamped = Math.min(Math.max(next, 1), totalPages);
+    if (clamped !== pager.page) {
+      onSetPage(clamped);
+    } else {
+      jumpDraft = String(pager.page);
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commitJump();
+    }
+  }
+</script>
+
+{#if !(showFloating && totalPages <= 1) && !(totalPages <= 1 && pager.total <= 0)}
+  <div
+    class={cn(
+      showFloating
+        ? "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        : "flex shrink-0 justify-center px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    )}
+  >
+    <nav
+      aria-label={i18n.t("pager.summary", { page: pager.page, totalPages, total: pager.total })}
+      class={cn(
+        "pointer-events-auto inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-1.5 transition-shadow",
+        showFloating ? "bg-popover/85 shadow-[var(--shadow-dialog)] backdrop-blur-xl" : "bg-surface-subtle/70"
+      )}
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35"
+        disabled={disabled || pager.page <= 1}
+        onclick={() => onSetPage(pager.page - 1)}
+        aria-label={i18n.t("pager.prev")}
+        title={i18n.t("pager.prev")}
+      >
+        <ChevronLeft class="h-4 w-4" />
+      </Button>
+
+      <span class="px-2 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
+        {pager.page} / {totalPages}
+      </span>
+
+      <div class="hidden items-center gap-0.5 sm:flex">
+        {#each pageTokens as token (token)}
+          {#if typeof token === "number"}
+            {@const active = token === pager.page}
+            <button
+              type="button"
+              disabled={disabled || active}
+              aria-current={active ? "page" : undefined}
+              onclick={() => onSetPage(token)}
+              class={cn(
+                "surface-transition focus-ring-inset flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-mono text-xs font-medium tabular-nums",
+                active
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
+              )}
+            >
+              {token}
+            </button>
+          {:else}
+            <span class="flex h-8 w-7 items-center justify-center text-xs text-foreground-subtle" aria-hidden="true">…</span>
+          {/if}
+        {/each}
+      </div>
+
+      {#if totalPages > 7}
+        <div class="hidden items-center gap-1 border-l border-border pl-2 pr-1 md:flex">
+          <label class="sr-only" for={jumpInputId}>{jumpAria}</label>
+          <Input
+            id={jumpInputId}
+            inputmode="numeric"
+            pattern="[0-9]*"
+            class="h-7 w-12 rounded-full border-border bg-background/60 px-1.5 text-center font-mono text-xs"
+            value={jumpDraft}
+            {disabled}
+            aria-label={jumpAria}
+            oninput={(event) => (jumpDraft = event.currentTarget.value.replace(/[^0-9]/g, ""))}
+            onblur={commitJump}
+            onkeydown={onKeyDown}
+          />
+        </div>
+      {/if}
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35"
+        disabled={disabled || pager.page >= totalPages}
+        onclick={() => onSetPage(pager.page + 1)}
+        aria-label={i18n.t("pager.next")}
+        title={i18n.t("pager.next")}
+      >
+        <ChevronRight class="h-4 w-4" />
+      </Button>
+    </nav>
+  </div>
+{/if}

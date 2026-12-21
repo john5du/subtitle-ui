@@ -1,7 +1,7 @@
-export { LocaleSelect, SaveSettingsButton, SettingsLabel, TestConnectionButton } from "./settings-shared";
-export { SubtitleConversionSettingsPanel } from "./subtitle-conversion-panel";
-export { SubHDSettingsPanel } from "./subhd-settings-panel";
-export { SonarrSettingsPanel } from "./sonarr-settings-panel";
-export { JellyfinSettingsPanel } from "./jellyfin-settings-panel";
-export { MCPSettingsPanel } from "./mcp-settings-panel";
-export { ScanSettingsPanel } from "./scan-settings-panel";
+export { LocaleSelect, SaveSettingsButton, SettingsLabel, TestConnectionButton } from "./settings-shared.ts";
+export { default as SubtitleConversionSettingsPanel } from "./subtitle-conversion-panel.svelte";
+export { default as SubHDSettingsPanel } from "./subhd-settings-panel.svelte";
+export { default as SonarrSettingsPanel } from "./sonarr-settings-panel.svelte";
+export { default as JellyfinSettingsPanel } from "./jellyfin-settings-panel.svelte";
+export { default as MCPSettingsPanel } from "./mcp-settings-panel.svelte";
+export { default as ScanSettingsPanel } from "./scan-settings-panel.svelte";

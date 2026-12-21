@@ -13,7 +13,7 @@ See also [`scripts/.env.example`](../scripts/.env.example) and [`AGENTS.md`](../
 | `TV_MEDIA_ROOT` | `./media/tv` | Root directory for TV library (must be writable). |
 | `MEDIA_ROOT` | — | **Deprecated.** When set, fills whichever of `MOVIE_MEDIA_ROOT` / `TV_MEDIA_ROOT` is unset. `APP_ENV=production` refuses to start if this is the only media root (both split roots unset). Prefer split roots. |
 | `DATABASE_URL` | *(required)* | PostgreSQL DSN (e.g. `postgres://subtitle:subtitle@localhost:5432/subtitle_ui?sslmode=disable`). |
-| `UI_DIST` | `./frontend/out` | Path to built frontend static export (`next build` output). |
+| `UI_DIST` | `./frontend/out` | Path to built frontend static export (`cd frontend && bun run build`, Vite output). |
 | `CORS_ALLOWED_ORIGINS` | — | Comma-separated allowed origins for mutating cross-origin API requests. |
 | `ADMIN_TOKEN` | `change-me` | Bearer token for `/api/*` and `/mcp` (except public routes in [`docs/api.md`](./api.md)). The insecure default is rejected unless you set a strong secret, or (non-production only) `ALLOW_INSECURE_DEFAULT_ADMIN_TOKEN=true` (`./scripts/dev-up.sh` sets this opt-in when unset). The UI stores the token in `localStorage`. |
 | `MCP_ENABLED` | `false` | Set `true` to enable Streamable MCP at `/mcp` on startup (also toggleable via Settings / `PUT /api/config/mcp`). |
@@ -21,7 +21,7 @@ See also [`scripts/.env.example`](../scripts/.env.example) and [`AGENTS.md`](../
 | `SCAN_AUTO_ENABLED` | `true` | Set `false` to disable interval full-library incremental scans (startup still scans once). Runtime `GET/PUT /api/config/scan` overrides env without restart. |
 | `SCAN_INTERVAL` | `1h` | Go duration for automatic incremental scans (clamped to `1m`–`168h`). |
 | `TRUST_FORWARDED_HEADERS` | `false` | Set `1`, `true`, `yes`, or `on` to build absolute poster URLs from `X-Forwarded-Proto` / `X-Forwarded-Host`. |
-| `NEXT_PUBLIC_API_BASE` | — | *(Frontend dev only)* Overrides the backend API host, e.g. `http://localhost:9307`. |
+| `VITE_API_BASE` | — | *(Frontend dev only)* Overrides the backend API host, e.g. `http://localhost:9307`. |
 
 ## SubHD
 

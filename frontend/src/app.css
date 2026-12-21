@@ -1,0 +1,513 @@
+@config "../tailwind.config.ts";
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #f6f6f7;
+  --sidebar: #ededee;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --foreground: #141416;
+  --muted-foreground: #5a5a62;
+  --foreground-subtle: #73737c;
+  --border: rgb(0 0 0 / 0.08);
+  --input: rgb(0 0 0 / 0.18);
+  --surface-subtle: #f1f1f3;
+  --surface-strong: #e6e6e9;
+  --surface-hover: #e9e9ec;
+  --primary: #18181b;
+  --primary-foreground: #ffffff;
+  --primary-hover: #2b2b30;
+  --primary-pressed: #09090b;
+  --selection: #e4e4e7;
+  --selection-foreground: #111113;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --success-muted: #166534;
+  --success-soft: #ecfdf3;
+  --success-border: color-mix(in srgb, var(--success) 24%, var(--success-soft));
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-muted: #92400e;
+  --warning-soft: #fff8eb;
+  --warning-border: color-mix(in srgb, var(--warning) 26%, var(--warning-soft));
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-muted: #b91c1c;
+  --destructive-soft: #fef2f2;
+  --destructive-border: color-mix(in srgb, var(--destructive) 25%, var(--destructive-soft));
+  --info: #2563eb;
+  --info-foreground: #ffffff;
+  --info-muted: #1d4ed8;
+  --info-soft: #eff6ff;
+  --info-border: color-mix(in srgb, var(--info) 25%, var(--info-soft));
+  --overlay-strong: rgb(10 10 12 / 0.58);
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.1);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.16);
+  --shadow-poster: 0 6px 20px rgb(0 0 0 / 0.1);
+  --shadow-poster-hover: 0 14px 32px rgb(0 0 0 / 0.18), 0 4px 12px rgb(0 0 0 / 0.1);
+  --secondary: var(--surface-subtle);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-subtle);
+  --accent: var(--surface-hover);
+  --accent-foreground: var(--foreground);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --foreground-muted: var(--muted-foreground);
+  --ring: var(--primary);
+  --ring-soft: color-mix(in srgb, var(--ring) 35%, transparent);
+  --ring-offset: var(--card);
+  --radius: 0.625rem;
+  --text-caption: 0.75rem;
+  --text-micro: 0.75rem;
+  --panel-min-h: 22.5rem;
+  --motion-fast: 130ms;
+  --motion-menu: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 240ms;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --poster-badge-bg: rgb(10 10 12 / 0.74);
+  --poster-badge-border: rgb(255 255 255 / 0.18);
+  --poster-badge-fg: #fafafa;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b0b0c;
+  --sidebar: #070708;
+  --card: #141416;
+  --popover: #1b1b1e;
+  --foreground: #f4f4f5;
+  --muted-foreground: #a1a1aa;
+  --foreground-subtle: #7d7d87;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.18);
+  --surface-subtle: #19191c;
+  --surface-strong: #222226;
+  --surface-hover: #27272b;
+  --primary: #f4f4f5;
+  --primary-foreground: #09090b;
+  --primary-hover: #ffffff;
+  --primary-pressed: #d4d4d8;
+  --selection: #27272a;
+  --selection-foreground: #ffffff;
+  --success: #4ade80;
+  --success-foreground: #0c2618;
+  --success-muted: #86efac;
+  --success-soft: #112a1e;
+  --success-border: color-mix(in srgb, var(--success) 24%, var(--success-soft));
+  --warning: #fbbf24;
+  --warning-foreground: #2e1d08;
+  --warning-muted: #fcd34d;
+  --warning-soft: #2c2010;
+  --warning-border: color-mix(in srgb, var(--warning) 28%, var(--warning-soft));
+  --destructive: #f87171;
+  --destructive-foreground: #2f1215;
+  --destructive-muted: #fca5a5;
+  --destructive-soft: #31171b;
+  --destructive-border: color-mix(in srgb, var(--destructive) 26%, var(--destructive-soft));
+  --info: #60a5fa;
+  --info-foreground: #0f2038;
+  --info-muted: #93c5fd;
+  --info-soft: #13233b;
+  --info-border: color-mix(in srgb, var(--info) 26%, var(--info-soft));
+  --overlay-strong: rgb(0 0 0 / 0.78);
+  --shadow-menu: 0 10px 28px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.65);
+  --shadow-poster: 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-poster-hover: 0 16px 36px rgb(0 0 0 / 0.62), 0 0 0 1px rgb(255 255 255 / 0.24);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-background text-foreground;
+  font-family: var(--font-sans), "Segoe UI", "PingFang SC", "Microsoft YaHei", Tahoma, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.5714;
+}
+
+*::selection {
+  background: var(--selection);
+  color: var(--selection-foreground);
+}
+
+@keyframes fade-in-soft {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out-soft {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes scale-in-soft {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slide-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-out-down {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes highlight-flash {
+  0% {
+    box-shadow: 0 0 0 0 var(--surface-hover);
+    background-color: var(--surface-hover);
+  }
+
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+    background-color: transparent;
+  }
+}
+
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@layer utilities {
+  .animate-dialog-in {
+    animation: fade-in-soft var(--motion-base) var(--motion-ease-out) both;
+  }
+
+  .animate-dialog-out {
+    animation: fade-out-soft var(--motion-base) var(--motion-ease-out) both;
+  }
+
+  .is-pending {
+    cursor: progress;
+  }
+
+  .animate-fade-in-fast {
+    animation: fade-in-soft var(--motion-menu) var(--motion-ease-out);
+    animation-fill-mode: both;
+  }
+
+  .animate-fade-out-fast {
+    animation: fade-out-soft var(--motion-menu) var(--motion-ease-out);
+    animation-fill-mode: both;
+  }
+
+  .animate-scale-in {
+    animation: scale-in-soft var(--motion-base) var(--motion-ease-out);
+  }
+
+  .animate-slide-in-up {
+    animation: slide-in-up var(--motion-slow) var(--motion-ease-out);
+    animation-fill-mode: both;
+  }
+
+  .animate-slide-out-down {
+    animation: slide-out-down var(--motion-slow) var(--motion-ease-out);
+    animation-fill-mode: both;
+  }
+
+  .touch-target {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+
+  .animate-highlight-flash {
+    animation: highlight-flash 400ms var(--motion-ease-soft);
+  }
+
+  .toast-progress {
+    animation-name: toast-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
+  .surface-transition {
+    transition:
+      background-color var(--motion-fast) var(--motion-ease-soft),
+      border-color var(--motion-fast) var(--motion-ease-soft),
+      color var(--motion-fast) var(--motion-ease-soft),
+      opacity var(--motion-fast) var(--motion-ease-soft);
+  }
+
+  .surface-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .surface-subtle {
+    background: var(--surface-subtle);
+  }
+
+  .surface-status-success {
+    background-color: var(--success-soft);
+    color: var(--success-muted);
+    border-color: var(--success-border);
+  }
+
+  .surface-status-warning {
+    background-color: var(--warning-soft);
+    color: var(--warning-muted);
+    border-color: var(--warning-border);
+  }
+
+  .surface-status-destructive {
+    background-color: var(--destructive-soft);
+    color: var(--destructive-muted);
+    border-color: var(--destructive-border);
+  }
+
+  .text-caption {
+    font-size: var(--text-caption);
+    line-height: 1.125rem;
+  }
+
+  .text-micro {
+    font-size: var(--text-micro);
+    line-height: 1.125rem;
+  }
+
+  .focus-ring {
+    outline: none;
+  }
+
+  .focus-ring:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--ring-offset),
+      0 0 0 4px var(--ring);
+  }
+
+  .focus-ring-inset {
+    outline: none;
+  }
+
+  .focus-ring-inset:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--ring);
+  }
+
+  .poster-badge {
+    background: var(--poster-badge-bg);
+    border: 1px solid var(--poster-badge-border);
+    color: var(--poster-badge-fg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .poster-badge-warning {
+    background: rgb(180 83 9 / 0.85);
+    border: 1px solid rgb(251 191 36 / 0.35);
+    color: #fffbeb;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .poster-badge-success {
+    background: rgb(21 128 61 / 0.82);
+    border: 1px solid rgb(134 239 172 / 0.3);
+    color: #f0fdf4;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .cinema-poster-frame {
+    box-shadow: var(--shadow-poster);
+    transition:
+      box-shadow var(--motion-base) var(--motion-ease-out),
+      border-color var(--motion-fast) var(--motion-ease-soft),
+      transform var(--motion-base) var(--motion-ease-out);
+  }
+
+  .group:hover .cinema-poster-frame,
+  .group:focus-visible .cinema-poster-frame {
+    box-shadow: var(--shadow-poster-hover);
+  }
+
+  .cinema-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .overlay-scrim-strong {
+    background: var(--overlay-strong);
+  }
+
+  .login-ambient-grid {
+    background-image: radial-gradient(circle, rgb(0 0 0 / 0.09) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
+    -webkit-mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
+  }
+
+  .dark .login-ambient-grid {
+    background-image: radial-gradient(circle, rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  }
+}
+
+/* A drawer's available width, rather than the browser width, selects its layout. */
+.tv-workspace { container-type: inline-size; }
+.tv-workspace-wide { display: none; }
+.tv-workspace-narrow { display: flex; }
+@container (min-width: 900px) {
+  .tv-workspace-wide { display: flex; }
+  .tv-workspace-narrow { display: none; }
+}
+
+button:not(.artplayer-app button):focus-visible,
+a:not(.artplayer-app a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ArtPlayer paints hover/current labels with --art-theme, same token as the progress bar.
+   A near-white theme matches --art-font-color (#fff) and the selection disappears.
+   Keep the bar light; draw selected labels as dark text on a light chip.
+   The doubled class beats the stylesheet ArtPlayer injects at runtime. */
+.art-video-player.art-video-player .art-contextmenus .art-contextmenu span:hover,
+.art-video-player.art-video-player .art-contextmenus .art-contextmenu span.art-current,
+.art-video-player.art-video-player .art-settings .art-setting-panel .art-setting-item.art-current,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item:hover,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item.art-current {
+  color: #09090b;
+  background-color: #f4f4f5;
+  border-radius: 4px;
+}
+
+.art-video-player.art-video-player .art-settings .art-setting-panel .art-setting-item.art-current svg,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item:hover svg,
+.art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item.art-current svg {
+  fill: #09090b;
+}
+
+/* Keep sm modal bodies scrollable while header/footer stay pinned. */
+[data-dialog-size="sm"] { overflow: hidden; }
+[data-dialog-content] { --ring-offset: var(--background); }
+[data-alert-dialog-content] { --ring-offset: var(--background); }
+[data-dialog-size="md"],
+[data-dialog-size="lg"],
+[data-dialog-size="xl"] {
+  isolation: isolate;
+  contain: paint;
+}
+
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]), textarea { font-size: 1rem; }
+}
+
+/* Grow real boxes instead of overlapping invisible touch hit areas. */
+@media (pointer: coarse) {
+  button:not(.artplayer-app button), .ui-control, [role="option"], [role="menuitem"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ui-field { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: "Geist", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+}

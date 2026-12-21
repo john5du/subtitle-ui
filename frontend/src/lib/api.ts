@@ -1,5 +1,5 @@
 export function resolveApiBase() {
-  const configured = (process.env.NEXT_PUBLIC_API_BASE ?? "").trim();
+  const configured = (import.meta.env.VITE_API_BASE ?? "").trim();
   if (configured) {
     return configured.replace(/\/+$/, "");
   }

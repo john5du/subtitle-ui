@@ -1,5 +1,3 @@
-"use client";
-
 import { getAdminToken } from "@/lib/admin-token";
 import { buildApiURL } from "@/lib/api";
 import type { ArchiveEntryMeta } from "@/lib/types";

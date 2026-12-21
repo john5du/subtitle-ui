@@ -2,7 +2,7 @@
 
 > 版本：2.1 · 日期：2026-12-08  
 > 设计方向：影院媒体库质感 + 极简黑白银灰单色 + 全工作区低边框架构。  
-> 实现契约：组件规范见 [`frontend-ui.md`](./frontend-ui.md)，弹窗规范见 [`frontend-dialogs.md`](./frontend-dialogs.md)，视觉令牌集中维护在 `frontend/src/app/globals.css`。
+> 实现契约：组件规范见 [`frontend-ui.md`](./frontend-ui.md)，弹窗规范见 [`frontend-dialogs.md`](./frontend-dialogs.md)，视觉令牌集中维护在 `frontend/src/app.css`。
 
 ## 1. 产品定位与设计原则
 
@@ -45,7 +45,7 @@ Subtitle UI 是搭配 Jellyfin 风格媒体库使用的个人字幕管理工具�
 
 ## 3. 色彩与表面系统
 
-所有颜色均通过 `frontend/src/app/globals.css` 语义令牌引用，支持 **System / Light / Dark** 三种模式。
+所有颜色均通过 `frontend/src/app.css` 语义令牌引用，支持 **System / Light / Dark** 三种模式。
 
 ### 3.1 基础主题令牌
 

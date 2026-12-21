@@ -4,7 +4,6 @@ FROM oven/bun:1.5.0-alpine AS frontend-builder
 WORKDIR /workspace/frontend
 
 COPY frontend/package.json frontend/bun.lock ./
-COPY frontend/scripts/ ./scripts/
 RUN bun ci
 
 COPY frontend/ ./

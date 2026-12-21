@@ -28,7 +28,7 @@ go run ./backend/cmd/server
 # Terminal 2 — Frontend (http://localhost:3300)
 cd frontend
 bun install
-NEXT_PUBLIC_API_BASE=http://localhost:9307 bun run dev
+VITE_API_BASE=http://localhost:9307 bun run dev
 ```
 
 ### Frontend static build (for Go hosting)
