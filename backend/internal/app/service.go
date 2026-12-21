@@ -38,6 +38,7 @@ const (
 	settingSubHDEnabled    = "subhd.enabled"
 	settingSubHDBaseURL    = "subhd.base_url"
 	settingSubHDProxy      = "subhd.proxy"
+	settingSubHDCookies    = "subhd.session_cookies"
 	defaultSubHDBaseURL    = "https://subhd.tv"
 	settingSonarrEnabled   = "sonarr.enabled"
 	settingSonarrURL       = "sonarr.url"
@@ -202,12 +203,15 @@ func (s *Service) SubHDEnabled() bool {
 }
 
 func (s *Service) rebuildSubHDClient(enabled bool, baseURL, proxy string) {
+	cookies := s.loadSubHDSessionCookies()
 	client := subhd.New(subhd.Options{
-		Enabled:     enabled,
-		BaseURL:     baseURL,
-		UserAgent:   s.cfg.SubHDUserAgent,
-		ProxyURL:    proxy,
-		MinInterval: s.cfg.SubHDMinInterval,
+		Enabled:          enabled,
+		BaseURL:          baseURL,
+		UserAgent:        s.cfg.SubHDUserAgent,
+		ProxyURL:         proxy,
+		MinInterval:      s.cfg.SubHDMinInterval,
+		Cookies:          cookies,
+		OnCookiesChanged: s.saveSubHDSessionCookies,
 	})
 	s.subhdMu.Lock()
 	if st, ok := s.subhd.(interface{ ParseStats() subhd.ParseStats }); ok {

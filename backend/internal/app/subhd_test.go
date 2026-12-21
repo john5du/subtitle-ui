@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"testing"
 
 	"subtitle-ui/backend/internal/archive"
@@ -249,6 +250,16 @@ func TestMapSubHDError(t *testing.T) {
 	}
 	if mapSubHDError(subhd.ErrDisabled) != ErrProviderDisabled {
 		t.Fatal("disabled mapping")
+	}
+	for _, providerErr := range []error{
+		subhd.ErrWechatVerificationRequired,
+		subhd.ErrTurnstileRequired,
+		subhd.ErrDailyLimitReached,
+	} {
+		mapped := mapSubHDError(providerErr)
+		if !errors.Is(mapped, ErrBadRequest) {
+			t.Fatalf("%v should map to bad request, got %v", providerErr, mapped)
+		}
 	}
 }
 

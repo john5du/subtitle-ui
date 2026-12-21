@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -25,6 +26,10 @@ type Options struct {
 	ProxyURL string
 	// HTTPClient optional custom client (tests). When set, ProxyURL is ignored.
 	HTTPClient *http.Client
+	// Cookies restores persistent SubHD session cookies (e.g. WeChat gate).
+	Cookies []CookieRecord
+	// OnCookiesChanged is called when persistent session cookies change.
+	OnCookiesChanged func([]CookieRecord)
 }
 
 // Client talks to SubHD (search HTML + download API).
@@ -34,6 +39,12 @@ type Client struct {
 	userAgent string
 	client    *http.Client
 	limiter   *limiter
+
+	jar              *sessionJar
+	onCookiesChanged func([]CookieRecord)
+	cookiePersistMu  sync.Mutex
+	lastCookieJSON   string
+	downloadMu       sync.Mutex
 
 	parseSearches       atomic.Int64
 	parseOK             atomic.Int64
@@ -61,13 +72,31 @@ func New(opts Options) *Client {
 			hc.Transport = transport
 		}
 	}
+	jar := newSessionJar()
+	jar.load(opts.Cookies)
 	return &Client{
-		enabled:   opts.Enabled,
-		baseURL:   base,
-		userAgent: ua,
-		client:    hc,
-		limiter:   newLimiter(opts.MinInterval),
+		enabled:          opts.Enabled,
+		baseURL:          base,
+		userAgent:        ua,
+		client:           hc,
+		limiter:          newLimiter(opts.MinInterval),
+		jar:              jar,
+		onCookiesChanged: opts.OnCookiesChanged,
+		lastCookieJSON:   cookieRecordsFingerprint(jar.snapshot(minPersistedCookieTTL)),
 	}
+}
+
+// sessionHTTPClient returns a shallow copy of the base HTTP client that shares
+// the persistent SubHD cookie jar. Copying keeps tests/options that swap
+// c.client transport working while always routing requests through one jar.
+func (c *Client) sessionHTTPClient() *http.Client {
+	base := c.client
+	if base == nil {
+		base = &http.Client{Timeout: 60 * time.Second}
+	}
+	cp := *base
+	cp.Jar = c.jar
+	return &cp
 }
 
 // NormalizeBaseURL validates and normalizes a SubHD site base URL.

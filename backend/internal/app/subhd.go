@@ -239,6 +239,12 @@ func mapSubHDError(err error) error {
 		return fmt.Errorf("%w: %v", ErrBadRequest, err)
 	case errors.Is(err, subhd.ErrCaptchaFailed):
 		return fmt.Errorf("%w: %v", ErrBadRequest, err)
+	case errors.Is(err, subhd.ErrWechatVerificationRequired):
+		return fmt.Errorf("%w: SubHD 需要微信验证，请到 设置 → SubHD → 微信验证 完成验证后重试", ErrBadRequest)
+	case errors.Is(err, subhd.ErrTurnstileRequired):
+		return fmt.Errorf("%w: SubHD 要求人机验证，暂时无法自动完成，请稍后重试", ErrBadRequest)
+	case errors.Is(err, subhd.ErrDailyLimitReached):
+		return fmt.Errorf("%w: SubHD 今日下载次数已达上限，请明天再试", ErrBadRequest)
 	case errors.Is(err, subhd.ErrUnsupportedArchive):
 		return fmt.Errorf("%w: %v", ErrBadRequest, err)
 	case errors.Is(err, subhd.ErrMultipleEntries):

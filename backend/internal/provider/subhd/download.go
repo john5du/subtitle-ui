@@ -9,19 +9,21 @@ import (
 	"log"
 	"mime"
 	"net/http"
-	"net/http/cookiejar"
 	"net/url"
 	"path"
 	"strings"
 )
 
 type downAPIResponse struct {
-	Success bool    `json:"success"`
-	Pass    bool    `json:"pass"`
-	Msg     string  `json:"msg"`
-	URL     *string `json:"url"`
-	Error   string  `json:"error"`
-	Message string  `json:"message"`
+	Success           bool    `json:"success"`
+	Pass              bool    `json:"pass"`
+	Msg               string  `json:"msg"`
+	URL               *string `json:"url"`
+	Error             string  `json:"error"`
+	Message           string  `json:"message"`
+	WechatRequired    bool    `json:"wechatRequired"`
+	TurnstileRequired bool    `json:"turnstileRequired"`
+	DailyLimitReached bool    `json:"dailyLimitReached"`
 }
 
 type prepareDownloadResponse struct {
@@ -33,8 +35,10 @@ type prepareDownloadResponse struct {
 }
 
 // Download fetches a subtitle payload for sid.
-// SubHD flow (as of 2026-07): prepare-download → temporary /down/{sid} page (sets down_* cookie)
-// → POST /api/sub/down (optional captcha) → CDN file URL.
+// SubHD flow (as of 2026-12): prepare-download → temporary /down/{sid} page
+// (sets down_* cookie) → POST /api/sub/down (optional WeChat/Turnstile gate
+// or captcha) → CDN file URL. The persistent session jar keeps the WeChat
+// verification cookie across downloads and process restarts.
 func (c *Client) Download(ctx context.Context, sid string) (*DownloadedFile, error) {
 	if err := c.requireEnabled(); err != nil {
 		return nil, err
@@ -45,17 +49,11 @@ func (c *Client) Download(ctx context.Context, sid string) (*DownloadedFile, err
 	}
 
 	c.limiter.wait()
+	c.downloadMu.Lock()
+	defer c.downloadMu.Unlock()
+	defer c.persistCookies()
 
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		return nil, wrapProvider(err)
-	}
-	httpClient := &http.Client{
-		Timeout:   c.client.Timeout,
-		Jar:       jar,
-		Transport: c.client.Transport,
-	}
-
+	httpClient := c.sessionHTTPClient()
 	detailURL := c.absURL("/a/" + sid)
 	downPageURL, err := c.prepareDownloadSession(ctx, httpClient, sid, detailURL)
 	if err != nil {
@@ -211,6 +209,18 @@ func (c *Client) resolveDownloadURL(ctx context.Context, httpClient *http.Client
 			return strings.TrimSpace(*apiRes.URL), nil
 		}
 		msg := strings.TrimSpace(apiRes.Msg)
+		if apiRes.DailyLimitReached || strings.Contains(msg, "下载次数已达上限") {
+			log.Printf("subhd download daily limit sid=%s attempt=%d msg=%q", sid, attempt+1, truncateForLog(msg, 160))
+			return "", ErrDailyLimitReached
+		}
+		if apiRes.WechatRequired || strings.Contains(msg, "公众号") {
+			log.Printf("subhd download wechat verification required sid=%s attempt=%d msg=%q", sid, attempt+1, truncateForLog(msg, 160))
+			return "", ErrWechatVerificationRequired
+		}
+		if apiRes.TurnstileRequired || strings.Contains(msg, "人机验证") {
+			log.Printf("subhd download turnstile required sid=%s attempt=%d msg=%q", sid, attempt+1, truncateForLog(msg, 160))
+			return "", ErrTurnstileRequired
+		}
 		if strings.Contains(msg, "临时页面已经失效") || strings.Contains(msg, "时间过长") {
 			if tokenReprimes >= maxTokenReprimes {
 				log.Printf("subhd download token expired sid=%s attempt=%d reason=max_reprimes msg=%q",

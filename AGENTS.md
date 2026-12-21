@@ -59,6 +59,7 @@ cd frontend && bun run build   # static export → frontend/out
   - `GET /api/videos/{id}/subtitles/providers/subhd/season-packs`
   - `POST /api/subtitles/providers/subhd/season-prepare` / `season-install` (TV season pack flow)
   - Installs sidecar next to video (`source=download`). Archives: zip/7z/rar (pure-Go via `internal/archive`). Rate-limit / captcha handled server-side.
+  - WeChat download gate: `POST /api/subtitles/providers/subhd/wechat/code` → `{ code, expiresInSeconds, account, qrUrl }`; `GET /api/subtitles/providers/subhd/wechat/status` → `{ verified }`. Session cookies (`wxg` etc.) are persisted encrypted in `app_settings` (`subhd.session_cookies`) for ~30 days; Settings → SubHD UI shows the code/QR and polls. `wechatRequired`/`turnstileRequired`/`dailyLimitReached` download responses map to 400 with actionable messages instead of 500.
 - Archives (server-side list/extract; not client JS unzip):
   - `POST /api/archives/subtitle-entries` multipart `file` → `{ entries }`
   - `POST /api/archives/extract` multipart `file` + `entry`/`archiveEntry`

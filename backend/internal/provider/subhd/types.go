@@ -10,9 +10,15 @@ import (
 )
 
 var (
-	ErrDisabled            = errors.New("subhd provider disabled")
-	ErrRateLimited         = errors.New("subhd rate limited")
-	ErrCaptchaFailed       = errors.New("subhd captcha failed")
+	ErrDisabled      = errors.New("subhd provider disabled")
+	ErrRateLimited   = errors.New("subhd rate limited")
+	ErrCaptchaFailed = errors.New("subhd captcha failed")
+	// ErrWechatVerificationRequired: SubHD requires the WeChat official-account gate.
+	ErrWechatVerificationRequired = errors.New("subhd wechat verification required")
+	// ErrTurnstileRequired: SubHD requires Cloudflare Turnstile human verification.
+	ErrTurnstileRequired = errors.New("subhd turnstile verification required")
+	// ErrDailyLimitReached: SubHD free daily download limit reached.
+	ErrDailyLimitReached   = errors.New("subhd daily download limit reached")
 	ErrTokenExpired        = errors.New("subhd download token expired")
 	ErrUnsupportedArchive  = errors.New("unsupported archive format")
 	ErrMultipleEntries     = errors.New("archive contains multiple subtitle files")

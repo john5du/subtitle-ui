@@ -13,6 +13,8 @@ type SubHDProvider interface {
 	Search(ctx context.Context, query string, page int) (*subhd.SearchPage, error)
 	Download(ctx context.Context, sid string) (*subhd.DownloadedFile, error)
 	ListTitlePacks(ctx context.Context, doubanID string) (*subhd.TitlePage, error)
+	BeginWechatVerification(ctx context.Context) (*subhd.WechatGateCode, error)
+	CheckWechatVerification(ctx context.Context) (*subhd.WechatGateStatus, error)
 	PageURL(sid string) string
 }
 
