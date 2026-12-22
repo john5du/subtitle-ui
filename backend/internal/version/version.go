@@ -1,3 +1,3 @@
 package version
 
-const Value = "1.1.5"
+const Value = "1.1.6"
