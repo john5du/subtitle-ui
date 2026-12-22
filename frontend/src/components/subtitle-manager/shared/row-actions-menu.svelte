@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { untrack } from "svelte";
   import { ExternalLink, Ellipsis } from "@lucide/svelte";
   import { Button } from "@/components/ui/button";
   import { cn } from "@/lib/utils";
-  import { portal } from "@/lib/portal";
+  import { portalAttachment } from "@/lib/portal";
   import type { RowActionItem } from "../types";
 
   let {
@@ -24,7 +25,7 @@
 
   let open = $state(false);
   let withinDialog = $state(false);
-  let resolvedDirection = $state<"up" | "down">(menuDirection);
+  let resolvedDirection = $state<"up" | "down">(untrack(() => menuDirection));
   let menuMaxHeight = $state(240);
   let menuPosition = $state<{ left: number; top?: number; bottom?: number; width: number } | null>(null);
   let containerEl = $state<HTMLDivElement | null>(null);
@@ -147,13 +148,14 @@
   <div
     bind:this={menuEl}
     role="menu"
+    tabindex="-1"
     aria-label={label}
     onkeydown={handleMenuKeyDown}
     {style}
     class={className}
   >
     {#each items as item, index (item.label)}
-      {@const showDivider = item.external && index > 0 && !items[index - 1]?.external}
+      {const showDivider = $derived(item.external && index > 0 && !items[index - 1]?.external)}
       {#if item.href && !item.disabled}
         <a
           href={item.href}
@@ -222,7 +224,7 @@
   {/if}
 
   {#if open && !withinDialog && menuPosition}
-    <div use:portal>
+    <div {@attach portalAttachment}>
       {@render menuContent(
         `left: ${menuPosition.left}px; width: ${menuPosition.width}px; max-height: ${menuMaxHeight}px;${menuPosition.top !== undefined ? ` top: ${menuPosition.top}px;` : ""}${menuPosition.bottom !== undefined ? ` bottom: ${menuPosition.bottom}px;` : ""}`,
         cn(

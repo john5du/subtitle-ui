@@ -103,8 +103,8 @@
     {:else}
       <div class={CARD_GRID_CLASS}>
         {#each videos as video (video.id)}
-          {@const title = video.title || video.fileName || "-"}
-          {@const subCount = video.subtitles.length}
+          {const title = $derived(video.title || video.fileName || "-")}
+          {const subCount = $derived(video.subtitles.length)}
           <LibraryPosterCard
             {title}
             subtitle={video.year}

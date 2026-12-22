@@ -56,6 +56,8 @@
       align={isStatus ? "end" : "center"}
       sideOffset={8}
       collisionPadding={8}
+      trapFocus={false}
+      onOpenAutoFocus={(event) => event.preventDefault()}
       class={cn(
         "z-[200] rounded-xl border border-border/90 bg-popover/95 px-3 text-left text-xs font-normal text-popover-foreground shadow-[var(--shadow-menu)] backdrop-blur-xl",
         isStatus ? "w-max max-w-none py-2 leading-none" : "max-w-[min(20rem,calc(100vw-1rem))] py-2.5 leading-relaxed"

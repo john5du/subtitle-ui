@@ -46,10 +46,13 @@
   let scrollViewport = $state<HTMLDivElement | null>(null);
   const hasMultiplePages = $derived(Math.max(1, pager.totalPages) > 1);
   const busy = $derived(pending || refreshing);
+  let previousPage: number | null = null;
 
   $effect(() => {
-    const _page = pager.page;
-    void _page;
+    const page = pager.page;
+    const previous = previousPage;
+    previousPage = page;
+    if (previous === null || previous === page) return;
     scrollViewport?.scrollTo({ top: 0, left: 0 });
   });
 </script>

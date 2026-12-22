@@ -50,8 +50,8 @@
 {#if toasts.length > 0}
   <div class="pointer-events-none fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-[100] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
     {#each toasts as toast (toast.id)}
-      {@const lines = toastLines(toast)}
-      {@const duration = Math.max(1500, toast.durationMs ?? 3600)}
+      {const lines = $derived(toastLines(toast))}
+      {const duration = $derived(Math.max(1500, toast.durationMs ?? 3600))}
       <div
         role="status"
         aria-live="polite"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { ChevronLeft, ChevronRight } from "@lucide/svelte";
   import { useI18n } from "@/lib/i18n";
   import type { Pager } from "@/lib/types";
@@ -37,8 +38,8 @@
   const i18n = useI18n();
   const jumpInputId = $props.id();
   const totalPages = $derived(Math.max(1, pager.totalPages));
-  let jumpDraft = $state(String(pager.page));
-  let previousPage = $state(pager.page);
+  let jumpDraft = $state(untrack(() => String(pager.page)));
+  let previousPage = $state(untrack(() => pager.page));
 
   $effect.pre(() => {
     if (previousPage !== pager.page) {
@@ -108,7 +109,7 @@
       <div class="hidden items-center gap-0.5 sm:flex">
         {#each pageTokens as token (token)}
           {#if typeof token === "number"}
-            {@const active = token === pager.page}
+            {const active = $derived(token === pager.page)}
             <button
               type="button"
               disabled={disabled || active}

@@ -1,10 +1,20 @@
 import { untrack } from "svelte";
 import { useI18n } from "@/lib/i18n";
+import type { Pager, TvSeasonOption, TvSeriesSummary, Video } from "@/lib/types";
 import { normalizeForCompare } from "@/lib/subtitle-manager/path-utils";
 import { formatTimeWithLocale, resolveLocalizedText } from "@/lib/subtitle-manager/messages";
 
 import { createSubtitleManagerController } from "./controller";
-import { createSubtitleManagerSelectors } from "./selectors";
+import {
+  buildTvSeasonOptions,
+  filterTvVideosBySeason,
+  selectMovieVideos,
+  selectTvRootPath,
+  selectTvSeries,
+  selectTvSeriesVideos,
+  selectVideo,
+  shouldShowTvScanPrompt
+} from "./selectors";
 import { createInitialState, createStateSetters, reducer, type StateAction } from "./state";
 import type {
   SubtitleManagerController,
@@ -15,7 +25,51 @@ import type {
 } from "./types";
 
 export class SubtitleManagerStore {
+  #i18n = useI18n();
   #state = $state<SubtitleManagerState>(createInitialState());
+
+  // Granular derived values keep each selector's dependencies (and references) isolated.
+  #movieVideos = $derived(selectMovieVideos(this.#state.movieVideos));
+  #moviePager = $derived(this.#state.moviePager);
+  #tvPager = $derived(this.#state.tvSeriesPager);
+  #tvRootPath = $derived(selectTvRootPath(this.#state.directoryScan));
+  #selectedTvSeries = $derived(selectTvSeries(this.#state.tvSeriesRows, this.#state.selectedTvDirPath));
+  #selectedTvSeriesPath = $derived(this.#selectedTvSeries?.path ?? "");
+  #selectedTvSeriesVideos = $derived(
+    selectTvSeriesVideos(
+      this.#selectedTvSeriesPath,
+      this.#state.selectedTvDirPath,
+      this.#state.tvEpisodes,
+      this.#state.tvEpisodesPath,
+      this.#state.tvVideosRequestedPath
+    )
+  );
+  #tvSeasonOptions = $derived(buildTvSeasonOptions(this.#selectedTvSeriesVideos, this.#i18n.t));
+  #sortedTvVideos = $derived(
+    filterTvVideosBySeason(this.#selectedTvSeriesVideos, this.#tvSeasonOptions, this.#state.selectedTvSeason)
+  );
+  #selectedMovie = $derived(selectVideo(this.#movieVideos, this.#state.selectedVideoIdByType.movie));
+  #selectedTvVideo = $derived(selectVideo(this.#sortedTvVideos, this.#state.selectedVideoIdByType.tv));
+  #scanLastFinishedAt = $derived(this.#state.scanStatus?.lastFinishedAt);
+  #showTvScanPrompt = $derived(
+    shouldShowTvScanPrompt(
+      this.#state.tvSeriesRows,
+      this.#scanLastFinishedAt,
+      this.#state.directoryScan.generatedAt
+    )
+  );
+
+  get movieVideos(): Video[] { return this.#movieVideos; }
+  get moviePager(): Pager { return this.#moviePager; }
+  get tvPager(): Pager { return this.#tvPager; }
+  get tvRootPath(): string { return this.#tvRootPath; }
+  get selectedTvSeries(): TvSeriesSummary | null { return this.#selectedTvSeries; }
+  get selectedTvSeriesVideos(): Video[] { return this.#selectedTvSeriesVideos; }
+  get tvSeasonOptions(): TvSeasonOption[] { return this.#tvSeasonOptions; }
+  get sortedTvVideos(): Video[] { return this.#sortedTvVideos; }
+  get selectedMovie(): Video | null { return this.#selectedMovie; }
+  get selectedTvVideo(): Video | null { return this.#selectedTvVideo; }
+  get showTvScanPrompt(): boolean { return this.#showTvScanPrompt; }
 
   get state(): SubtitleManagerState {
     // Avoid tracking the whole state field; property reads on the proxy track individually.
@@ -42,7 +96,7 @@ export class SubtitleManagerStore {
   getState = () => this.state;
 
   get selectors(): SubtitleManagerSelectors {
-    return createSubtitleManagerSelectors(this.state, useI18n().t);
+    return this;
   }
 }
 

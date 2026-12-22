@@ -135,9 +135,12 @@
     return () => handler?.(false);
   });
 
+  let previousLogsPage: number | null = null;
   $effect(() => {
-    const _page = logsPager.page;
-    void _page;
+    const page = logsPager.page;
+    const previous = previousLogsPage;
+    previousLogsPage = page;
+    if (previous === null || previous === page) return;
     logsViewport?.scrollTo({ top: 0, left: 0 });
   });
 
@@ -198,7 +201,7 @@
       <!-- KPI Stat Grid -->
       <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {#each statCards as card (card.label)}
-          {@const Icon = card.icon}
+          {const Icon = $derived(card.icon)}
           <div
             class={cn(
               "surface-panel surface-transition relative overflow-hidden rounded-xl p-4 sm:p-5",

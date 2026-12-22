@@ -127,10 +127,11 @@
     {:else}
       <div class={CARD_GRID_CLASS}>
         {#each rows as row (row.key)}
-          {@const displayTitle = tvSeriesDisplayTitle(row, i18n.locale) || i18n.t("nav.tv")}
-          {@const subtitledVideoCount = Math.max(row.videoCount - row.noSubtitleCount, 0)}
-          {@const badgeTone =
-            row.noSubtitleCount > 0 ? "warning" : row.videoCount > 0 ? "success" : "default"}
+          {const displayTitle = $derived(tvSeriesDisplayTitle(row, i18n.locale) || i18n.t("nav.tv"))}
+          {const subtitledVideoCount = $derived(Math.max(row.videoCount - row.noSubtitleCount, 0))}
+          {const badgeTone = $derived(
+            row.noSubtitleCount > 0 ? "warning" : row.videoCount > 0 ? "success" : "default"
+          )}
           <LibraryPosterCard
             title={displayTitle}
             subtitle={row.latestEpisodeYear}

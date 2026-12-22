@@ -35,7 +35,7 @@
   }}
 >
   <span
-    aria-hidden
+    aria-hidden="true"
     class={cn(
       "pointer-events-none flex h-7 w-12 items-center rounded-full p-1 transition-colors",
       checked ? "bg-primary" : "bg-surface-subtle ring-1 ring-inset ring-input"

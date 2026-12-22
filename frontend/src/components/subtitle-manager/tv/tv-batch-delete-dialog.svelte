@@ -108,32 +108,29 @@
   let confirmOpen = $state(false);
   let deleting = $state(false);
 
-  let previousSource: {
-    open: boolean;
-    seriesVideos: Video[];
-    seasonOptions: TvSeasonOption[];
-    initialSeason?: string;
-    initialized: boolean;
-  } = untrack(() => ({ open, seriesVideos, seasonOptions, initialSeason, initialized: false }));
+  let previousSourceKey: string | null = null;
+
+  const sourceKey = $derived(
+    JSON.stringify([
+      open,
+      initialSeason ?? null,
+      seriesVideos.map((video) => video.id),
+      seasonOptions.map((option) => [option.value, option.season ?? null])
+    ])
+  );
 
   $effect(() => {
-    if (
-      !previousSource.initialized ||
-      previousSource.open !== open ||
-      previousSource.seriesVideos !== seriesVideos ||
-      previousSource.seasonOptions !== seasonOptions ||
-      previousSource.initialSeason !== initialSeason
-    ) {
-      previousSource = { open, seriesVideos, seasonOptions, initialSeason, initialized: true };
-      const preferredSeason = seasonOptions.find((option) => option.value === initialSeason)?.season;
-      selectedKeys = new SvelteSet(
-        open && preferredSeason != null
-          ? rows.filter((row) => row.season === preferredSeason).map((row) => row.key)
-          : []
-      );
-      confirmOpen = false;
-      deleting = false;
-    }
+    const key = sourceKey;
+    if (previousSourceKey === key) return;
+    previousSourceKey = key;
+    const preferredSeason = seasonOptions.find((option) => option.value === initialSeason)?.season;
+    selectedKeys = new SvelteSet(
+      open && preferredSeason != null
+        ? rows.filter((row) => row.season === preferredSeason).map((row) => row.key)
+        : []
+    );
+    confirmOpen = false;
+    deleting = false;
   });
 
   const selectedCount = $derived(selectedKeys.size);
