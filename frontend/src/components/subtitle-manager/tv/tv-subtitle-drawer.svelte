@@ -64,7 +64,7 @@
     onLoadBatchCandidates: () => Promise<Video[]>;
     onUploadBatch: (items: BatchSubtitleUploadItem[]) => Promise<BatchSubtitleUploadResult>;
     onDeleteBatch: (items: BatchSubtitleDeleteItem[]) => Promise<BatchSubtitleUploadResult>;
-    onSearchSubHDSeasonPacks?: (video: Video, opts?: { query?: string; season?: number }) => Promise<SubHDSeasonPacksResult>;
+    onSearchSubHDSeasonPacks?: (video: Video, opts?: { query?: string; season?: number; providerId?: string }) => Promise<SubHDSeasonPacksResult>;
     onPrepareSubHDSeason?: (options: SubHDSeasonPrepareOptions) => Promise<SubHDSeasonPrepareResult>;
     onInstallSubHDSeason?: (options: SubHDSeasonInstallOptions) => Promise<BatchSubtitleUploadResult>;
     onRefreshVideo?: (video: Video) => Promise<void>;

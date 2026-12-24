@@ -132,10 +132,10 @@
           type="button"
           size="sm"
           class="h-9 px-4 shadow-sm"
-          disabled={busy || batchPreparing || batchSummary.mapped === 0 || (sourceMode === "subhd" && !subhdCacheToken)}
+          disabled={busy || batchPreparing || batchSummary.mapped === 0 || (sourceMode === "provider" && !subhdCacheToken)}
           onclick={() => void submitSeasonBatch()}
         >
-          {sourceMode === "subhd" ? t("batch.subhd.installMapped") : t("common.upload")}
+          {sourceMode === "provider" ? t("batch.subhd.installMapped") : t("common.upload")}
         </Button>
       {/if}
     </div>

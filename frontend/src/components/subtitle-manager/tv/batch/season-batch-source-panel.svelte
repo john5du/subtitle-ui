@@ -15,7 +15,10 @@
     | "busy"
     | "uploading"
     | "batchPreparing"
-    | "subhdEnabled"
+    | "seasonPackEnabled"
+    | "seasonPackProviders"
+    | "selectedProviderId"
+    | "switchSeasonProvider"
     | "sourceMode"
     | "switchSourceMode"
     | "subhdQuery"
@@ -38,7 +41,10 @@
     busy,
     uploading,
     batchPreparing,
-    subhdEnabled,
+    seasonPackEnabled,
+    seasonPackProviders,
+    selectedProviderId,
+    switchSeasonProvider,
     sourceMode,
     switchSourceMode,
     subhdQuery,
@@ -58,22 +64,32 @@
 </script>
 
 <div class="space-y-5">
-  {#if subhdEnabled}
+  {#if seasonPackEnabled}
     <div class="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        disabled={busy || batchPreparing || uploading}
-        onclick={() => switchSourceMode("subhd")}
-        class={cn(
-          "surface-transition inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-60",
-          sourceMode === "subhd"
-            ? "bg-selection text-selection-foreground shadow-sm"
-            : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-        )}
-      >
-        <Globe class="h-4 w-4" />
-        <span>{t("batch.source.subhd")}</span>
-      </button>
+      {#each seasonPackProviders as provider (provider.id)}
+        <button
+          type="button"
+          disabled={busy || batchPreparing || uploading}
+          aria-pressed={sourceMode === "provider" && selectedProviderId === provider.id}
+          onclick={() => {
+            if (sourceMode === "provider") {
+              switchSeasonProvider(provider.id);
+            } else {
+              switchSeasonProvider(provider.id);
+              switchSourceMode("provider");
+            }
+          }}
+          class={cn(
+            "surface-transition inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-60",
+            sourceMode === "provider" && selectedProviderId === provider.id
+              ? "bg-selection text-selection-foreground shadow-sm"
+              : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+          )}
+        >
+          <Globe class="h-4 w-4" />
+          <span>{provider.name}</span>
+        </button>
+      {/each}
       <button
         type="button"
         disabled={busy || batchPreparing || uploading}
@@ -91,7 +107,7 @@
     </div>
   {/if}
 
-  {#if sourceMode === "subhd"}
+  {#if sourceMode === "provider"}
     <div class="space-y-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div class="flex min-w-0 flex-1 gap-2">
@@ -137,6 +153,10 @@
         </label>
       </div>
 
+      {#if selectedProviderId === "assrt"}
+        <p class="text-xs text-muted-foreground">{t("batch.assrt.candidatesHint")}</p>
+      {/if}
+
       {#if subhdTitlePage.doubanId}
         <p class="text-xs text-muted-foreground">
           {t("batch.subhd.titlePage", {
@@ -168,40 +188,64 @@
       {#if subhdResults.length > 0}
         <div class="space-y-2.5">
           {#each subhdResults.slice(0, 20) as item (item.sid)}
-            <button
-              type="button"
-              disabled={!item.installable || busy || batchPreparing || uploading}
-              aria-pressed={selectedSubhdSid === item.sid}
-              onclick={() => setSelectedSubhdSid(item.sid)}
-              class={cn(
-                "surface-transition flex w-full flex-col gap-1.5 rounded-xl border px-4 py-3 text-left text-sm",
-                selectedSubhdSid === item.sid
-                  ? "border-primary bg-selection text-selection-foreground shadow-sm"
-                  : "border-border/80 bg-card hover:border-border hover:bg-surface-subtle/70",
-                !item.installable && "opacity-50"
-              )}
-            >
-              <div class="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">{t("batch.subhd.packBadge")}</Badge>
-                <span class="font-semibold text-foreground">{item.version || item.title || item.sid}</span>
-                {#if item.format}
-                  <Badge variant="outline" class="font-mono text-[11px] uppercase">{item.format}</Badge>
+            <div class="flex items-stretch gap-1.5">
+              <button
+                type="button"
+                disabled={!item.installable || busy || batchPreparing || uploading}
+                aria-pressed={selectedSubhdSid === item.sid}
+                onclick={() => setSelectedSubhdSid(item.sid)}
+                class={cn(
+                  "surface-transition flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl border px-4 py-3 text-left text-sm",
+                  selectedSubhdSid === item.sid
+                    ? "border-primary bg-selection text-selection-foreground shadow-sm"
+                    : "border-border/80 bg-card hover:border-border hover:bg-surface-subtle/70",
+                  !item.installable && "opacity-50"
+                )}
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  {#if selectedProviderId === "subhd" || item.packCandidate || (item.fileCount ?? 0) > 1}
+                    <Badge variant="secondary">{t("batch.subhd.packBadge")}</Badge>
+                  {:else}
+                    <Badge variant="secondary">{t("batch.packCandidateBadge")}</Badge>
+                  {/if}
+                  <span class="min-w-0 truncate font-semibold text-foreground">{item.title || item.version || item.sid}</span>
+                  {#if item.format}
+                    <Badge variant="outline" class="font-mono text-[11px] uppercase">{item.format}</Badge>
+                  {/if}
+                  {#if !item.installable}
+                    <Badge variant="secondary">{t("download.notInstallable")}</Badge>
+                  {/if}
+                </div>
+                {#if item.version && item.version !== item.title}
+                  <p class="line-clamp-2 text-xs text-muted-foreground">{item.version}</p>
                 {/if}
-                {#if !item.installable}
-                  <Badge variant="secondary">{t("download.notInstallable")}</Badge>
-                {/if}
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                {#if item.langs && item.langs.length > 0}
-                  <span>{item.langs.join(" / ")}</span>
-                {/if}
-                {#if item.downloads}
-                  <span>
-                    {t("download.downloads")}: {item.downloads}
-                  </span>
-                {/if}
-              </div>
-            </button>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  {#if item.langs && item.langs.length > 0}
+                    <span>{item.langs.join(" / ")}</span>
+                  {/if}
+                  {#if item.fileCount && item.fileCount > 1}
+                    <span>{t("batch.packFiles", { count: item.fileCount })}</span>
+                  {/if}
+                  {#if item.downloads}
+                    <span>
+                      {t("download.downloads")}: {item.downloads}
+                    </span>
+                  {/if}
+                </div>
+              </button>
+              {#if item.pageUrl}
+                <a
+                  href={item.pageUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  class={cn(buttonVariants({ variant: "outline", size: "icon" }), "h-auto min-h-9 w-9 shrink-0")}
+                  title={t("download.openOnProvider")}
+                  aria-label={t("download.openOnProvider")}
+                >
+                  <ExternalLink class="h-3.5 w-3.5" />
+                </a>
+              {/if}
+            </div>
           {/each}
         </div>
       {/if}

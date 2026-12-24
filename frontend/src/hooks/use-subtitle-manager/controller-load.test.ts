@@ -316,3 +316,63 @@ describe("logs and refresh outcomes", () => {
     await refresh; expect(h.successes).toHaveLength(0); expect(h.errors).toHaveLength(1);
   });
 });
+
+describe("subtitle provider routing", () => {
+  test("generic provider actions route by providerId and default to subhd", async () => {
+    const h = harness();
+    const calls: { url: string; method: string; body?: RequestInit["body"] }[] = [];
+    const mockFetch = async (input: RequestInfo | URL, options?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, method: options?.method || "GET", body: options?.body });
+      if (url.includes("/season-packs") || url.includes("/search")) {
+        return Response.json({ provider: "assrt", query: "Show S01", season: 1, items: [] });
+      }
+      if (url.endsWith("/download")) {
+        return Response.json({ id: "sub" });
+      }
+      if (url.endsWith("/season-prepare")) {
+        return Response.json({ cacheToken: "cache", sid: "sid", fileName: "pack.zip", entries: [], suggestedMappings: [] });
+      }
+      if (url.endsWith("/season-install")) {
+        return Response.json({ results: [] });
+      }
+      if (url.includes("/api/videos/")) {
+        return Response.json({ id: "v1", mediaType: "movie", subtitles: [], updatedAt: "" });
+      }
+      return Response.json({ items: [], totalPages: 1 });
+    };
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation(Object.assign(mockFetch, { preconnect: globalThis.fetch.preconnect }));
+    const video = { id: "v1", mediaType: "movie", subtitles: [] } as unknown as Video;
+
+    await h.subtitles.searchSubHDSubtitles(video, { query: "Show S01", providerId: "assrt" });
+    await h.subtitles.searchSubHDSeasonPacks(video, { query: "Show S01", season: 1, providerId: "assrt" });
+    await h.subtitles.downloadSubHDSubtitle(video, "602333", { providerId: "assrt", archiveEntry: "a.srt" });
+    await h.subtitles.prepareSubHDSeasonPack({ providerId: "assrt", sid: "602333", videoIds: ["v1"], season: 1 });
+    await h.subtitles.installSubHDSeasonPack({
+      providerId: "assrt",
+      cacheToken: "cache",
+      mappings: [{ videoId: "v1", archiveEntry: "S01E01.srt" }]
+    });
+    await h.subtitles.searchSubHDSubtitles(video, { query: "legacy" });
+
+    const mutationCalls = calls.filter((call) => call.method === "POST");
+    expect(calls[0].url).toBe("/api/videos/v1/subtitles/providers/assrt/search?q=Show+S01");
+    expect(calls[1].url).toBe("/api/videos/v1/subtitles/providers/assrt/season-packs?q=Show+S01&season=1");
+    expect(calls.some((call) => call.url === "/api/videos/v1/subtitles/providers/assrt/download")).toBe(true);
+    expect(calls.some((call) => call.url === "/api/subtitles/providers/assrt/season-prepare")).toBe(true);
+    expect(calls.some((call) => call.url === "/api/subtitles/providers/assrt/season-install")).toBe(true);
+    expect(calls.some((call) => call.url === "/api/videos/v1/subtitles/providers/subhd/search?q=legacy")).toBe(true);
+
+    const downloadCall = mutationCalls.find((call) => call.url.endsWith("/download"));
+    const downloadBody = JSON.parse(String(downloadCall?.body || "{}"));
+    expect(downloadBody).toEqual({ sid: "602333", archiveEntry: "a.srt" });
+    const prepareCall = mutationCalls.find((call) => call.url.endsWith("/season-prepare"));
+    const prepareBody = JSON.parse(String(prepareCall?.body || "{}"));
+    expect(prepareBody.providerId).toBeUndefined();
+    expect(prepareBody.sid).toBe("602333");
+    const installCall = mutationCalls.find((call) => call.url.endsWith("/season-install"));
+    const installBody = JSON.parse(String(installCall?.body || "{}"));
+    expect(installBody.providerId).toBeUndefined();
+    expect(installBody.cacheToken).toBe("cache");
+  });
+});

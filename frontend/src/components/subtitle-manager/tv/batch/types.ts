@@ -9,7 +9,7 @@ import type {
   Video
 } from "@/lib/types";
 
-export type BatchSourceMode = "local" | "subhd";
+export type BatchSourceMode = "local" | "provider";
 
 export interface TvSeasonBatchUploadWorkspaceProps {
   busy: boolean;
@@ -20,7 +20,7 @@ export interface TvSeasonBatchUploadWorkspaceProps {
   selectedSeries?: TvSeriesSummary | null;
   selectedSeason?: string;
   seasonVideos?: Video[];
-  onSearchSubHDSeasonPacks?: (video: Video, opts?: { query?: string; season?: number }) => Promise<SubHDSeasonPacksResult>;
+  onSearchSubHDSeasonPacks?: (video: Video, opts?: { query?: string; season?: number; providerId?: string }) => Promise<SubHDSeasonPacksResult>;
   onPrepareSubHDSeason?: (options: SubHDSeasonPrepareOptions) => Promise<SubHDSeasonPrepareResult>;
   onInstallSubHDSeason?: (options: SubHDSeasonInstallOptions) => Promise<BatchSubtitleUploadResult>;
   /** Called after mapped install/upload finishes (success or partial failure). */

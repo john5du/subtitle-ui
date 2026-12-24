@@ -2,6 +2,8 @@ package app
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -644,5 +646,116 @@ func TestProviderAPIKeyDecryptFailurePreservesCiphertext(t *testing.T) {
 				t.Fatalf("original key should still decrypt, got %q err=%v", key, err)
 			}
 		})
+	}
+}
+
+func TestAssrtConfigDefaultsAndUpdate(t *testing.T) {
+	svc := newConfigService(t, config.Config{
+		AssrtEnabled: true,
+		AssrtToken:   "env-token",
+		AssrtBaseURL: "https://api.assrt.net",
+	})
+	defer func() {
+		_ = svc.Close()
+	}()
+
+	cfg, err := svc.GetAssrtConfig()
+	if err != nil {
+		t.Fatalf("get default assrt config: %v", err)
+	}
+	if !cfg.Enabled || cfg.BaseURL != "https://api.assrt.net" || cfg.DefaultBaseURL != "https://api.assrt.net" {
+		t.Fatalf("unexpected default config: %+v", cfg)
+	}
+	if cfg.Token != "" || !cfg.TokenSet {
+		t.Fatalf("token must be redacted on GET: %+v", cfg)
+	}
+	src, ok := svc.providers.Get("assrt")
+	if !ok || !src.Enabled() {
+		t.Fatalf("expected assrt provider enabled from env")
+	}
+
+	saved, err := svc.UpdateAssrtConfig(domain.AssrtConfigUpdate{
+		Enabled: true,
+		Token:   "runtime-token",
+		BaseURL: "https://api.example.com/",
+		Proxy:   "socks5://127.0.0.1:1080",
+	})
+	if err != nil {
+		t.Fatalf("update assrt config: %v", err)
+	}
+	if !saved.Enabled || saved.Token != "" || !saved.TokenSet || saved.BaseURL != "https://api.example.com" || saved.Proxy != "socks5://127.0.0.1:1080" {
+		t.Fatalf("unexpected saved config: %+v", saved)
+	}
+	raw := svc.rawAppSetting(settingAssrtToken)
+	if raw == "" || strings.Contains(raw, "runtime-token") {
+		t.Fatalf("stored assrt token should be encrypted, got %q", raw)
+	}
+
+	// Empty token keeps the previously stored token.
+	kept, err := svc.UpdateAssrtConfig(domain.AssrtConfigUpdate{
+		Enabled: true,
+		Token:   "",
+		BaseURL: "https://api.example.com",
+		Proxy:   "",
+	})
+	if err != nil {
+		t.Fatalf("update keeping token: %v", err)
+	}
+	if !kept.Enabled || !kept.TokenSet {
+		t.Fatalf("expected token kept: %+v", kept)
+	}
+	if !secretcrypt.IsEncrypted(svc.rawAppSetting(settingAssrtToken)) {
+		t.Fatalf("token should remain encrypted, got %q", svc.rawAppSetting(settingAssrtToken))
+	}
+	resolved, err := svc.resolveAssrtConfig()
+	if err != nil {
+		t.Fatalf("resolve assrt config: %v", err)
+	}
+	if resolved.Token != "runtime-token" {
+		t.Fatalf("stored token should be preserved when empty, got %q", resolved.Token)
+	}
+
+	if _, err := svc.UpdateAssrtConfig(domain.AssrtConfigUpdate{Enabled: true, BaseURL: "ftp://bad.example"}); !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("expected bad request for invalid base url, got %v", err)
+	}
+	after, err := svc.GetAssrtConfig()
+	if err != nil {
+		t.Fatalf("get after invalid update: %v", err)
+	}
+	if !after.Enabled || after.BaseURL != "https://api.example.com" || after.Proxy != "" {
+		t.Fatalf("invalid update should not overwrite config: %+v", after)
+	}
+
+	// Test connection uses the quota endpoint.
+	quotaSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/user/quota" || r.Header.Get("Authorization") != "Bearer probe-token" {
+			t.Fatalf("unexpected quota request path=%q auth=%q", r.URL.Path, r.Header.Get("Authorization"))
+		}
+		_, _ = w.Write([]byte(`{"status":0,"user":{"quota":18}}`))
+	}))
+	defer quotaSrv.Close()
+	res, err := svc.TestAssrtConfig(t.Context(), domain.AssrtConfigUpdate{BaseURL: quotaSrv.URL, Token: "probe-token"})
+	if err != nil {
+		t.Fatalf("test assrt config: %v", err)
+	}
+	if !res.OK || !strings.Contains(res.Message, "quota=18") {
+		t.Fatalf("unexpected test result: %+v", res)
+	}
+}
+
+func TestAssrtConfigRequiresTokenWhenEnabled(t *testing.T) {
+	svc := newConfigService(t, config.Config{})
+	defer func() {
+		_ = svc.Close()
+	}()
+	if _, err := svc.UpdateAssrtConfig(domain.AssrtConfigUpdate{Enabled: true, BaseURL: "https://api.assrt.net"}); !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("expected bad request without token, got %v", err)
+	}
+	cfg, err := svc.GetAssrtConfig()
+	if err != nil {
+		t.Fatalf("get config: %v", err)
+	}
+	if cfg.Enabled || cfg.TokenSet {
+		t.Fatalf("expected disabled config without token: %+v", cfg)
 	}
 }

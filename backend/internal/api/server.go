@@ -39,6 +39,8 @@ func NewServerWithConfig(service *app.Service, cfg config.Config) *Server {
 	s.mux.HandleFunc("/api/version", s.handleVersion)
 	s.mux.HandleFunc("/api/config/subtitle-conversion", s.handleSubtitleConversionConfig)
 	s.mux.HandleFunc("/api/config/subhd", s.handleSubHDConfig)
+	s.mux.HandleFunc("/api/config/assrt", s.handleAssrtConfig)
+	s.mux.HandleFunc("/api/config/assrt/test", s.handleAssrtConfigTest)
 	s.mux.HandleFunc("/api/config/sonarr", s.handleSonarrConfig)
 	s.mux.HandleFunc("/api/config/sonarr/test", s.handleSonarrConfigTest)
 	s.mux.HandleFunc("/api/config/jellyfin", s.handleJellyfinConfig)

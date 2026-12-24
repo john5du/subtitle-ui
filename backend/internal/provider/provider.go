@@ -11,6 +11,7 @@ import (
 // Built-in provider IDs. New providers define their own stable lowercase ID.
 const (
 	IDSubHD = "subhd"
+	IDAssrt = "assrt"
 )
 
 // Capability names reported by the provider discovery endpoint.
@@ -42,20 +43,30 @@ type TitlePackSource interface {
 	ListTitlePacks(ctx context.Context, titleID string) (*TitlePage, error)
 }
 
+// SeasonPackSource is an optional capability for providers that have no
+// title/collection page but can return season-pack candidates from search.
+type SeasonPackSource interface {
+	Source
+	SearchSeasonPacks(ctx context.Context, query string, season int, page int) (*SearchPage, error)
+}
+
 // SearchResult is one subtitle listing returned by any provider.
 // SID is the provider-scoped subtitle identifier.
 type SearchResult struct {
-	SID         string   `json:"sid"`
-	Title       string   `json:"title"`
-	Version     string   `json:"version"`
-	Langs       []string `json:"langs,omitempty"`
-	Format      string   `json:"format,omitempty"`
-	SourceTag   string   `json:"sourceTag,omitempty"`
-	Size        string   `json:"size,omitempty"`
-	Downloads   string   `json:"downloads,omitempty"`
-	Publisher   string   `json:"publisher,omitempty"`
-	DoubanID    string   `json:"doubanId,omitempty"`
-	Installable bool     `json:"installable"`
+	SID           string   `json:"sid"`
+	Title         string   `json:"title"`
+	Version       string   `json:"version"`
+	PageURL       string   `json:"pageUrl,omitempty"`
+	FileCount     int      `json:"fileCount,omitempty"`
+	PackCandidate bool     `json:"packCandidate,omitempty"`
+	Langs         []string `json:"langs,omitempty"`
+	Format        string   `json:"format,omitempty"`
+	SourceTag     string   `json:"sourceTag,omitempty"`
+	Size          string   `json:"size,omitempty"`
+	Downloads     string   `json:"downloads,omitempty"`
+	Publisher     string   `json:"publisher,omitempty"`
+	DoubanID      string   `json:"doubanId,omitempty"`
+	Installable   bool     `json:"installable"`
 }
 
 // SearchPage is a parsed search response.

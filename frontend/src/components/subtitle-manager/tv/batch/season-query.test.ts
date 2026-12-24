@@ -34,3 +34,20 @@ describe("scoreSeasonPackResult", () => {
     expect(scoreSeasonPackResult(blocked, 1)).toBeLessThan(0);
   });
 });
+
+describe("scoreSeasonPackResult pack candidates", () => {
+  test("prefers multi-file candidates from search-based providers", () => {
+    const base = {
+      sid: "1",
+      title: "Show S01",
+      version: "",
+      format: "srt",
+      langs: [],
+      installable: true
+    };
+    const candidate = { ...base, sid: "2", packCandidate: true, fileCount: 12 };
+    const single = { ...base, sid: "3", fileCount: 1 };
+    expect(scoreSeasonPackResult(candidate, 1)).toBeGreaterThan(scoreSeasonPackResult(single, 1));
+    expect(scoreSeasonPackResult(single, 1)).toBe(scoreSeasonPackResult(base, 1));
+  });
+});

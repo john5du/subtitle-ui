@@ -6,6 +6,7 @@
 
 - `provider.Source` — minimal provider: `ID()`, `Name()`, `Enabled()`, `Search(ctx, query, page)`, `Download(ctx, sid)`, `PageURL(sid)`.
 - `provider.TitlePackSource` — optional capability for season/collection pack listings from a title page (`ListTitlePacks`).
+- `provider.SeasonPackSource` — optional capability for providers without a title page that return season-pack search candidates (`SearchSeasonPacks`).
 - Shared types: `SearchResult` (`sid` is provider-scoped), `SearchPage`, `TitlePage`, `DownloadedFile`, `ResolvedSubtitle`.
 - Shared errors: `ErrDisabled`, `ErrRateLimited`, `ErrVerificationRequired`, `ErrDailyLimitReached`, `ErrTokenExpired`, archive errors, etc. Providers can attach user-facing guidance via `provider.MessageError{Category: ..., Message: ...}`.
 - `provider.ResolveInstallable` and `provider.Registry` are shared; `provider/httpx` provides base URL/proxy validation, proxy HTTP transports, and a rate limiter.
@@ -20,7 +21,7 @@
 - `PrepareSubtitlePack(ctx, opts)` / `InstallSubtitlePack(ctx, opts)`
 - `ListSubtitleProviders()` (discovery info + capabilities)
 
-Provenance is stored as `<providerId>:<sid>:<file>\n<pageUrl>` in `sourceDetail`; installs still go through `installPreparedSubtitle` (locks, backup, Jellyfin notify).
+Provenance is stored as `<providerId>:<sid>:<file>\n<pageUrl>` in `sourceDetail`; installs still go through `installPreparedSubtitle` (locks, backup, Jellyfin notify). Built-in providers: `subhd` (HTML search + download API, title-page season packs, WeChat verification gate) and `assrt` (assrt.net JSON API with user token; season batch returns search candidates via `SeasonPackSource`).
 
 REST surface:
 

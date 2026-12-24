@@ -59,7 +59,7 @@
 <div class="flex flex-wrap items-center justify-between gap-2">
   <div class="min-w-0 space-y-0.5">
     <p class="text-sm font-semibold">{t("batch.mappingStepTitle")}</p>
-    {#if sourceMode === "subhd" && subhdPackName}
+    {#if sourceMode === "provider" && subhdPackName}
       <p class="text-xs text-muted-foreground">{subhdPackName}</p>
     {/if}
     {#if sourceMode === "local" && batchInputFiles.length > 0}

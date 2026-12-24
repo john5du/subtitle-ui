@@ -28,6 +28,11 @@ type Config struct {
 	SubHDProxyURL         string
 	SubHDMinInterval      time.Duration
 	SubHDSearchMaxPages   int
+	AssrtEnabled          bool
+	AssrtToken            string
+	AssrtBaseURL          string
+	AssrtProxyURL         string
+	AssrtMinInterval      time.Duration
 	SonarrEnabled         bool
 	SonarrURL             string
 	SonarrAPIKey          string
@@ -112,6 +117,10 @@ func Load() Config {
 		SubHDProxyURL:         strings.TrimSpace(os.Getenv("SUBHD_PROXY")),
 		SubHDMinInterval:      parseDuration(os.Getenv("SUBHD_MIN_INTERVAL"), 3*time.Second),
 		SubHDSearchMaxPages:   parsePositiveInt(os.Getenv("SUBHD_SEARCH_MAX_PAGES"), 1),
+		AssrtToken:            strings.TrimSpace(os.Getenv("ASSRT_TOKEN")),
+		AssrtBaseURL:          getEnv("ASSRT_BASE_URL", "https://api.assrt.net"),
+		AssrtProxyURL:         strings.TrimSpace(os.Getenv("ASSRT_PROXY")),
+		AssrtMinInterval:      parseDuration(os.Getenv("ASSRT_MIN_INTERVAL"), 3*time.Second),
 		SonarrURL:             strings.TrimRight(strings.TrimSpace(os.Getenv("SONARR_URL")), "/"),
 		SonarrAPIKey:          strings.TrimSpace(os.Getenv("SONARR_API_KEY")),
 		JellyfinURL:           strings.TrimRight(strings.TrimSpace(os.Getenv("JELLYFIN_URL")), "/"),
@@ -126,6 +135,13 @@ func Load() Config {
 		ScanAutoEnabled:       parseBoolDefaultTrue(os.Getenv("SCAN_AUTO_ENABLED")),
 		ScanInterval:          clampScanInterval(parseDuration(os.Getenv("SCAN_INTERVAL"), DefaultScanInterval)),
 		LegacyMediaRoot:       legacyOnly,
+	}
+
+	// ASSRT: enabled when token is configured, unless ASSRT_ENABLED explicitly disables.
+	if cfg.AssrtToken != "" && cfg.AssrtBaseURL != "" {
+		cfg.AssrtEnabled = parseBoolDefaultTrue(os.Getenv("ASSRT_ENABLED"))
+	} else {
+		cfg.AssrtEnabled = false
 	}
 
 	// Sonarr: enabled when URL+key set, unless SONARR_ENABLED explicitly disables.

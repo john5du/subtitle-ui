@@ -24,6 +24,8 @@ var (
 	ErrEmptyID              = errors.New("empty subtitle id")
 	ErrEmptyQuery           = errors.New("empty search query")
 	ErrProvider             = errors.New("provider error")
+	ErrUnauthorized         = errors.New("provider authorization failed")
+	ErrNotFound             = errors.New("provider resource not found")
 )
 
 // MessageError attaches a user-facing message to a shared error category.

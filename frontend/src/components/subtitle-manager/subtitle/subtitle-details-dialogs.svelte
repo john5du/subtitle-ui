@@ -39,7 +39,7 @@
     showUploadButton: boolean;
     searchKeyword?: string;
     onPreviewSubtitle: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-    onSearchSubHD?: (video: Video, opts?: { query?: string; page?: number }) => Promise<SubHDSearchPage>;
+    onSearchSubHD?: (video: Video, opts?: { query?: string; page?: number; providerId?: string }) => Promise<SubHDSearchPage>;
     onDownloadSubHD?: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
   }
 

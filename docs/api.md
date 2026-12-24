@@ -27,6 +27,7 @@ These tools do not take a confirm token:
 - Library and scan: `list_videos`, `get_video`, `list_tv_series`, `version_info`, `scan_status`, `discover_directories`
 - Subtitles: `read_subtitle_content`, `read_subtitle_cues`, `normalize_plan_video`, `normalize_plan_season`
 - SubHD: `subhd_search`, `subhd_season_packs`, `subhd_season_prepare` (downloads the pack and suggests mappings; it does not install)
+- ASSRT: `assrt_search`, `assrt_season_prepare` (downloads the pack candidate and suggests mappings; it does not install)
 - Logs and backups: `list_operation_logs`, `get_operation_log`, `list_subtitle_backups`
 
 Mutating tools require the matching `*_preview` call and its `confirmToken` (HMAC, about 10 minutes). Send the same arguments to preview and apply. `scan_files` is mutating: it is not a read tool.
@@ -43,6 +44,8 @@ Mutating tools require the matching `*_preview` call and its `confirmToken` (HMA
 | `install_translated_cues_preview` | `install_translated_cues` |
 | `subhd_download_preview` | `subhd_download` |
 | `subhd_season_install_preview` | `subhd_season_install` |
+| `assrt_download_preview` | `assrt_download` |
+| `assrt_season_install_preview` | `assrt_season_install` |
 | `rollback_operation_preview` | `rollback_operation` |
 | `cleanup_subtitle_backups_preview` | `cleanup_subtitle_backups` |
 | `clear_operation_logs_preview` | `clear_operation_logs` |
@@ -69,6 +72,8 @@ The same rollback is available over REST at `POST /api/logs/{id}/rollback`. It r
 - `GET|PUT /api/config/subtitle-conversion` — `{ assTemplate, defaultAssTemplate, sourceEncodingDefault, updatedAt }`
 - `GET|PUT /api/config/scan` — `{ enabled, interval }` (Go duration, `1m`–`168h`; default on / `1h`)
 - `GET|PUT /api/config/subhd` — `{ enabled, baseUrl, proxy }`
+- `GET|PUT /api/config/assrt` — `{ enabled, token, tokenSet, baseUrl, proxy, defaultBaseUrl, updatedAt }` (`token` is never returned in full; empty `token` on PUT keeps the saved token)
+- `POST /api/config/assrt/test` — tests draft ASSRT settings against `/v1/user/quota`
 - `GET|PUT /api/config/sonarr` — `{ enabled, url, apiKey }` (`apiKey` omitted on GET with `apiKeySet`; empty PUT preserves stored key)
 - `POST /api/config/sonarr/test`
 - `GET|PUT /api/config/jellyfin` — `{ enabled, url, apiKey, pathMap }` (same `apiKey` masking behavior)
@@ -97,7 +102,7 @@ The same rollback is available over REST at `POST /api/logs/{id}/rollback`. It r
 
 ## Subtitle providers
 
-Providers are keyed by lowercase `providerId` (`subhd` is built in; the legacy `/providers/subhd/...` paths map to the same handlers).
+Providers are keyed by lowercase `providerId` (`subhd` and `assrt` are built in; the legacy `/providers/subhd/...` paths map to the same handlers).
 
 - `GET /api/subtitles/providers` → `{ items: [{ id, name, enabled, capabilities[] }] }` (capabilities: `search`, `download`, optional `season_packs`, `verification_gate`)
 - `GET /api/videos/{videoId}/subtitles/providers/{providerId}/search?q=&page=`

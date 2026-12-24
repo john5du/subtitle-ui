@@ -32,7 +32,6 @@
   } from "@/components/ui/alert-dialog";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
-  import ScrollArea from "@/components/ui/scroll-area.svelte";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
   import EmptyPanel from "../shared/empty-panel.svelte";
@@ -79,7 +78,6 @@
 
   const i18n = useI18n();
   let clearDialogOpen = $state(false);
-  let logsViewport = $state<HTMLDivElement | null>(null);
 
   const movieCount = $derived(directoryScan.movieCount || 0);
   const tvSeriesCount = $derived(directoryScan.tvSeriesCount || 0);
@@ -133,15 +131,6 @@
     const handler = onLogsDialogOpenChange;
     handler?.(true);
     return () => handler?.(false);
-  });
-
-  let previousLogsPage: number | null = null;
-  $effect(() => {
-    const page = logsPager.page;
-    const previous = previousLogsPage;
-    previousLogsPage = page;
-    if (previous === null || previous === page) return;
-    logsViewport?.scrollTo({ top: 0, left: 0 });
   });
 
   async function confirmClearLogs() {
@@ -329,54 +318,52 @@
           </div>
         </div>
 
-        <div class="relative min-h-[16rem]">
-          <ScrollArea bind:viewport={logsViewport} class={cn("max-h-[34rem]", pending.logs && "is-pending")}>
-            <ul class="divide-y divide-border">
-              {#each logs as log (log.id)}
-                <li
-                  class="surface-transition flex flex-col gap-1.5 px-4 py-3.5 hover:bg-surface-subtle/50 sm:px-5"
-                >
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex min-w-0 items-center gap-2">
-                      <span class="text-sm font-medium text-foreground">{log.action}</span>
-                      <Badge
-                        variant={log.status === "ok" ? "success" : log.status === "error" ? "destructive" : "secondary"}
-                        class="px-2 py-0 text-[11px]"
-                      >
-                        {log.status}
-                      </Badge>
-                    </div>
-                    <span class="shrink-0 font-mono text-xs text-foreground-subtle">
-                      {formatTime(log.timestamp)}
-                    </span>
+        <div class="relative">
+          <ul class={cn("divide-y divide-border", pending.logs && "is-pending")}>
+            {#each logs as log (log.id)}
+              <li
+                class="surface-transition flex flex-col gap-1.5 px-4 py-3.5 hover:bg-surface-subtle/50 sm:px-5"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <span class="text-sm font-medium text-foreground">{log.action}</span>
+                    <Badge
+                      variant={log.status === "ok" ? "success" : log.status === "error" ? "destructive" : "secondary"}
+                      class="px-2 py-0 text-[11px]"
+                    >
+                      {log.status}
+                    </Badge>
                   </div>
-                  <p class="break-all font-mono text-xs text-muted-foreground">
-                    {log.targetPath || log.videoId || "-"}
+                  <span class="shrink-0 font-mono text-xs text-foreground-subtle">
+                    {formatTime(log.timestamp)}
+                  </span>
+                </div>
+                <p class="break-all font-mono text-xs text-muted-foreground">
+                  {log.targetPath || log.videoId || "-"}
+                </p>
+                {#if log.message}
+                  <p class="break-all text-xs text-foreground-subtle">
+                    {i18n.t("logs.details", { details: log.message })}
                   </p>
-                  {#if log.message}
-                    <p class="break-all text-xs text-foreground-subtle">
-                      {i18n.t("logs.details", { details: log.message })}
-                    </p>
-                  {/if}
-                </li>
-              {/each}
-              {#if logs.length === 0}
-                <li>
-                  <EmptyPanel class="min-h-[14rem] border-0 bg-transparent" padded>
-                    {logsAction
-                      ? i18n.t("logs.emptyFiltered", { action: logsAction })
-                      : i18n.t("logs.empty")}
-                  </EmptyPanel>
-                </li>
-              {/if}
-            </ul>
-          </ScrollArea>
+                {/if}
+              </li>
+            {/each}
+            {#if logs.length === 0}
+              <li>
+                <EmptyPanel class="min-h-[14rem] border-0 bg-transparent" padded>
+                  {logsAction
+                    ? i18n.t("logs.emptyFiltered", { action: logsAction })
+                    : i18n.t("logs.empty")}
+                </EmptyPanel>
+              </li>
+            {/if}
+          </ul>
           {#if pending.logs}
             <PanelLoadingOverlay label={i18n.t("logs.refreshing")} />
           {/if}
         </div>
 
-        <div class="px-2 pb-1">
+        <div class="border-t border-border/60 px-2 pb-1">
           <PagerView pager={logsPager} onSetPage={onSetLogsPage} disabled={pending.logs} />
         </div>
       </section>

@@ -48,6 +48,13 @@ cd frontend && bun run build   # static export → frontend/out
   - Upstream media statuses 2xx / 404 / 416 passed through on progressive/segments; no playback progress reporting
   - `STREAM_TICKET_SECRET` is required in production; development falls back to `ADMIN_TOKEN`. `STREAM_TICKET_TTL` defaults to 15m.
   - `SETTINGS_SECRET` encrypts stored Sonarr/Jellyfin API keys. Empty → `ADMIN_TOKEN`. Decrypt tries SETTINGS_SECRET then ADMIN_TOKEN (safe to rotate). Encrypt failure is an error (never stores plaintext).
+- ASSRT (assrt.net) subtitle provider (optional, enabled when token set):
+  - Official JSON API `https://api.assrt.net` (mirror `https://api.makedie.me`); token from assrt.net user panel.
+  - Env: `ASSRT_ENABLED` (auto), `ASSRT_TOKEN`, `ASSRT_BASE_URL`, `ASSRT_PROXY`, `ASSRT_MIN_INTERVAL` (default `3s`).
+  - Runtime config (DB overrides env, no restart): `GET/PUT /api/config/assrt` `{ enabled, token, tokenSet, baseUrl, proxy, defaultBaseUrl }`; `POST /api/config/assrt/test` (quota check). Token encrypted at rest and redacted on GET; blank PUT token keeps saved token.
+  - Registered provider id `assrt`; generic `/api/videos/{id}/subtitles/providers/assrt/search|download` and `/api/subtitles/providers/assrt/season-prepare|season-install` work.
+  - TV season batch uses `SeasonPackSource` season search candidates (no title page / Douban id). MCP: `assrt_search`, `assrt_download_preview`/`assrt_download`, `assrt_season_prepare`, `assrt_season_install_preview`/`assrt_season_install`.
+  - Settings → Providers → ASSRT panel (token, base URL, proxy, test connection). Frontend subtitle download dialog switches enabled providers via `GET /api/subtitles/providers`.
 - SubHD auto-download (backend, default **on**):
   - Env bootstrap: `SUBHD_ENABLED=false` to disable; `SUBHD_BASE_URL`; `SUBHD_PROXY=socks5://host:port`
   - Runtime config (DB overrides env, no restart): `GET/PUT /api/config/subhd` `{ enabled, baseUrl, proxy }` (GET also includes `parse` HTML telemetry)

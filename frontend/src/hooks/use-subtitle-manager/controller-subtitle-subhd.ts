@@ -14,6 +14,10 @@ import { ApiRequestError, requestPayload } from "@/lib/subtitle-manager/api-clie
 import type { ControllerRuntime } from "./controller-runtime";
 import type { SubtitleRefresh } from "./controller-subtitle-refresh";
 
+function normalizeProviderId(providerId?: string) {
+  return providerId?.trim() || "subhd";
+}
+
 export function createSubtitleSubHDActions(
   runtime: ControllerRuntime,
   refresh: SubtitleRefresh
@@ -28,7 +32,7 @@ export function createSubtitleSubHDActions(
   } = runtime;
   const { refreshAfterSubtitleMutation, refreshTvAfterBatch } = refresh;
 
-  async function searchSubHDSubtitles(video: Video, opts: { query?: string; page?: number } = {}) {
+  async function searchSubHDSubtitles(video: Video, opts: { query?: string; page?: number; providerId?: string } = {}) {
     const params = new URLSearchParams();
     const query = (opts.query ?? "").trim();
     if (query) {
@@ -38,11 +42,12 @@ export function createSubtitleSubHDActions(
       params.set("page", String(opts.page));
     }
     const qs = params.toString();
-    const path = `/api/videos/${video.id}/subtitles/providers/subhd/search${qs ? `?${qs}` : ""}`;
+    const providerId = normalizeProviderId(opts.providerId);
+    const path = `/api/videos/${video.id}/subtitles/providers/${encodeURIComponent(providerId)}/search${qs ? `?${qs}` : ""}`;
     return requestPayload<SubHDSearchPage>(path);
   }
 
-  async function searchSubHDSeasonPacks(video: Video, opts: { query?: string; season?: number } = {}) {
+  async function searchSubHDSeasonPacks(video: Video, opts: { query?: string; season?: number; providerId?: string } = {}) {
     const params = new URLSearchParams();
     const query = (opts.query ?? "").trim();
     if (query) {
@@ -52,11 +57,13 @@ export function createSubtitleSubHDActions(
       params.set("season", String(opts.season));
     }
     const qs = params.toString();
-    const path = `/api/videos/${video.id}/subtitles/providers/subhd/season-packs${qs ? `?${qs}` : ""}`;
+    const providerId = normalizeProviderId(opts.providerId);
+    const path = `/api/videos/${video.id}/subtitles/providers/${encodeURIComponent(providerId)}/season-packs${qs ? `?${qs}` : ""}`;
     return requestPayload<SubHDSeasonPacksResult>(path);
   }
 
   async function downloadSubHDSubtitle(video: Video, sid: string, options: SubHDDownloadOptions = {}) {
+    const providerId = normalizeProviderId(options.providerId);
     const previousSubtitleCount = video.subtitles.length;
     setSubtitleActionPending({
       kind: "download",
@@ -74,7 +81,7 @@ export function createSubtitleSubHDActions(
       if (options.archiveEntry?.trim()) {
         body.archiveEntry = options.archiveEntry.trim();
       }
-      await requestPayload(`/api/videos/${video.id}/subtitles/providers/subhd/download`, {
+      await requestPayload(`/api/videos/${video.id}/subtitles/providers/${encodeURIComponent(providerId)}/download`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
@@ -86,7 +93,7 @@ export function createSubtitleSubHDActions(
       if (error instanceof ApiRequestError && error.code === "archive_multiple_entries") {
         throw error;
       }
-      reportRequestError("error.subhdDownloadFailed", error);
+      reportRequestError("error.providerDownloadFailed", error);
       return false;
     } finally {
       endUpload();
@@ -95,9 +102,10 @@ export function createSubtitleSubHDActions(
   }
 
   async function prepareSubHDSeasonPack(options: SubHDSeasonPrepareOptions) {
+    const providerId = normalizeProviderId(options.providerId);
     beginUpload("status.downloadingSubtitle");
     try {
-      return await requestPayload<SubHDSeasonPrepareResult>("/api/subtitles/providers/subhd/season-prepare", {
+      return await requestPayload<SubHDSeasonPrepareResult>(`/api/subtitles/providers/${encodeURIComponent(providerId)}/season-prepare`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -111,7 +119,7 @@ export function createSubtitleSubHDActions(
         })
       });
     } catch (error) {
-      reportRequestError("error.subhdDownloadFailed", error);
+      reportRequestError("error.providerDownloadFailed", error);
       throw error;
     } finally {
       endUpload();
@@ -119,6 +127,7 @@ export function createSubtitleSubHDActions(
   }
 
   async function installSubHDSeasonPack(options: SubHDSeasonInstallOptions): Promise<BatchSubtitleUploadResult> {
+    const providerId = normalizeProviderId(options.providerId);
     const mappings = options.mappings || [];
     if (mappings.length === 0) {
       return { total: 0, success: 0, failed: 0, errors: [] };
@@ -131,7 +140,7 @@ export function createSubtitleSubHDActions(
     const errors: string[] = [];
     let success = 0;
     try {
-      const result = await requestPayload<SubHDSeasonInstallResult>("/api/subtitles/providers/subhd/season-install", {
+      const result = await requestPayload<SubHDSeasonInstallResult>(`/api/subtitles/providers/${encodeURIComponent(providerId)}/season-install`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

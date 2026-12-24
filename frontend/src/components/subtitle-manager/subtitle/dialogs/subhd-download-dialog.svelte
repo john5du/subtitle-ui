@@ -1,7 +1,14 @@
 <script lang="ts">
   import { Download, ExternalLink, Search, CloudUpload } from "@lucide/svelte";
 
-  import type { SubHDConfig, SubHDDownloadOptions, SubHDSearchPage, SubHDSearchResult, Video } from "@/lib/types";
+  import type {
+    SubHDConfig,
+    SubHDDownloadOptions,
+    SubHDSearchPage,
+    SubHDSearchResult,
+    SubtitleProviderInfo,
+    Video
+  } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
   import { ApiRequestError, requestPayload } from "@/lib/subtitle-manager/api-client";
   import { buildSubtitleSearchLinks, buildSubtitleSearchLinksByKeyword } from "@/lib/subtitle-search";
@@ -32,7 +39,7 @@
     video: Video | null;
     busy: boolean;
     downloading: boolean;
-    onSearch: (video: Video, opts?: { query?: string; page?: number }) => Promise<SubHDSearchPage>;
+    onSearch: (video: Video, opts?: { query?: string; page?: number; providerId?: string }) => Promise<SubHDSearchPage>;
     onDownload: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
     /** Optional keyword for external search links (defaults to video title/year). */
     searchKeyword?: string;
@@ -64,6 +71,9 @@
   let page = $state<SubHDSearchPage | null>(null);
   let activeSid = $state<string | null>(null);
   let subhdBase = $state(DEFAULT_SUBHD_BASE);
+  let providers = $state<SubtitleProviderInfo[]>([]);
+  let providerId = $state("subhd");
+  let noProviders = $state(false);
   let entryPickerOpen = $state(false);
   let entryPickSid = $state("");
   let entryPickEntries = $state<ZipSubtitleEntry[]>([]);
@@ -94,12 +104,26 @@
   });
 
   const showFallback = $derived(Boolean(onUploadLocal || externalLinks));
+  const selectedProvider = $derived(providers.find((provider) => provider.id === providerId) ?? null);
+
+  function detailHref(item: SubHDSearchResult) {
+    if (item.pageUrl) {
+      return item.pageUrl;
+    }
+    if (providerId === "subhd") {
+      return `${subhdBase}/a/${encodeURIComponent(item.sid)}`;
+    }
+    return "";
+  }
 
   async function runSearch(videoTarget: Video, nextQuery: string) {
     loading = true;
     error = "";
     try {
-      const result = await onSearch(videoTarget, { query: nextQuery.trim() || undefined });
+      const result = await onSearch(videoTarget, {
+        query: nextQuery.trim() || undefined,
+        providerId
+      });
       page = {
         ...result,
         items: Array.isArray(result.items) ? result.items : []
@@ -109,7 +133,13 @@
       }
     } catch (err) {
       page = null;
-      error = err instanceof Error ? err.message : String(err);
+      const message = err instanceof Error ? err.message : String(err);
+      if (/provider disabled/i.test(message)) {
+        noProviders = true;
+        error = "";
+      } else {
+        error = message;
+      }
     } finally {
       loading = false;
     }
@@ -126,21 +156,42 @@
     query = "";
     page = null;
     error = "";
+    noProviders = false;
+    loading = true;
     activeSid = null;
     entryPickerOpen = false;
     entryPickSid = "";
     entryPickEntries = [];
     selectedEntryId = "";
     void (async () => {
-      try {
-        const cfg = await requestPayload<SubHDConfig>("/api/config/subhd");
-        if (cancelled) return;
+      const [providersResult, cfgResult] = await Promise.allSettled([
+        requestPayload<{ items: SubtitleProviderInfo[] }>("/api/subtitles/providers"),
+        requestPayload<SubHDConfig>("/api/config/subhd")
+      ]);
+      if (cancelled) return;
+      if (cfgResult.status === "fulfilled") {
+        const cfg = cfgResult.value;
         const base = (cfg.baseUrl || cfg.defaultBaseUrl || DEFAULT_SUBHD_BASE).replace(/\/+$/, "");
         subhdBase = base || DEFAULT_SUBHD_BASE;
-      } catch {
-        if (!cancelled) subhdBase = DEFAULT_SUBHD_BASE;
+      } else {
+        subhdBase = DEFAULT_SUBHD_BASE;
       }
-      if (cancelled) return;
+      if (providersResult.status !== "fulfilled") {
+        providers = [{ id: "subhd", name: "SubHD", enabled: true }];
+      } else {
+        const available = (providersResult.value.items || []).filter((provider) => provider.enabled);
+        providers = available;
+        if (available.length === 0) {
+          noProviders = true;
+          loading = false;
+          return;
+        }
+      }
+      const preferred =
+        providers.find((provider) => provider.id === providerId) ??
+        providers.find((provider) => provider.id === "subhd") ??
+        providers[0];
+      providerId = preferred.id;
       await runSearch(currentVideo, "");
     })();
     return () => {
@@ -156,13 +207,31 @@
     await runSearch(video, query);
   }
 
+  async function switchProvider(nextProviderId: string) {
+    if (!video || loading || busy || downloading || nextProviderId === providerId) {
+      return;
+    }
+    providerId = nextProviderId;
+    page = null;
+    error = "";
+    activeSid = null;
+    entryPickerOpen = false;
+    entryPickSid = "";
+    entryPickEntries = [];
+    selectedEntryId = "";
+    await runSearch(video, query);
+  }
+
   async function handleDownload(item: SubHDSearchResult, archiveEntry?: string) {
     if (!video || !item.installable || busy || downloading) {
       return;
     }
     activeSid = item.sid;
     try {
-      const ok = await onDownload(video, item.sid, archiveEntry ? { archiveEntry } : undefined);
+      const ok = await onDownload(video, item.sid, {
+        providerId,
+        ...(archiveEntry ? { archiveEntry } : {})
+      });
       if (ok) {
         entryPickerOpen = false;
         onOpenChange(false);
@@ -191,7 +260,10 @@
     }
     entryPickBusy = true;
     try {
-      const ok = await onDownload(video, entryPickSid, { archiveEntry: entry.archiveEntry || entry.path });
+      const ok = await onDownload(video, entryPickSid, {
+        providerId,
+        archiveEntry: entry.archiveEntry || entry.path
+      });
       if (ok) {
         entryPickerOpen = false;
         onOpenChange(false);
@@ -205,7 +277,10 @@
 
   const videoName = $derived(video?.title || video?.fileName || "");
   const locked = $derived(Boolean(busy || downloading || loading));
-  const entryPickerFileName = $derived(entryPickSid ? `SubHD ${entryPickSid}` : "SubHD");
+  const searchLocked = $derived(Boolean(locked || noProviders));
+  const entryPickerFileName = $derived(
+    entryPickSid ? `${selectedProvider?.name || "Subtitle"} ${entryPickSid}` : selectedProvider?.name || "Subtitle"
+  );
 </script>
 
 <Dialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
@@ -233,14 +308,14 @@
             value={query}
             oninput={(event) => (query = event.currentTarget.value)}
             placeholder={i18n.t("download.searchPlaceholder")}
-            disabled={locked}
+            disabled={searchLocked}
           />
           <Button
             type="submit"
             variant="outline"
             size="sm"
             class="shrink-0 gap-1.5 px-3"
-            disabled={locked}
+            disabled={searchLocked}
           >
             {#if loading}
               <SpinnerIcon class="h-3.5 w-3.5" />
@@ -250,6 +325,28 @@
             <span>{i18n.t("common.search")}</span>
           </Button>
         </form>
+
+        {#if providers.length > 0}
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-muted-foreground">{i18n.t("download.source")}</span>
+            {#each providers as provider (provider.id)}
+              <button
+                type="button"
+                disabled={searchLocked}
+                aria-pressed={providerId === provider.id}
+                onclick={() => void switchProvider(provider.id)}
+                class={cn(
+                  "surface-transition inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium disabled:opacity-60",
+                  providerId === provider.id
+                    ? "bg-selection text-selection-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                )}
+              >
+                {provider.name}
+              </button>
+            {/each}
+          </div>
+        {/if}
 
         {#if page?.query}
           <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -274,7 +371,14 @@
       </div>
 
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {#if loading && !page}
+        {#if noProviders}
+          <div class="surface-panel flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-xl p-6 text-center">
+            <p class="text-sm font-medium text-foreground">{i18n.t("download.noProvidersTitle")}</p>
+            <p class="max-w-md text-xs leading-relaxed text-muted-foreground">
+              {i18n.t("download.noProvidersHint")}
+            </p>
+          </div>
+        {:else if loading && !page}
           <div class="surface-panel flex min-h-0 flex-1 items-center justify-center rounded-xl p-6">
             <InlinePending label={i18n.t("download.searching")} />
           </div>
@@ -339,16 +443,18 @@
                   </div>
 
                   <div class="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <a
-                      href={`${subhdBase}/a/${encodeURIComponent(item.sid)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      class={cn(buttonVariants({ variant: "outline", size: "icon" }), "h-8 w-8")}
-                      title={i18n.t("download.openOnSubHD")}
-                      aria-label={i18n.t("download.openOnSubHD")}
-                    >
-                      <ExternalLink class="h-3.5 w-3.5" />
-                    </a>
+                    {#if detailHref(item)}
+                      <a
+                        href={detailHref(item)}
+                        target="_blank"
+                        rel="noreferrer"
+                        class={cn(buttonVariants({ variant: "outline", size: "icon" }), "h-8 w-8")}
+                        title={i18n.t("download.openOnProvider")}
+                        aria-label={i18n.t("download.openOnProvider")}
+                      >
+                        <ExternalLink class="h-3.5 w-3.5" />
+                      </a>
+                    {/if}
                     <Button
                       type="button"
                       size="sm"

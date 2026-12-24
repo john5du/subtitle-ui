@@ -6,8 +6,10 @@ import type {
   BatchSubtitleUploadResult,
   SubHDSearchResult,
   SubHDSeasonSuggestedMapping,
+  SubtitleProviderInfo,
   Video
 } from "@/lib/types";
+import { requestPayload } from "@/lib/subtitle-manager/api-client";
 import { emitToast } from "@/lib/toast";
 import { buildSubtitleSearchLinksByKeyword } from "@/lib/subtitle-search";
 import type { ZipSubtitleEntry } from "@/lib/subtitle-zip";
@@ -47,11 +49,21 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
   const uploading = $derived(props.uploading);
   const uploadingMessage = $derived(props.uploadingMessage);
   const autoSearchOnMount = $derived(props.autoSearchOnMount ?? false);
-  const subhdEnabled = $derived(
+  const seasonCallbacksEnabled = $derived(
     Boolean(props.onSearchSubHDSeasonPacks && props.onPrepareSubHDSeason && props.onInstallSubHDSeason)
   );
+  let seasonPackProviders = $state.raw<SubtitleProviderInfo[]>([]);
+  let providersLoaded = $state(false);
+  let providersRequested = false;
+  let selectedProviderId = $state("");
+  const seasonPackEnabled = $derived(
+    seasonCallbacksEnabled && providersLoaded && seasonPackProviders.length > 0
+  );
+  const providerName = $derived(
+    seasonPackProviders.find((provider) => provider.id === selectedProviderId)?.name || "SubHD"
+  );
 
-  let sourceMode = $state<BatchSourceMode>(untrack(() => (subhdEnabled ? "subhd" : "local")));
+  let sourceMode = $state<BatchSourceMode>("local");
   let batchPreparing = $state(false);
   let batchInputFiles = $state.raw<File[]>([]);
   let batchRawEntries = $state.raw<ZipSubtitleEntry[]>([]);
@@ -84,7 +96,31 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
   );
 
   $effect(() => {
-    if (!subhdEnabled && sourceMode === "subhd") {
+    if (providersRequested || !seasonCallbacksEnabled) {
+      return;
+    }
+    providersRequested = true;
+    void (async () => {
+      try {
+        const result = await requestPayload<{ items: SubtitleProviderInfo[] }>("/api/subtitles/providers");
+        const list = (result.items || []).filter(
+          (provider) => provider.enabled && (provider.capabilities || []).includes("season_packs")
+        );
+        seasonPackProviders = list;
+        if (!selectedProviderId) {
+          selectedProviderId =
+            list.find((provider) => provider.id === "subhd")?.id || list[0]?.id || "";
+        }
+      } catch {
+        seasonPackProviders = [];
+      } finally {
+        providersLoaded = true;
+      }
+    })();
+  });
+
+  $effect(() => {
+    if (providersLoaded && !seasonPackEnabled && sourceMode === "provider") {
       sourceMode = "local";
     }
   });
@@ -151,7 +187,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     const defaultSeason = seasonNumber > 0 ? seasonNumber : 0;
 
     // SubHD prepare: trust server suggestedMappings (prefs already applied server-side).
-    if (sourceMode === "subhd" && subhdCacheToken) {
+    if (sourceMode === "provider" && subhdCacheToken) {
       return buildSeasonBatchRowViews(
         buildSeasonBatchRowsFromSubHDSuggestions(batchRawEntries, subhdSuggestions, defaultSeason),
         batchCandidates
@@ -176,7 +212,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
 
   const batchSummary = $derived(summarizeSeasonBatchRows(batchRows));
   const filteredBatchRows = $derived(filterSeasonBatchRowViews(batchRows, batchFilter));
-  const showMappingStep = $derived(batchRawEntries.length > 0 && (sourceMode !== "subhd" || Boolean(subhdCacheToken)));
+  const showMappingStep = $derived(batchRawEntries.length > 0 && (sourceMode !== "provider" || Boolean(subhdCacheToken)));
   const showSelectStep = $derived(!showMappingStep);
 
   function setBatchLanguagePreference(value: BatchLanguagePreference) {
@@ -326,7 +362,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
 
   function backToSelectStep() {
     resetPreparedState();
-    if (sourceMode === "subhd") {
+    if (sourceMode === "provider") {
       batchNotices = [];
     }
   }
@@ -340,11 +376,30 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     subhdResults = [];
     selectedSubhdSid = "";
     subhdTitlePage = {};
+    batchNotices = [];
+    if (mode === "provider" && selectedProviderId && providersLoaded) {
+      void searchSubHDSeason();
+    }
+  }
+
+  function switchSeasonProvider(nextProviderId: string) {
+    if (!nextProviderId || nextProviderId === selectedProviderId) {
+      return;
+    }
+    selectedProviderId = nextProviderId;
+    resetPreparedState();
+    subhdResults = [];
+    selectedSubhdSid = "";
+    subhdTitlePage = {};
+    batchNotices = [];
+    if (sourceMode === "provider" && seasonPackEnabled) {
+      void searchSubHDSeason();
+    }
   }
 
   async function searchSubHDSeason(queryOverride?: string) {
     const onSearch = props.onSearchSubHDSeasonPacks;
-    if (!onSearch) {
+    if (!onSearch || !selectedProviderId) {
       return;
     }
     subhdSearching = true;
@@ -365,7 +420,8 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       const effectiveQuery = (queryOverride ?? subhdQuery).trim();
       const page = await onSearch(anchor, {
         query: effectiveQuery || undefined,
-        season: seasonNumber >= 0 ? seasonNumber : undefined
+        season: seasonNumber >= 0 ? seasonNumber : undefined,
+        providerId: selectedProviderId
       });
       const items = Array.isArray(page.items) ? [...page.items] : [];
       items.sort((a, b) => scoreSeasonPackResult(b, seasonNumber) - scoreSeasonPackResult(a, seasonNumber));
@@ -400,17 +456,19 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
 
   $effect(() => {
     void autoSearchOnMount;
-    void subhdEnabled;
+    void providersLoaded;
+    void seasonPackEnabled;
+    void selectedProviderId;
     void (selectedSeries?.key ?? "");
     void selectedSeason;
     void autoSearchQuery;
-    if (!autoSearchOnMount || !subhdEnabled || autoSearchStarted) {
+    if (!autoSearchOnMount || !providersLoaded || !seasonPackEnabled || !selectedProviderId || autoSearchStarted) {
       return;
     }
     autoSearchStarted = true;
     const query = autoSearchQuery;
     untrack(() => {
-      sourceMode = "subhd";
+      sourceMode = "provider";
       subhdQuery = query;
       void searchSubHDSeason(query);
     });
@@ -449,6 +507,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       batchCandidates = candidates;
 
       const prepared = await onPrepare({
+        providerId: selectedProviderId,
         sid,
         videoIds: candidates.map((video) => video.id),
         season: seasonNumber > 0 ? seasonNumber : undefined,
@@ -500,7 +559,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     }
     const label = batchLabel.trim();
 
-    if (sourceMode === "subhd") {
+    if (sourceMode === "provider") {
       const onInstall = props.onInstallSubHDSeason;
       if (!onInstall || !subhdCacheToken) {
         batchBlockingError = t("batch.subhd.prepareFirst");
@@ -529,7 +588,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
         return;
       }
       batchBlockingError = "";
-      const result = await onInstall({ cacheToken: subhdCacheToken, mappings });
+      const result = await onInstall({ providerId: selectedProviderId, cacheToken: subhdCacheToken, mappings });
       batchResult = result;
       return;
     }
@@ -667,9 +726,19 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       return skipExisting;
     },
     setSkipExisting,
-    get subhdEnabled() {
-      return subhdEnabled;
+    get seasonPackEnabled() {
+      return seasonPackEnabled;
     },
+    get seasonPackProviders() {
+      return seasonPackProviders;
+    },
+    get selectedProviderId() {
+      return selectedProviderId;
+    },
+    get providerName() {
+      return providerName;
+    },
+    switchSeasonProvider,
     get externalSearchLinks() {
       return externalSearchLinks;
     },

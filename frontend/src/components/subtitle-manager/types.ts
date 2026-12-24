@@ -60,7 +60,7 @@ export interface SubtitleDetailsPanelProps {
   onOffsetSubtitle: (video: Video, subtitle: Subtitle, offsetMs: number) => Promise<boolean>;
   onRemove: (video: Video, subtitle: Subtitle) => Promise<boolean>;
   onPreviewSubtitle: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-  onSearchSubHD?: (video: Video, opts?: { query?: string; page?: number }) => Promise<SubHDSearchPage>;
+  onSearchSubHD?: (video: Video, opts?: { query?: string; page?: number; providerId?: string }) => Promise<SubHDSearchPage>;
   onDownloadSubHD?: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
   formatTime: (value: string | undefined | null) => string;
   busy: boolean;

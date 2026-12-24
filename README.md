@@ -4,7 +4,7 @@
 
 # subtitle-ui
 
-A Go + Svelte 5 (Vite) web application for managing subtitle files alongside a Jellyfin-style media library. Built around Chinese subtitle workflows: browse movies and TV shows from sidecar NFO metadata, search and download from SubHD in-app (or jump to Zimuku / SubHD), upload or replace subtitles safely with `.bak` backups, convert SRT to ASS, normalize language labels, and optionally integrate Sonarr and Jellyfin.
+A Go + Svelte 5 (Vite) web application for managing subtitle files alongside a Jellyfin-style media library. Built around Chinese subtitle workflows: browse movies and TV shows from sidecar NFO metadata, search and download from SubHD or ASSRT in-app (or jump to Zimuku / SubHD), upload or replace subtitles safely with `.bak` backups, convert SRT to ASS, normalize language labels, and optionally integrate Sonarr and Jellyfin.
 
 中文文档：[`README.zh-CN.md`](./README.zh-CN.md)
 
@@ -12,7 +12,7 @@ A Go + Svelte 5 (Vite) web application for managing subtitle files alongside a J
 
 - **Cinema poster wall & floating pagination** — full-width 2:3 poster walls for `movies/` and `tv/` with frosted-glass subtitle status badges, floating bottom pagination capsule, and multi-field sorting.
 - **Full-workspace detail views** — blurred-poster cinema Hero for movies and TV shows, unified TV season control bar, two-column episode/subtitle split, and full-workspace season batch matching.
-- **SubHD & archive workflow** — in-app SubHD search/download (including TV season packs), one-click Zimuku/SubHD web links, and server-side `.zip` / `.7z` / `.rar` extraction.
+- **Subtitle providers & archive workflow** — in-app SubHD / ASSRT search and download (including TV season packs/candidates), one-click Zimuku/SubHD web links, and server-side `.zip` / `.7z` / `.rar` extraction.
 - **Subtitle editing & normalization** — safe upload/replace/delete (automatic `.bak` backup), online preview, timing offset (SRT/VTT/ASS/SSA), SRT → ASS conversion with customizable template, and single-video or whole-season language tag normalization.
 - **Sonarr & Jellyfin (optional)** — Sonarr missing-episode detection + `EpisodeSearch`; Jellyfin library refresh notifications, embedded track inspection, and stream-ticket playback preview (progressive / HLS).
 - **Overview, Settings & MCP** — dedicated Overview page (library stats, directory warnings, embedded operation logs), 6-category Settings UI, automatic scheduled scans, and optional embedded Streamable MCP (`/mcp`) for AI agents.
@@ -92,7 +92,7 @@ media/
 
 | Document | Contents |
 |----------|----------|
-| [`docs/configuration.md`](./docs/configuration.md) | Environment variables and SubHD / Sonarr / Jellyfin / MCP configuration |
+| [`docs/configuration.md`](./docs/configuration.md) | Environment variables and SubHD / ASSRT / Sonarr / Jellyfin / MCP configuration |
 | [`docs/api.md`](./docs/api.md) | Backend REST API endpoints and embedded Streamable MCP tools |
 | [`docs/development.md`](./docs/development.md) | Local macOS development scripts, manual Docker run, and release workflow |
 | [`docs/frontend-ui.md`](./docs/frontend-ui.md) | Frontend layout, navigation, poster wall, and detail workspace conventions |

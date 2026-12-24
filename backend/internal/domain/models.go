@@ -222,6 +222,27 @@ type SubHDConfigUpdate struct {
 	Proxy   string `json:"proxy"`
 }
 
+// AssrtConfig is effective ASSRT subtitle provider settings (DB overrides env).
+// Token is never returned in full; TokenSet reports whether one is stored.
+type AssrtConfig struct {
+	Enabled        bool      `json:"enabled"`
+	Token          string    `json:"token"`
+	TokenSet       bool      `json:"tokenSet"`
+	BaseURL        string    `json:"baseUrl"`
+	Proxy          string    `json:"proxy"`
+	DefaultBaseURL string    `json:"defaultBaseUrl"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+// AssrtConfigUpdate is the PUT body for ASSRT settings.
+// Empty Token keeps the previously stored token.
+type AssrtConfigUpdate struct {
+	Enabled bool   `json:"enabled"`
+	Token   string `json:"token"`
+	BaseURL string `json:"baseUrl"`
+	Proxy   string `json:"proxy"`
+}
+
 type SonarrConfig struct {
 	Enabled bool   `json:"enabled"`
 	URL     string `json:"url"`

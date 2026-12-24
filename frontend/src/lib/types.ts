@@ -251,6 +251,23 @@ export interface ConnectionTestResult {
   message?: string;
 }
 
+export interface SubtitleProviderInfo {
+  id: string;
+  name: string;
+  enabled: boolean;
+  capabilities?: string[];
+}
+
+export interface AssrtConfig {
+  enabled: boolean;
+  token: string;
+  tokenSet?: boolean;
+  baseUrl: string;
+  proxy: string;
+  defaultBaseUrl: string;
+  updatedAt?: string;
+}
+
 export interface BatchSubtitleUploadResult {
   total: number;
   success: number;
@@ -265,6 +282,7 @@ export interface ArchiveEntryMeta {
 }
 
 export interface SubHDSeasonPrepareOptions {
+  providerId?: string;
   sid: string;
   videoIds: string[];
   /** Selected season from UI entry; scopes matching and fills episode-only names. */
@@ -299,6 +317,7 @@ export interface SubHDSeasonInstallMapping {
 }
 
 export interface SubHDSeasonInstallOptions {
+  providerId?: string;
   cacheToken: string;
   mappings: SubHDSeasonInstallMapping[];
 }
@@ -378,6 +397,9 @@ export interface SubHDSearchResult {
   sid: string;
   title: string;
   version: string;
+  pageUrl?: string;
+  fileCount?: number;
+  packCandidate?: boolean;
   langs?: string[];
   format?: string;
   sourceTag?: string;
@@ -398,6 +420,7 @@ export interface SubHDSearchPage {
 }
 
 export interface SubHDSeasonPacksResult {
+  provider?: string;
   query: string;
   season: number;
   doubanId?: string;
@@ -408,6 +431,7 @@ export interface SubHDSeasonPacksResult {
 }
 
 export interface SubHDDownloadOptions {
+  providerId?: string;
   label?: string;
   replaceId?: string;
   archiveEntry?: string;

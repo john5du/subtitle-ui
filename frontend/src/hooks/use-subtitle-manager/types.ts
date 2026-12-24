@@ -204,8 +204,8 @@ export interface SubtitleManagerActions {
   removeSubtitle: (video: Video, subtitle: Subtitle) => Promise<boolean>;
   removeSubtitlesBatch: (items: BatchSubtitleDeleteItem[]) => Promise<BatchSubtitleUploadResult>;
   previewSubtitle: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-  searchSubHDSubtitles: (video: Video, opts?: { query?: string; page?: number }) => Promise<SubHDSearchPage>;
-  searchSubHDSeasonPacks: (video: Video, opts?: { query?: string; season?: number }) => Promise<SubHDSeasonPacksResult>;
+  searchSubHDSubtitles: (video: Video, opts?: { query?: string; page?: number; providerId?: string }) => Promise<SubHDSearchPage>;
+  searchSubHDSeasonPacks: (video: Video, opts?: { query?: string; season?: number; providerId?: string }) => Promise<SubHDSeasonPacksResult>;
   downloadSubHDSubtitle: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
   uploadBatchSubtitles: (items: BatchSubtitleUploadItem[]) => Promise<BatchSubtitleUploadResult>;
   prepareSubHDSeasonPack: (options: SubHDSeasonPrepareOptions) => Promise<SubHDSeasonPrepareResult>;

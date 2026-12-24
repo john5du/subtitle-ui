@@ -46,6 +46,9 @@ export function scoreSeasonPackResult(item: SubHDSearchResult, season: number) {
   }
   const text = `${item.title || ""} ${item.version || ""} ${item.format || ""}`.toLowerCase();
   let score = 0;
+  if (item.packCandidate || (item.fileCount ?? 0) > 1) {
+    score += 8;
+  }
   for (const lang of item.langs || []) {
     if (/简|双|中/.test(lang)) {
       score += 3;

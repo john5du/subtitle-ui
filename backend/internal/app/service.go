@@ -14,6 +14,7 @@ import (
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
 	"subtitle-ui/backend/internal/provider"
+	"subtitle-ui/backend/internal/provider/assrt"
 	"subtitle-ui/backend/internal/provider/jellyfin"
 	"subtitle-ui/backend/internal/provider/sonarr"
 	"subtitle-ui/backend/internal/provider/subhd"
@@ -43,6 +44,11 @@ const (
 	settingSubHDProxy      = "subhd.proxy"
 	settingSubHDCookies    = "subhd.session_cookies"
 	defaultSubHDBaseURL    = "https://subhd.tv"
+	settingAssrtEnabled    = "assrt.enabled"
+	settingAssrtToken      = "assrt.token"
+	settingAssrtBaseURL    = "assrt.base_url"
+	settingAssrtProxy      = "assrt.proxy"
+	defaultAssrtBaseURL    = "https://api.assrt.net"
 	settingSonarrEnabled   = "sonarr.enabled"
 	settingSonarrURL       = "sonarr.url"
 	settingSonarrAPIKey    = "sonarr.api_key"
@@ -140,6 +146,13 @@ func NewService(cfg config.Config) (*Service, error) {
 		ProxyURL:    cfg.SubHDProxyURL,
 		MinInterval: cfg.SubHDMinInterval,
 	}))
+	providers.Register(assrt.New(assrt.Options{
+		Enabled:     cfg.AssrtEnabled,
+		Token:       cfg.AssrtToken,
+		BaseURL:     cfg.AssrtBaseURL,
+		ProxyURL:    cfg.AssrtProxyURL,
+		MinInterval: cfg.AssrtMinInterval,
+	}))
 	svc := &Service{
 		cfg:       cfg,
 		scanner:   scanner.New(),
@@ -167,6 +180,10 @@ func NewService(cfg config.Config) (*Service, error) {
 		})
 	}
 	if err := svc.applyStoredSubHDConfig(); err != nil {
+		_ = st.Close()
+		return nil, err
+	}
+	if err := svc.applyStoredAssrtConfig(); err != nil {
 		_ = st.Close()
 		return nil, err
 	}

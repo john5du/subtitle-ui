@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"subtitle-ui/backend/internal/domain"
@@ -75,8 +76,9 @@ func (s *Service) SearchSubtitleProviderSeasonPacks(ctx context.Context, provide
 	if err != nil {
 		return SubHDSeasonPacksResult{}, err
 	}
-	packSource, ok := src.(provider.TitlePackSource)
-	if !ok {
+	packSource, hasTitlePage := src.(provider.TitlePackSource)
+	seasonPackSource, hasSeasonSearch := src.(provider.SeasonPackSource)
+	if !hasTitlePage && !hasSeasonSearch {
 		return SubHDSeasonPacksResult{}, fmt.Errorf("%w: season packs", ErrProviderCapability)
 	}
 	video, err := s.GetVideo(videoID)
@@ -93,6 +95,34 @@ func (s *Service) SearchSubtitleProviderSeasonPacks(ctx context.Context, provide
 	}
 	if query == "" {
 		return SubHDSeasonPacksResult{}, fmt.Errorf("%w: empty search query", ErrBadRequest)
+	}
+
+	if hasSeasonSearch {
+		page, err := seasonPackSource.SearchSeasonPacks(ctx, query, season, 1)
+		if err != nil {
+			return SubHDSeasonPacksResult{}, mapProviderError(err)
+		}
+		items := []provider.SearchResult{}
+		if page != nil {
+			items = page.Items
+			if page.Query != "" {
+				query = page.Query
+			}
+		}
+		fillSearchResultPageURLs(src, items)
+		sortPackCandidatesFirst(items)
+		sortSearchResultsPreferBilingual(items)
+		msg := ""
+		if len(items) == 0 {
+			msg = fmt.Sprintf("no season pack candidates found on %s", src.Name())
+		}
+		return SubHDSeasonPacksResult{
+			Provider: src.ID(),
+			Query:    query,
+			Season:   season,
+			Items:    items,
+			Message:  msg,
+		}, nil
 	}
 
 	page, err := s.SearchSubtitleProvider(ctx, src.ID(), videoID, SubtitleSearchOptions{Query: query, Page: 1})
@@ -142,4 +172,16 @@ func (s *Service) SearchSubtitleProviderSeasonPacks(ctx context.Context, provide
 		Items:        items,
 		Message:      msg,
 	}, nil
+}
+
+// sortPackCandidatesFirst stable-sorts multi-file search results ahead of singles.
+func sortPackCandidatesFirst(items []provider.SearchResult) {
+	if len(items) < 2 {
+		return
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		pi := items[i].PackCandidate || items[i].FileCount > 1
+		pj := items[j].PackCandidate || items[j].FileCount > 1
+		return pi && !pj
+	})
 }

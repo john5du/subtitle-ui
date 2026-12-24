@@ -1,6 +1,6 @@
 # Configuration
 
-All runtime settings can be supplied via environment variables. Several integrations (Scan, SubHD, Sonarr, Jellyfin, MCP) can also be updated at runtime through the **Settings** UI or `/api/config/*` endpoints without restarting; database values override environment variables once saved.
+All runtime settings can be supplied via environment variables. Several integrations (Scan, SubHD, ASSRT, Sonarr, Jellyfin, MCP) can also be updated at runtime through the **Settings** UI or `/api/config/*` endpoints without restarting; database values override environment variables once saved.
 
 See also [`scripts/.env.example`](../scripts/.env.example) and [`AGENTS.md`](../AGENTS.md).
 
@@ -34,6 +34,20 @@ Enabled by default. Runtime `GET/PUT /api/config/subhd` overrides environment va
 | `SUBHD_PROXY` | — | Optional proxy URL, e.g. `socks5://host:port`. |
 | `SUBHD_MIN_INTERVAL` | `3s` | Minimum interval between SubHD download requests (throttle). |
 | `SUBHD_SEARCH_MAX_PAGES` | `1` | Maximum search result pages fetched per query. |
+
+## ASSRT (Optional)
+
+Uses the official assrt.net JSON API (`https://assrt.net/api/doc`). Enabled automatically when `ASSRT_TOKEN` is set, unless `ASSRT_ENABLED=false`. Runtime `GET/PUT /api/config/assrt` overrides environment variables without restart; `POST /api/config/assrt/test` checks the token via the quota endpoint.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ASSRT_ENABLED` | auto | Explicit enable/disable override (`true` / `false`). |
+| `ASSRT_TOKEN` | — | ASSRT API token from the assrt.net user panel (stored encrypted when set via Settings). |
+| `ASSRT_BASE_URL` | `https://api.assrt.net` | ASSRT API base URL (mirror: `https://api.makedie.me`). |
+| `ASSRT_PROXY` | — | Optional proxy URL, e.g. `socks5://host:port`. |
+| `ASSRT_MIN_INTERVAL` | `3s` | Minimum interval between ASSRT API requests (quota is 20/min per token + IP). |
+
+ASSRT has no curated title/collection pages; TV season batch search returns season-level search candidates instead (multi-file archives are ranked first when `filelist` is available).
 
 ## Sonarr (Optional)
 

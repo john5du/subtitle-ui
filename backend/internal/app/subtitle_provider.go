@@ -56,6 +56,8 @@ func (s *Service) ListSubtitleProviders() []SubtitleProviderInfo {
 		caps := []string{"search", "download"}
 		if _, ok := src.(provider.TitlePackSource); ok {
 			caps = append(caps, provider.CapabilitySeasonPacks)
+		} else if _, ok := src.(provider.SeasonPackSource); ok {
+			caps = append(caps, provider.CapabilitySeasonPacks)
 		}
 		if _, ok := src.(subHDWechatProvider); ok {
 			caps = append(caps, provider.CapabilityVerificationGate)
@@ -133,9 +135,21 @@ func (s *Service) SearchSubtitleProvider(ctx context.Context, providerID string,
 		if result.Provider == "" {
 			result.Provider = src.ID()
 		}
+		fillSearchResultPageURLs(src, result.Items)
 		sortSearchResultsPreferBilingual(result.Items)
 	}
 	return result, nil
+}
+
+func fillSearchResultPageURLs(src provider.Source, items []provider.SearchResult) {
+	if src == nil {
+		return
+	}
+	for i := range items {
+		if items[i].PageURL == "" && items[i].SID != "" {
+			items[i].PageURL = src.PageURL(items[i].SID)
+		}
+	}
 }
 
 // InstallFromSubtitleProvider downloads a subtitle from any provider and installs it next to the video.
@@ -317,6 +331,10 @@ func mapProviderError(err error) error {
 	switch {
 	case errors.Is(err, provider.ErrDisabled):
 		return ErrProviderDisabled
+	case errors.Is(err, provider.ErrUnauthorized):
+		return fmt.Errorf("%w: %v", ErrBadRequest, err)
+	case errors.Is(err, provider.ErrNotFound):
+		return fmt.Errorf("%w: %v", ErrNotFound, err)
 	case errors.Is(err, provider.ErrRateLimited),
 		errors.Is(err, provider.ErrVerificationRequired),
 		errors.Is(err, provider.ErrDailyLimitReached):

@@ -8,6 +8,7 @@
   import { Badge } from "@/components/ui/badge";
 
   import {
+    AssrtSettingsPanel,
     JellyfinSettingsPanel,
     LocaleSelect,
     MCPSettingsPanel,
@@ -186,6 +187,16 @@
               </div>
               <div>
                 <SubHDSettingsPanel />
+              </div>
+            </section>
+
+            <section class="space-y-3">
+              <div class="space-y-1">
+                <h2 class="text-base font-semibold tracking-tight text-foreground">{i18n.t("settings.assrt")}</h2>
+                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("assrt.settingsDescription")}</p>
+              </div>
+              <div>
+                <AssrtSettingsPanel />
               </div>
             </section>
           {/if}

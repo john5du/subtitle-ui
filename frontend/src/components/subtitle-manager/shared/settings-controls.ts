@@ -2,6 +2,7 @@ export {
   LocaleSelect,
   SubtitleConversionSettingsPanel,
   SubHDSettingsPanel,
+  AssrtSettingsPanel,
   SonarrSettingsPanel,
   JellyfinSettingsPanel,
   MCPSettingsPanel,
