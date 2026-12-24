@@ -19,6 +19,7 @@
     UiPendingState
   } from "@/lib/types";
   import { cn } from "@/lib/utils";
+  import { formatLogAction } from "@/lib/subtitle-manager/log-actions";
   import {
     AlertDialog,
     AlertDialogAction,
@@ -90,14 +91,16 @@
   );
   const logActionItems = $derived([
     { value: ALL_LOG_ACTIONS, label: i18n.t("logs.filterAll") },
-    ...actionOptions.map((action) => ({ value: action, label: action }))
+    ...actionOptions.map((action) => ({ value: action, label: formatLogAction(action, i18n.t) }))
   ]);
   const clearTitle = $derived(
-    logsAction ? i18n.t("dashboard.clearLogsTitleAction", { action: logsAction }) : i18n.t("dashboard.clearLogsTitle")
+    logsAction
+      ? i18n.t("dashboard.clearLogsTitleAction", { action: formatLogAction(logsAction, i18n.t) })
+      : i18n.t("dashboard.clearLogsTitle")
   );
   const clearDescription = $derived(
     logsAction
-      ? i18n.t("dashboard.clearLogsDescriptionAction", { action: logsAction })
+      ? i18n.t("dashboard.clearLogsDescriptionAction", { action: formatLogAction(logsAction, i18n.t) })
       : i18n.t("dashboard.clearLogsDescription")
   );
   const statCards = $derived([
@@ -326,7 +329,7 @@
               >
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-2">
-                    <span class="text-sm font-medium text-foreground">{log.action}</span>
+                    <span class="text-sm font-medium text-foreground">{formatLogAction(log.action, i18n.t)}</span>
                     <Badge
                       variant={log.status === "ok" ? "success" : log.status === "error" ? "destructive" : "secondary"}
                       class="px-2 py-0 text-[11px]"
@@ -352,7 +355,7 @@
               <li>
                 <EmptyPanel class="min-h-[14rem] border-0 bg-transparent" padded>
                   {logsAction
-                    ? i18n.t("logs.emptyFiltered", { action: logsAction })
+                    ? i18n.t("logs.emptyFiltered", { action: formatLogAction(logsAction, i18n.t) })
                     : i18n.t("logs.empty")}
                 </EmptyPanel>
               </li>
