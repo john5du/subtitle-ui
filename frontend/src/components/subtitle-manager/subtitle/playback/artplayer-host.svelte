@@ -173,7 +173,8 @@
         playsInline: true,
         lang: currentLang,
         theme: "#f4f4f5",
-        type: useHls ? "m3u8" : undefined,
+        // Artplayer validates explicit options, including undefined, before mounting the video.
+        type: useHls ? "m3u8" : "",
         customType: useHls
           ? {
               m3u8(video: HTMLVideoElement, src: string) {
@@ -202,7 +203,7 @@
                 video.src = src;
               }
             }
-          : undefined,
+          : {},
         // Same-origin stream; avoid crossOrigin so blob: VTT tracks attach reliably.
         moreVideoAttr: {
           preload: "auto",
