@@ -85,9 +85,9 @@
       </div>
     </DialogHeader>
 
-    <DialogBody class="gap-3.5 overflow-hidden">
+    <DialogBody class="gap-2 overflow-hidden pb-0 sm:pb-0">
       {#if mode === "upload"}
-        <div class="surface-panel shrink-0 space-y-2 rounded-xl p-3.5">
+        <div class="shrink-0 space-y-2 pb-2">
           <p class="text-xs font-semibold text-muted-foreground">{i18n.t("details.uploadLabelTitle")}</p>
           <Input
             size="sm"
@@ -99,88 +99,86 @@
         </div>
       {/if}
 
-      <div class="flex min-h-0 flex-1 flex-col gap-2">
+      <div class="flex min-h-0 flex-1 flex-col">
         <div class="flex shrink-0 items-center justify-between gap-2">
           <p class="text-xs font-semibold text-muted-foreground">{i18n.t("details.archiveSubtitleFiles")}</p>
           <span class="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
             {zipPickEntries.length}
           </span>
         </div>
-        <div class={cn("surface-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl", zipLoading && "is-pending")}>
-          <ScrollArea class="min-h-0 flex-1">
-            <Table containerClass="border-0 rounded-none">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{i18n.t("details.filePath")}</TableHead>
-                  <TableHead class="w-[88px] text-right">{i18n.t("details.size")}</TableHead>
-                  {#if !hidePreview}
-                    <TableHead class="w-[84px] text-center">{i18n.t("common.preview")}</TableHead>
-                  {/if}
-                  <TableHead class="w-[72px] text-center">{i18n.t("details.selectFile")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {#each zipPickEntries as entry (entry.id)}
-                  {const checked = $derived(selectedZipEntryId === entry.id)}
-                  <TableRow
-                    data-state={checked ? "selected" : undefined}
-                    class={cn("cursor-pointer", checked && "bg-selection/70")}
-                    onclick={() => {
-                      if (busy || uploading || zipLoading) {
-                        return;
-                      }
-                      onSelectZipEntryId(checked ? "" : entry.id);
-                    }}
-                  >
-                    <TableCell class="break-all font-mono text-xs">{entry.path}</TableCell>
-                    <TableCell class="text-right text-xs text-muted-foreground">
-                      <span class="font-mono tabular-nums">{Math.max(1, Math.round(entry.size / 1024))}</span>&nbsp;KB
-                    </TableCell>
-                    {#if !hidePreview}
-                      <TableCell class="text-center">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          class="h-7 w-7 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-                          title={i18n.t("common.preview")}
-                          aria-label={i18n.t("common.preview")}
-                          onclick={(event) => {
-                            event.stopPropagation();
-                            onPreviewEntry(entry);
-                          }}
-                        >
-                          <Eye class="h-3.5 w-3.5" />
-                        </Button>
-                      </TableCell>
-                    {/if}
-                    <TableCell class="text-center">
-                      <input
-                        type="checkbox"
-                        class="h-4 w-4 accent-primary"
-                        checked={checked}
-                        disabled={busy || uploading || zipLoading}
-                        aria-label={i18n.t("details.actionsForSubtitle", { name: entry.path })}
-                        onclick={(event) => event.stopPropagation()}
-                        onchange={(event) => {
-                          onSelectZipEntryId(event.currentTarget.checked ? entry.id : "");
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                {/each}
-
-                {#if zipPickEntries.length === 0}
-                  <TableRow>
-                    <TableCell colspan={hidePreview ? 3 : 4} class="py-10 text-center text-sm text-muted-foreground">
-                      {i18n.t("details.noArchiveEntries")}
-                    </TableCell>
-                  </TableRow>
+        <ScrollArea class={cn("-mx-3 flex-1", zipLoading && "is-pending")}>
+          <Table containerClass="overflow-visible rounded-none border-0">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{i18n.t("details.filePath")}</TableHead>
+                <TableHead class="w-16 text-right sm:w-[88px]">{i18n.t("details.size")}</TableHead>
+                {#if !hidePreview}
+                  <TableHead class="w-14 text-center sm:w-[84px]">{i18n.t("common.preview")}</TableHead>
                 {/if}
-              </TableBody>
-            </Table>
-          </ScrollArea>
-        </div>
+                <TableHead class="w-14 text-center sm:w-[72px]">{i18n.t("details.selectFile")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {#each zipPickEntries as entry (entry.id)}
+                {const checked = $derived(selectedZipEntryId === entry.id)}
+                <TableRow
+                  data-state={checked ? "selected" : undefined}
+                  class={cn("cursor-pointer", checked && "bg-selection/70")}
+                  onclick={() => {
+                    if (busy || uploading || zipLoading) {
+                      return;
+                    }
+                    onSelectZipEntryId(checked ? "" : entry.id);
+                  }}
+                >
+                  <TableCell class="wrap-anywhere font-mono text-xs">{entry.path}</TableCell>
+                  <TableCell class="text-right text-xs text-muted-foreground">
+                    <span class="font-mono tabular-nums">{Math.max(1, Math.round(entry.size / 1024))}</span>&nbsp;KB
+                  </TableCell>
+                  {#if !hidePreview}
+                    <TableCell class="text-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        class="h-7 w-7 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                        title={i18n.t("common.preview")}
+                        aria-label={i18n.t("common.preview")}
+                        onclick={(event) => {
+                          event.stopPropagation();
+                          onPreviewEntry(entry);
+                        }}
+                      >
+                        <Eye class="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
+                  {/if}
+                  <TableCell class="text-center">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 accent-primary"
+                      checked={checked}
+                      disabled={busy || uploading || zipLoading}
+                      aria-label={i18n.t("details.actionsForSubtitle", { name: entry.path })}
+                      onclick={(event) => event.stopPropagation()}
+                      onchange={(event) => {
+                        onSelectZipEntryId(event.currentTarget.checked ? entry.id : "");
+                      }}
+                    />
+                  </TableCell>
+                </TableRow>
+              {/each}
+
+              {#if zipPickEntries.length === 0}
+                <TableRow>
+                  <TableCell colspan={hidePreview ? 3 : 4} class="py-10 text-center text-sm text-muted-foreground">
+                    {i18n.t("details.noArchiveEntries")}
+                  </TableCell>
+                </TableRow>
+              {/if}
+            </TableBody>
+          </Table>
+        </ScrollArea>
       </div>
     </DialogBody>
 

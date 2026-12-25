@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FileText, CloudUpload } from "@lucide/svelte";
+  import { CloudUpload } from "@lucide/svelte";
 
   import type { SubtitleSourceEncoding } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
@@ -77,19 +77,15 @@
           />
         </div>
       </div>
+      {#if pendingUploadFile?.name}
+        <p class="line-clamp-2 wrap-anywhere pr-10 font-mono text-xs leading-5 text-muted-foreground" title={pendingUploadFile.name}>
+          {pendingUploadFile.name}
+        </p>
+      {/if}
     </DialogHeader>
 
     <DialogBody>
-      {#if pendingUploadFile}
-        <div class="surface-panel flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-muted-foreground">
-          <FileText class="h-3.5 w-3.5 shrink-0 text-primary/80" aria-hidden="true" />
-          <span class="truncate font-mono text-foreground/90" title={pendingUploadFile.name}>
-            {pendingUploadFile.name}
-          </span>
-        </div>
-      {/if}
-
-      <div class="surface-panel space-y-3 rounded-xl p-3.5">
+      <div class="space-y-3">
         <div class="flex flex-wrap gap-1.5">
           {#each UPLOAD_LANGUAGE_PRESETS as preset (preset.value)}
             {const active = $derived(uploadLabel === preset.value)}
@@ -117,7 +113,7 @@
         />
       </div>
 
-      <div class="surface-panel space-y-3 rounded-xl p-3.5">
+      <div class="space-y-3">
         <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-foreground">
           <input
             type="checkbox"

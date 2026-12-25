@@ -207,14 +207,14 @@
       </div>
     </DialogHeader>
 
-    <DialogBody class="gap-3 overflow-hidden">
-      <div class="surface-panel flex shrink-0 flex-wrap items-center gap-2.5 rounded-xl px-3.5 py-2.5">
+    <DialogBody class="gap-0 overflow-hidden p-0 sm:p-0">
+      <div class="flex shrink-0 flex-wrap items-center gap-2.5 px-5 py-3 sm:px-6">
         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <Captions class="h-3.5 w-3.5 text-primary/80" aria-hidden="true" />
           <span>{i18n.t("playback.subtitleTrack")}</span>
         </span>
         <Select value={selectedSubtitleId} onValueChange={(value) => (selectedSubtitleId = value)} items={subtitleItems}>
-          <SelectTrigger class="w-[min(100%,22rem)]" size="sm">
+          <SelectTrigger class="min-w-0 flex-1 sm:max-w-[22rem]" size="sm">
             <SelectValue placeholder={i18n.t("playback.noSubtitle")} />
           </SelectTrigger>
           <SelectContent>
@@ -243,7 +243,7 @@
         {/if}
       </div>
 
-      <div class="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-border/80 bg-black shadow-lg">
+      <div class="relative min-h-0 flex-1 overflow-hidden bg-black">
         {#if streamStatus === "loading" || streamStatus === "idle"}
           <div class="flex h-full min-h-[16rem] items-center justify-center">
             <InlinePending label={i18n.t("playback.streamLoading")} />

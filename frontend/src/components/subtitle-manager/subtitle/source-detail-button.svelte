@@ -55,28 +55,21 @@
           </div>
         </div>
       </DialogHeader>
-      <DialogBody>
-        <div class="space-y-2">
-          <p class="text-xs font-medium text-muted-foreground">
-            {i18n.t("details.sourceDetail")}
-          </p>
-          <div class="surface-panel space-y-2 break-all rounded-xl p-3.5 font-mono text-xs leading-relaxed text-foreground">
-            {#each lines as line, index (`${index}-${line.text}`)}
-              {#if line.href}
-                <a
-                  href={line.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="block text-primary underline-offset-2 hover:underline"
-                >
-                  {line.text}
-                </a>
-              {:else}
-                <p>{line.text}</p>
-              {/if}
-            {/each}
-          </div>
-        </div>
+      <DialogBody class="gap-2 break-words font-mono text-xs leading-relaxed">
+        {#each lines as line, index (`${index}-${line.text}`)}
+          {#if line.href}
+            <a
+              href={line.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="break-all text-primary underline underline-offset-2"
+            >
+              {line.text}
+            </a>
+          {:else}
+            <p>{line.text}</p>
+          {/if}
+        {/each}
       </DialogBody>
     </DialogContent>
   </Dialog>

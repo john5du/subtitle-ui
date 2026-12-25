@@ -31,7 +31,6 @@
   import { ScrollArea } from "@/components/ui/scroll-area";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-  import EmptyPanel from "../shared/empty-panel.svelte";
   import { formatSeasonEpisodeText, parseVideoSeasonEpisode } from "./batch-utils";
 
   interface BatchDeleteRow {
@@ -217,7 +216,7 @@
       </div>
     </DialogHeader>
 
-    <DialogBody class="gap-3.5 overflow-hidden">
+    <DialogBody class="gap-2 overflow-hidden pb-0 sm:pb-0">
       <div class="flex shrink-0 flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -246,77 +245,75 @@
         </span>
       </div>
 
-      <div class="surface-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
-        {#if rows.length === 0}
-          <EmptyPanel class="min-h-0 flex-1 border-0 bg-transparent p-6" padded={false}>
-            {i18n.t("common.noSubtitles")}
-          </EmptyPanel>
-        {:else}
-          <ScrollArea class="min-h-0 flex-1">
-            <Table containerClass="border-0 rounded-none">
-              <TableHeader>
-                <TableRow>
-                  <TableHead class="w-10" />
-                  <TableHead>{i18n.t("common.episode")}</TableHead>
-                  <TableHead>{i18n.t("tv.batchDeleteFile")}</TableHead>
-                  <TableHead class="hidden sm:table-cell">{i18n.t("common.language")}</TableHead>
-                  <TableHead class="hidden md:table-cell">{i18n.t("common.format")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {#each rows as row (row.key)}
-                  <TableRow
-                    data-state={selectedKeys.has(row.key) ? "selected" : undefined}
-                    class={cn("cursor-pointer", selectedKeys.has(row.key) && "bg-selection/55")}
-                    onclick={() => {
-                      if (!operationBusy) {
-                        toggleKey(row.key);
-                      }
-                    }}
+      {#if rows.length === 0}
+        <p class="m-auto text-center text-sm text-muted-foreground">
+          {i18n.t("common.noSubtitles")}
+        </p>
+      {:else}
+        <ScrollArea class="-mx-3 flex-1">
+          <Table class="table-fixed" containerClass="overflow-visible rounded-none border-0">
+            <TableHeader>
+              <TableRow>
+                <TableHead class="w-10" />
+                <TableHead class="w-24 sm:w-44">{i18n.t("common.episode")}</TableHead>
+                <TableHead>{i18n.t("tv.batchDeleteFile")}</TableHead>
+                <TableHead class="hidden w-24 sm:table-cell">{i18n.t("common.language")}</TableHead>
+                <TableHead class="hidden w-20 md:table-cell">{i18n.t("common.format")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {#each rows as row (row.key)}
+                <TableRow
+                  data-state={selectedKeys.has(row.key) ? "selected" : undefined}
+                  class={cn("cursor-pointer", selectedKeys.has(row.key) && "bg-selection/55")}
+                  onclick={() => {
+                    if (!operationBusy) {
+                      toggleKey(row.key);
+                    }
+                  }}
+                >
+                  <TableCell class="w-10">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 accent-primary"
+                      checked={selectedKeys.has(row.key)}
+                      disabled={operationBusy}
+                      onchange={() => toggleKey(row.key)}
+                      onclick={(event) => event.stopPropagation()}
+                      aria-label={row.subtitle.fileName}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <div class="font-mono text-xs font-semibold text-muted-foreground">{row.episodeCode}</div>
+                    <div class="truncate text-sm font-medium text-foreground" title={row.episodeTitle}>
+                      {row.episodeTitle}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div class="line-clamp-2 wrap-anywhere font-mono text-xs text-foreground/90" title={row.subtitle.fileName}>
+                      {row.subtitle.fileName}
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    class="hidden wrap-anywhere text-xs text-muted-foreground sm:table-cell"
+                    title={row.subtitle.language || undefined}
                   >
-                    <TableCell class="w-10">
-                      <input
-                        type="checkbox"
-                        class="h-4 w-4 accent-primary"
-                        checked={selectedKeys.has(row.key)}
-                        disabled={operationBusy}
-                        onchange={() => toggleKey(row.key)}
-                        onclick={(event) => event.stopPropagation()}
-                        aria-label={row.subtitle.fileName}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div class="font-mono text-xs font-semibold text-muted-foreground">{row.episodeCode}</div>
-                      <div class="max-w-[220px] truncate text-sm font-medium text-foreground" title={row.episodeTitle}>
-                        {row.episodeTitle}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div class="max-w-[280px] truncate font-mono text-xs text-foreground/90" title={row.subtitle.fileName}>
-                        {row.subtitle.fileName}
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      class="hidden sm:table-cell text-xs text-muted-foreground"
-                      title={row.subtitle.language || undefined}
-                    >
-                      {subtitleLanguageDisplayText(row.subtitle.language, i18n.t)}
-                    </TableCell>
-                    <TableCell class="hidden md:table-cell">
-                      <Badge variant="secondary" class="font-mono text-xs">
-                        {row.subtitle.format || "-"}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                {/each}
-              </TableBody>
-            </Table>
-          </ScrollArea>
-        {/if}
-      </div>
+                    {subtitleLanguageDisplayText(row.subtitle.language, i18n.t)}
+                  </TableCell>
+                  <TableCell class="hidden md:table-cell">
+                    <Badge variant="secondary" class="font-mono text-xs">
+                      {row.subtitle.format || "-"}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              {/each}
+            </TableBody>
+          </Table>
+        </ScrollArea>
+      {/if}
 
       {#if uploading || deleting}
-        <p class="shrink-0 text-xs text-muted-foreground">
+        <p class="shrink-0 pb-3 text-xs text-muted-foreground">
           {uploadingMessage || i18n.t("status.deletingSubtitlesProgress", { current: 0, total: selectedCount })}
         </p>
       {/if}

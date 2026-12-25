@@ -24,7 +24,6 @@
   import { ScrollArea } from "@/components/ui/scroll-area";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-  import EmptyPanel from "../../shared/empty-panel.svelte";
   import { InlinePending, SpinnerIcon } from "../../shared/pending-state";
   import type { NormalizeDialogScope, NormalizeSubtitlesDialogProps } from "./normalize-subtitles-types";
 
@@ -217,9 +216,9 @@
       </div>
     </DialogHeader>
 
-    <DialogBody class="gap-3.5 overflow-hidden">
+    <DialogBody class="gap-2 overflow-hidden pb-0 sm:pb-0">
       {#if loading}
-        <div class="surface-panel flex min-h-0 flex-1 items-center justify-center rounded-xl p-6">
+        <div class="flex flex-1 items-center justify-center">
           <InlinePending label={i18n.t("normalize.loading")} />
         </div>
       {/if}
@@ -229,9 +228,9 @@
       {/if}
 
       {#if !loading && !error && items.length === 0}
-        <EmptyPanel class="min-h-0 flex-1 rounded-xl p-6" padded={false}>
+        <p class="m-auto text-center text-sm text-muted-foreground">
           {i18n.t("normalize.empty")}
-        </EmptyPanel>
+        </p>
       {/if}
 
       {#if !loading && items.length > 0}
@@ -258,93 +257,91 @@
           </span>
         </div>
 
-        <div class="surface-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
-          <ScrollArea class="min-h-0 flex-1">
-            <Table class="w-full table-fixed" containerClass="overflow-x-hidden border-0 rounded-none">
-              <TableHeader>
-                <TableRow>
-                  <TableHead class="w-10" />
-                  <TableHead>{i18n.t("normalize.from")}</TableHead>
-                  <TableHead>{i18n.t("normalize.to")}</TableHead>
-                  <TableHead class="w-12 text-center" title={i18n.t("normalize.statusLabel")}>
-                    <span class="sr-only">{i18n.t("normalize.statusLabel")}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {#each items as item (itemKey(item))}
-                  {const key = $derived(itemKey(item))}
-                  {const canSelect = $derived(item.status === "rename")}
-                  {const checked = $derived(Boolean(selected[key]))}
-                  {const status = $derived(statusMeta(item))}
-                  <TableRow data-state={checked ? "selected" : undefined} class={cn(checked && "bg-selection/55")}>
-                    <TableCell class="w-10">
-                      <input
-                        type="checkbox"
-                        class="h-4 w-4 accent-primary"
-                        checked={checked}
-                        disabled={!canSelect || applying}
-                        onchange={(event) => {
-                          selected = {
-                            ...selected,
-                            [key]: event.currentTarget.checked
-                          };
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell class="min-w-0 overflow-hidden font-mono text-xs">
-                      <span class="block truncate" title={item.fromFileName}>
-                        {item.fromFileName}
-                      </span>
-                    </TableCell>
-                    <TableCell class="min-w-0 overflow-hidden font-mono text-xs">
-                      <span
-                        class="block truncate"
-                        title={item.toLabel ? `${item.toFileName} (${item.toLabel})` : item.toFileName}
-                      >
-                        {item.toFileName}
-                        {#if item.toLabel}
-                          <span class="ml-1 text-muted-foreground">({item.toLabel})</span>
+        <ScrollArea class="-mx-3 flex-1">
+          <Table class="w-full table-fixed" containerClass="overflow-visible rounded-none border-0">
+            <TableHeader>
+              <TableRow>
+                <TableHead class="w-10" />
+                <TableHead>{i18n.t("normalize.from")}</TableHead>
+                <TableHead>{i18n.t("normalize.to")}</TableHead>
+                <TableHead class="w-12 text-center" title={i18n.t("normalize.statusLabel")}>
+                  <span class="sr-only">{i18n.t("normalize.statusLabel")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {#each items as item (itemKey(item))}
+                {const key = $derived(itemKey(item))}
+                {const canSelect = $derived(item.status === "rename")}
+                {const checked = $derived(Boolean(selected[key]))}
+                {const status = $derived(statusMeta(item))}
+                <TableRow data-state={checked ? "selected" : undefined} class={cn(checked && "bg-selection/55")}>
+                  <TableCell class="w-10">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 accent-primary"
+                      checked={checked}
+                      disabled={!canSelect || applying}
+                      onchange={(event) => {
+                        selected = {
+                          ...selected,
+                          [key]: event.currentTarget.checked
+                        };
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell class="min-w-0 overflow-hidden font-mono text-xs">
+                    <span class="block wrap-anywhere" title={item.fromFileName}>
+                      {item.fromFileName}
+                    </span>
+                  </TableCell>
+                  <TableCell class="min-w-0 overflow-hidden font-mono text-xs">
+                    <span
+                      class="block wrap-anywhere"
+                      title={item.toLabel ? `${item.toFileName} (${item.toLabel})` : item.toFileName}
+                    >
+                      {item.toFileName}
+                      {#if item.toLabel}
+                        <span class="ml-1 text-muted-foreground">({item.toLabel})</span>
+                      {/if}
+                    </span>
+                  </TableCell>
+                  <TableCell class="w-12 text-center">
+                    <DialogHelpTip
+                      variant="status"
+                      text={status.label}
+                      class={status.className}
+                      open={statusPopoverKey === key}
+                      onOpenChange={(next) => {
+                        if (next) {
+                          statusPopoverKey = key;
+                        } else if (statusPopoverKey === key) {
+                          statusPopoverKey = null;
+                        }
+                      }}
+                    >
+                      {#snippet icon()}
+                        {#if status.iconKind === "languages"}
+                          <Languages class="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {:else if status.iconKind === "arrow"}
+                          <ArrowRightLeft class="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {:else if status.iconKind === "check"}
+                          <Check class="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {:else}
+                          <TriangleExclamationPoint class="h-4 w-4 shrink-0" aria-hidden="true" />
                         {/if}
-                      </span>
-                    </TableCell>
-                    <TableCell class="w-12 text-center">
-                      <DialogHelpTip
-                        variant="status"
-                        text={status.label}
-                        class={status.className}
-                        open={statusPopoverKey === key}
-                        onOpenChange={(next) => {
-                          if (next) {
-                            statusPopoverKey = key;
-                          } else if (statusPopoverKey === key) {
-                            statusPopoverKey = null;
-                          }
-                        }}
-                      >
-                        {#snippet icon()}
-                          {#if status.iconKind === "languages"}
-                            <Languages class="h-4 w-4 shrink-0" aria-hidden="true" />
-                          {:else if status.iconKind === "arrow"}
-                            <ArrowRightLeft class="h-4 w-4 shrink-0" aria-hidden="true" />
-                          {:else if status.iconKind === "check"}
-                            <Check class="h-4 w-4 shrink-0" aria-hidden="true" />
-                          {:else}
-                            <TriangleExclamationPoint class="h-4 w-4 shrink-0" aria-hidden="true" />
-                          {/if}
-                        {/snippet}
-                      </DialogHelpTip>
-                    </TableCell>
-                  </TableRow>
-                {/each}
-              </TableBody>
-            </Table>
-          </ScrollArea>
-        </div>
+                      {/snippet}
+                    </DialogHelpTip>
+                  </TableCell>
+                </TableRow>
+              {/each}
+            </TableBody>
+          </Table>
+        </ScrollArea>
       {/if}
 
       {#if applying}
-        <p class="shrink-0 text-xs text-muted-foreground">{i18n.t("normalize.applying")}</p>
+        <p class="shrink-0 pb-3 text-xs text-muted-foreground">{i18n.t("normalize.applying")}</p>
       {/if}
     </DialogBody>
 

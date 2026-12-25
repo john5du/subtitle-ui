@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Clock, FileText } from "@lucide/svelte";
+  import { Clock } from "@lucide/svelte";
 
   import type { Subtitle } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
@@ -86,17 +86,15 @@
           />
         </div>
       </div>
+      {#if subtitle?.fileName}
+        <p class="line-clamp-2 wrap-anywhere pr-10 font-mono text-xs leading-5 text-muted-foreground" title={subtitle.fileName}>
+          {subtitle.fileName}
+        </p>
+      {/if}
     </DialogHeader>
 
     <DialogBody>
-      <div class="surface-panel flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-muted-foreground">
-        <FileText class="h-3.5 w-3.5 shrink-0 text-primary/80" aria-hidden="true" />
-        <span class="truncate font-mono text-foreground/90" title={subtitle?.fileName || undefined}>
-          {subtitle?.fileName ?? "-"}
-        </span>
-      </div>
-
-      <div class="surface-panel space-y-3 rounded-xl p-3.5">
+      <div class="space-y-3">
         <label class="block space-y-2 text-xs">
           <span class="font-medium text-muted-foreground">{i18n.t("timing.offsetSecondsLabel")}</span>
           <Input

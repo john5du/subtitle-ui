@@ -67,8 +67,9 @@ Tokens live in `dialog-content.svelte` / `alert-dialog-content.svelte` (`dialogS
 </DialogContent>
 ```
 
-- **Header**: Title only (plus optional help tip). Avoid long explanatory paragraphs directly beneath the title.
-- **Body** (`DialogBody`): Required for **md / lg / xl** so content scrolls inside the fixed modal height. Optional for short **sm** forms.
+- **One frame per dialog**: The dialog owns the rounded border and shadow. Do not nest `surface-panel` cards or framed empty/loading states. Group fields with spacing and separate list rows with hairlines. Keep control outlines, focus rings, and warning/error treatments.
+- **Header**: Title, optional help tip, and short context such as the filename and encoding. Keep the full filename available via `title` when truncating. Avoid long explanatory paragraphs.
+- **Body** (`DialogBody`): Required for **md / lg / xl** so content scrolls inside the fixed modal height. Optional for short **sm** forms. Use one scroll viewport: the body for plain text, or a `ScrollArea` for lists with a fixed toolbar. Tables inside that viewport use `containerClass="overflow-visible rounded-none border-0"` so their headers stick to the viewport.
 - **Footer** (`DialogFooter` / `AlertDialogFooter`): Fixed at the bottom of the dialog frame.
   - Order: **Cancel / Close (outline) → primary action**.
   - Mobile: stacked with primary on top (`flex-col-reverse`).

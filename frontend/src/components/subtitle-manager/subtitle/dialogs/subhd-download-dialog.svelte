@@ -29,7 +29,6 @@
   import { Input } from "@/components/ui/input";
   import { ScrollArea } from "@/components/ui/scroll-area";
 
-  import EmptyPanel from "../../shared/empty-panel.svelte";
   import { InlinePending, SpinnerIcon } from "../../shared/pending-state";
   import ArchiveEntryPickerDialog from "./archive-entry-picker-dialog.svelte";
 
@@ -368,8 +367,8 @@
       </div>
     </DialogHeader>
 
-    <DialogBody class="gap-3 overflow-hidden">
-      <div class="shrink-0 space-y-2">
+    <DialogBody class="gap-3 overflow-hidden px-0 pb-0 sm:px-0 sm:pb-0">
+      <div class="shrink-0 space-y-2 px-5 sm:px-6">
         <form class="flex gap-2" onsubmit={handleSearchSubmit}>
           <Input
             size="sm"
@@ -440,25 +439,25 @@
 
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
         {#if noProviders}
-          <div class="surface-panel flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-xl p-6 text-center">
+          <div class="flex flex-1 flex-col items-center justify-center gap-2 px-5 text-center sm:px-6">
             <p class="text-sm font-medium text-foreground">{i18n.t("download.noProvidersTitle")}</p>
             <p class="max-w-md text-xs leading-relaxed text-muted-foreground">
               {i18n.t("download.noProvidersHint")}
             </p>
           </div>
         {:else if loading && !page}
-          <div class="surface-panel flex min-h-0 flex-1 items-center justify-center rounded-xl p-6">
+          <div class="flex flex-1 items-center justify-center">
             <InlinePending label={i18n.t("download.searching")} />
           </div>
         {:else if error}
-          <div class="surface-status-destructive rounded-xl border px-4 py-3 text-sm">{error}</div>
+          <div class="surface-status-destructive mx-5 rounded-xl border px-4 py-3 text-sm sm:mx-6">{error}</div>
         {:else if !page || page.items.length === 0}
-          <EmptyPanel class="min-h-0 flex-1 rounded-xl px-4 py-10" padded={false}>
+          <p class="m-auto text-center text-sm text-muted-foreground">
             {i18n.t("common.noSubtitles")}
-          </EmptyPanel>
+          </p>
         {:else}
           <ScrollArea class="min-h-0 flex-1">
-            <ul class="space-y-2.5 pr-3">
+            <ul class="divide-y divide-border border-t border-border">
               {#each page.items as item (item.sid)}
                 {const rowDownloading = $derived(downloading && activeSid === item.sid)}
                 {const disabled = $derived(!item.installable || locked)}
@@ -466,7 +465,7 @@
                 {const secondaryVersion = $derived(secondaryProviderVersion(item.title, item.version, item.sid))}
                 <li
                   class={cn(
-                    "surface-panel surface-transition flex flex-col gap-3 rounded-xl p-3.5 hover:border-border/90 hover:bg-card/95 sm:flex-row sm:items-start sm:justify-between",
+                    "surface-transition flex flex-col gap-3 px-5 py-3.5 hover:bg-surface-subtle sm:flex-row sm:items-start sm:justify-between sm:px-6",
                     rowDownloading && "is-pending"
                   )}
                 >

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FileCode, FileText } from "@lucide/svelte";
+  import { FileCode } from "@lucide/svelte";
 
   import type { Subtitle, SubtitleSourceEncoding } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
@@ -60,19 +60,15 @@
           />
         </div>
       </div>
+      {#if subtitle?.fileName}
+        <p class="line-clamp-2 wrap-anywhere pr-10 font-mono text-xs leading-5 text-muted-foreground" title={subtitle.fileName}>
+          {subtitle.fileName}
+        </p>
+      {/if}
     </DialogHeader>
 
     <DialogBody>
-      {#if subtitle?.fileName}
-        <div class="surface-panel flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-muted-foreground">
-          <FileText class="h-3.5 w-3.5 shrink-0 text-primary/80" aria-hidden="true" />
-          <span class="truncate font-mono text-foreground/90" title={subtitle.fileName}>
-            {subtitle.fileName}
-          </span>
-        </div>
-      {/if}
-
-      <div class="surface-panel space-y-2 rounded-xl p-3.5">
+      <div class="space-y-2">
         <p class="text-xs font-medium text-muted-foreground">{i18n.t("conversion.sourceEncoding")}</p>
         <Select
           value={sourceEncoding}
