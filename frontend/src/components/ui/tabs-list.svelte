@@ -8,7 +8,7 @@
 
 <TabsPrimitive.List
   {...rest}
-  class={cn("inline-flex min-h-9 items-center justify-center rounded-md bg-surface-subtle p-1 text-foreground-muted", className)}
+  class={cn("inline-flex min-h-9 items-center justify-center rounded-full border border-border bg-surface-subtle p-1 text-foreground-muted", className)}
 >
   {@render children?.()}
 </TabsPrimitive.List>

@@ -192,33 +192,20 @@
   {:else}
     <ScrollArea class="min-h-0 flex-1">
       <div class="pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <!-- Cinema Backdrop Hero (seamless under global topbar) -->
-        <section class="cinema-hero">
-          {#if selectedVideo.posterUrl}
-            <img
-              src={selectedVideo.posterUrl}
-              alt=""
-              aria-hidden="true"
-              class="pointer-events-none absolute inset-0 -z-20 h-full w-full scale-110 object-cover opacity-20 blur-3xl dark:opacity-35"
-            />
-          {/if}
-          <div
-            class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background/55 via-background/80 to-background"
-            aria-hidden="true"
-          ></div>
-
-          <div class="mx-auto w-full max-w-6xl px-4 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-8">
+        <!-- Screening-room header on grained paper-2 well -->
+        <section class="spore-grained border-b border-border bg-card">
+          <div class="mx-auto w-full max-w-6xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6 sm:px-6 sm:pt-5 sm:pb-8">
             <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
               {#if onBack}
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  class="-ml-2 h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle/80 hover:text-foreground"
+                  class="-ml-2 h-8 gap-1.5 px-3 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
                   onclick={() => onBack?.()}
                   disabled={uploading}
                 >
-                  <ArrowLeft class="h-3.5 w-3.5" />
+                  <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{i18n.t("movie.backToLibrary")}</span>
                 </Button>
               {:else}
@@ -228,7 +215,7 @@
             </div>
 
             <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
-              <div class="cinema-poster-frame w-28 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card sm:w-36">
+              <div class="cinema-poster-frame w-28 shrink-0 overflow-hidden rounded-xl bg-surface-subtle sm:w-36">
                 <PosterThumbnail
                   src={selectedVideo.posterUrl}
                   class="aspect-[2/3] w-full rounded-none border-0"
@@ -241,7 +228,7 @@
                 <div class="space-y-1.5">
                   <div class="flex flex-wrap items-center gap-2">
                     {#if selectedVideo.year}
-                      <Badge variant="secondary" class="font-mono">
+                      <Badge variant="secondary" class="font-mono tabular-nums">
                         {selectedVideo.year}
                       </Badge>
                     {/if}
@@ -258,11 +245,11 @@
                     {/if}
                   </div>
 
-                  <h1 class="break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                  <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl">
                     {selectedMovieTitle}
                   </h1>
                   {#if selectedVideo.originalTitle && selectedVideo.originalTitle !== selectedMovieTitle}
-                    <p class="text-sm text-muted-foreground">{selectedVideo.originalTitle}</p>
+                    <p class="text-sm italic text-muted-foreground">{selectedVideo.originalTitle}</p>
                   {/if}
                 </div>
 
@@ -278,14 +265,14 @@
                     <Button
                       type="button"
                       size="sm"
-                      class="h-9 gap-2 px-4 shadow-sm"
+                      class="h-9 gap-2 px-4"
                       disabled={busy}
                       onclick={() => (downloadDialogOpen = true)}
                     >
                       {#if downloadPending}
                         <SpinnerIcon class="h-4 w-4" />
                       {:else}
-                        <Search class="h-4 w-4" />
+                        <Search class="h-4 w-4" aria-hidden="true" />
                       {/if}
                       <span>{downloadPending ? i18n.t("download.downloading") : i18n.t("details.searchSubhd")}</span>
                     </Button>
@@ -295,14 +282,14 @@
                     type="button"
                     size="sm"
                     variant={canAutoDownload ? "outline" : "default"}
-                    class="h-9 gap-2 px-3.5"
+                    class="h-9 gap-2 px-4"
                     disabled={uploadDisabled}
                     onclick={workflow.openUploadPicker}
                   >
                     {#if uploadPending || workflow.zipLoading}
                       <SpinnerIcon class="h-4 w-4" />
                     {:else}
-                      <CloudUpload class="h-4 w-4" />
+                      <CloudUpload class="h-4 w-4" aria-hidden="true" />
                     {/if}
                     <span>{uploadPending ? uploadingMessage || i18n.t("details.uploading") : i18n.t("details.uploadSubtitle")}</span>
                   </Button>
@@ -312,11 +299,11 @@
                       type="button"
                       size="sm"
                       variant="outline"
-                      class="h-9 gap-2 px-3.5"
+                      class="h-9 gap-2 px-4"
                       disabled={busy || !selectedVideo}
                       onclick={() => (playPreviewOpen = true)}
                     >
-                      <Play class="h-4 w-4" />
+                      <Play class="h-4 w-4" aria-hidden="true" />
                       <span>{i18n.t("common.playPreview")}</span>
                     </Button>
                   {/if}
@@ -325,7 +312,7 @@
                     type="button"
                     size="sm"
                     variant="outline"
-                    class="h-9 gap-2 px-3.5"
+                    class="h-9 gap-2 px-4"
                     disabled={busy || !selectedVideo || selectedVideo.subtitles.length === 0}
                     onclick={() => {
                       if (!selectedVideo) return;
@@ -333,7 +320,7 @@
                       normalizeOpen = true;
                     }}
                   >
-                    <CaseSensitive class="h-4 w-4" />
+                    <CaseSensitive class="h-4 w-4" aria-hidden="true" />
                     <span>{i18n.t("normalize.action")}</span>
                   </Button>
 
@@ -352,14 +339,14 @@
 
         <!-- Subtitle Tracks Body -->
         <div class="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold text-foreground">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/80 pb-3">
+            <h2 class="min-w-0 break-words text-base font-medium text-foreground">
               {i18n.t("details.externalSubtitles")}
-              <span class="ml-2 font-mono text-xs font-normal text-muted-foreground">
+              <span class="ml-2 font-mono text-xs font-normal text-muted-foreground tabular-nums">
                 {selectedVideo.subtitles.length}
               </span>
             </h2>
-            <span class="text-xs text-muted-foreground">
+            <span class="font-mono text-xs text-muted-foreground tabular-nums">
               {i18n.t("info.updated")}: {formatTime(selectedVideo.updatedAt)}
             </span>
           </div>
@@ -460,3 +447,12 @@
     }}
   />
 </div>
+
+<style>
+  h1,
+  h2 {
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+</style>

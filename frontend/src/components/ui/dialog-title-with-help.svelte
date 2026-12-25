@@ -27,7 +27,7 @@
 </script>
 
 <DialogTitle class={cn("flex items-center gap-1.5", className)}>
-  <span class="min-w-0 [overflow-wrap:anywhere]">
+  <span class="min-w-0 break-words">
     {#if typeof title === "string"}{title}{:else}{@render title()}{/if}
   </span>
   <DialogHelpTip text={help} label={helpLabel ?? help} />

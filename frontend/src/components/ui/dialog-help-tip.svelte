@@ -39,9 +39,9 @@
   <PopoverPrimitive.Trigger
     type="button"
     class={cn(
-      "inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      "surface-transition focus-ring inline-flex items-center justify-center",
       isStatus
-        ? "h-7 w-7 rounded-lg hover:bg-surface-subtle"
+        ? "h-7 w-7 rounded-full hover:bg-surface-subtle"
         : "ui-control h-5 w-5 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground",
       open && (isStatus ? "bg-surface-subtle" : "bg-muted text-foreground"),
       className
@@ -59,8 +59,8 @@
       trapFocus={false}
       onOpenAutoFocus={(event) => event.preventDefault()}
       class={cn(
-        "z-[200] rounded-xl border border-border/90 bg-popover/95 px-3 text-left text-xs font-normal text-popover-foreground shadow-[var(--shadow-menu)] backdrop-blur-xl",
-        isStatus ? "w-max max-w-none py-2 leading-none" : "max-w-[min(20rem,calc(100vw-1rem))] py-2.5 leading-relaxed"
+        "z-[200] rounded-xl border border-border bg-popover px-3 text-left text-xs font-normal text-popover-foreground shadow-[var(--shadow-menu)]",
+        isStatus ? "w-max max-w-none py-2 leading-none" : "max-w-[min(20rem,calc(100%-1rem))] py-2.5 leading-relaxed"
       )}
     >
       {#if children}

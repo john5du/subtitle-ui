@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { X } from "@lucide/svelte";
+  import { Search, X } from "@lucide/svelte";
   import Input from "@/components/ui/input.svelte";
   import { useI18n } from "@/lib/i18n";
   import { cn } from "@/lib/utils";
@@ -9,21 +9,34 @@
     onChange,
     placeholder,
     ariaLabel,
+    compact = false,
+    count,
     class: className
   }: {
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
     ariaLabel?: string;
+    compact?: boolean;
+    count?: number;
     class?: string;
   } = $props();
   const i18n = useI18n();
+  const showCount = $derived(!value && typeof count === "number" && count > 0);
 </script>
 
-<div class={cn("relative min-w-0 basis-full sm:basis-auto sm:flex-1 xl:w-[260px] xl:flex-none", className)}>
+<div class={cn("relative min-w-0 flex-1", className)}>
+  <Search
+    class="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+    aria-hidden="true"
+  />
   <Input
     size="sm"
-    class="w-full pr-12"
+    class={cn(
+      "w-full pl-8",
+      compact ? "h-8 text-xs" : "h-9 text-sm",
+      value || showCount ? "pr-9" : "pr-3"
+    )}
     {value}
     aria-label={ariaLabel}
     {placeholder}
@@ -34,10 +47,20 @@
       type="button"
       aria-label={i18n.t("common.clear")}
       title={i18n.t("common.clear")}
-      class="focus-ring-inset rounded-md absolute right-0 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
+      class={cn(
+        "surface-transition focus-ring-inset absolute top-1/2 right-0.5 flex -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground",
+        compact ? "h-7 w-7" : "h-8 w-8"
+      )}
       onclick={() => onChange("")}
     >
-      <X class="h-3.5 w-3.5" />
+      <X class="h-3.5 w-3.5" aria-hidden="true" />
     </button>
+  {:else if showCount}
+    <span
+      class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-xs text-muted-foreground tabular-nums"
+      aria-hidden="true"
+    >
+      {count}
+    </span>
   {/if}
 </div>

@@ -8,10 +8,13 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
+        display: ["var(--font-display)", "PingFang SC", "Microsoft YaHei", "sans-serif"],
         sans: ["var(--font-sans)", "PingFang SC", "Microsoft YaHei", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"]
       },
       borderRadius: {
+        card: "var(--radius-card)",
+        pill: "var(--radius-pill)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)"

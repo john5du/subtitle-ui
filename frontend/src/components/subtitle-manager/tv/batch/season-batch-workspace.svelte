@@ -179,7 +179,7 @@
   </div>
 
   {#if model.showSelectStep && model.sourceMode === "provider"}
-    <div class="shrink-0 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:px-6">
+    <div class="shrink-0 border-t border-border bg-sidebar px-4 py-3 sm:px-6">
       <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
         <p class="min-w-0 truncate text-xs text-muted-foreground">
           {selectedPack ? selectedPack.version || selectedPack.title || selectedPack.sid : model.t("batch.subhd.selectResult")}

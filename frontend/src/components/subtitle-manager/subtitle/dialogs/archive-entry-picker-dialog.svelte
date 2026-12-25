@@ -77,10 +77,8 @@
 <Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="md">
     <DialogHeader>
-      <div class="flex items-center gap-3 pr-10">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
-          <Archive class="h-4 w-4" aria-hidden="true" />
-        </span>
+      <div class="flex items-center gap-2.5 pr-10">
+        <Archive class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <DialogTitleWithHelp title={i18n.t("details.selectArchiveSubtitle")} help={helpText} class="pr-0" />
         </div>
@@ -135,8 +133,8 @@
                     }}
                   >
                     <TableCell class="break-all font-mono text-xs">{entry.path}</TableCell>
-                    <TableCell class="text-right font-mono text-xs text-muted-foreground">
-                      {Math.max(1, Math.round(entry.size / 1024))} KB
+                    <TableCell class="text-right text-xs text-muted-foreground">
+                      <span class="font-mono tabular-nums">{Math.max(1, Math.round(entry.size / 1024))}</span>&nbsp;KB
                     </TableCell>
                     {#if !hidePreview}
                       <TableCell class="text-center">

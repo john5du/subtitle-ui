@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LogOut, Monitor, Moon, Sun, Tv, Film, Activity, Settings } from "@lucide/svelte";
+  import { LogOut, Monitor, Moon, RefreshCw, Sun, Tv, Film, Activity, Settings } from "@lucide/svelte";
 
   import { APP_REPOSITORY_URL, APP_VERSION } from "@/lib/app-version";
   import { useI18n } from "@/lib/i18n";
@@ -25,7 +25,15 @@
   import SettingsPanel from "../settings/settings-panel.svelte";
   import MovieListPanel from "../movie/movie-list-panel.svelte";
   import MovieSubtitleDrawer from "../movie/movie-subtitle-drawer.svelte";
+  import ClearableSearchInput from "../shared/clearable-search-input.svelte";
+  import {
+    LibrarySortControl,
+    MOVIE_SORT_OPTIONS,
+    TV_SERIES_SORT_OPTIONS
+  } from "../shared/library-sort-control";
+  import { SpinnerIcon } from "../shared/pending-state";
   import UploadBlockingOverlay from "../shared/upload-blocking-overlay.svelte";
+  import { createDebouncedDraftQuery } from "../shared/use-debounced-draft-query.svelte.ts";
   import TvSubtitleDrawer from "../tv/tv-subtitle-drawer.svelte";
   import TvSeriesListPanel from "../tv/tv-series-list-panel.svelte";
 
@@ -52,6 +60,15 @@
 
   let signOutConfirmOpen = $state(false);
   let movieDrawer = $state<{ openUploadPicker?: () => void } | null>(null);
+
+  const tvDraftQuery = createDebouncedDraftQuery(
+    () => model.tv.query,
+    (value) => model.tv.setQuery(value)
+  );
+  const movieDraftQuery = createDebouncedDraftQuery(
+    () => model.movie.query,
+    (value) => model.movie.setQuery(value)
+  );
 
   $effect(() => {
     model.dialogs.movieDetailsRef.current = movieDrawer
@@ -104,95 +121,189 @@
 
   const showMovieDetail = $derived(model.shell.activeTab === "movie" && model.dialogs.movieManagerOpen);
   const showTvDetail = $derived(model.shell.activeTab === "tv" && model.dialogs.tvDrawerOpen);
-  const showPosterWall = $derived(
-    (model.shell.activeTab === "movie" && !model.dialogs.movieManagerOpen) ||
-      (model.shell.activeTab === "tv" && !model.dialogs.tvDrawerOpen)
+  const showMovieWall = $derived(model.shell.activeTab === "movie" && !model.dialogs.movieManagerOpen);
+  const showTvWall = $derived(model.shell.activeTab === "tv" && !model.dialogs.tvDrawerOpen);
+  const showPosterWall = $derived(showMovieWall || showTvWall);
+  const showMobileBottomNav = $derived(!showMovieDetail && !showTvDetail);
+  const activeLibraryBusy = $derived(
+    model.shell.refreshPending || (showTvWall && model.tv.pendingList) || (showMovieWall && model.movie.pending)
   );
+  const navDisabled = $derived(model.subtitleActions.uploading || model.dashboard.pending.tabSwitch);
+
+  function tabTotalCount(key: string): number {
+    if (key === "tv") return model.tv.pager.total;
+    if (key === "movie") return model.movie.pager.total;
+    return 0;
+  }
 </script>
 
 <div class="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-background">
-  <header class="relative z-30 shrink-0 bg-sidebar/85 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-xl sm:px-6 lg:py-0">
-    <div class="flex min-h-12 flex-wrap items-center justify-between gap-2 lg:h-14 lg:flex-nowrap">
-      <a
-        href={APP_REPOSITORY_URL}
-        target="_blank"
-        rel="noreferrer"
-        class="surface-transition focus-ring flex shrink-0 items-center gap-2.5 rounded-lg p-1 text-foreground hover:opacity-90"
-        title={`Subtitle UI v${APP_VERSION}`}
-        aria-label={i18n.t("sidebar.githubAria", { version: APP_VERSION })}
-      >
-        <img src="/icon.svg" alt="" aria-hidden="true" width={32} height={32} class="h-8 w-8 shrink-0" />
-        <span class="hidden items-center gap-2 sm:inline-flex">
-          <span class="text-sm font-semibold tracking-tight text-foreground">Subtitle UI</span>
-          <span class="rounded-full border border-border bg-surface-subtle/80 px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground tabular-nums">
-            {`v${APP_VERSION}`}
-          </span>
-        </span>
-      </a>
-
-      <div
-        role="tablist"
-        aria-label={i18n.t("sidebar.nav")}
-        class="order-3 flex w-full items-center justify-start gap-1 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:justify-center sm:pb-0"
-      >
-        {#each model.shell.navItems as item (item.key)}
-          {const active = $derived(model.shell.activeTab === item.key)}
-          {const Icon = $derived(item.key === "tv" ? Tv : item.key === "movie" ? Film : item.key === "dashboard" ? Activity : Settings)}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={active}
-            aria-label={item.label}
-            class={cn(
-              "ui-control focus-ring-inset surface-transition inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60",
-              active
-                ? "bg-selection text-selection-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-            )}
-            disabled={model.subtitleActions.uploading || model.dashboard.pending.tabSwitch}
-            onclick={() => void model.shell.switchTab(item.key)}
-          >
-            <span class="flex h-4 w-4 shrink-0 items-center justify-center">
-              <Icon class="h-4 w-4" />
+  <!-- Desktop single fused top bar (hidden on mobile; mobile uses bottom tab bar + compact 1-row toolbar) -->
+  <header class="relative z-30 hidden shrink-0 border-b border-border bg-sidebar px-4 md:block lg:px-6">
+    <div class="flex h-14 items-center justify-between gap-3">
+      <div class="flex min-w-0 shrink-0 items-center gap-3">
+        <a
+          href={APP_REPOSITORY_URL}
+          target="_blank"
+          rel="noreferrer"
+          class="surface-transition focus-ring flex shrink-0 items-center gap-2 rounded-full py-1 pr-1.5 pl-0.5 text-foreground hover:opacity-90"
+          title={`Subtitle UI v${APP_VERSION}`}
+          aria-label={i18n.t("sidebar.githubAria", { version: APP_VERSION })}
+        >
+          <img src="/icon.svg" alt="" aria-hidden="true" width={28} height={28} class="h-7 w-7 shrink-0 rounded-lg" />
+          <span class="hidden items-baseline gap-1.5 lg:inline-flex">
+            <span class="font-display text-sm font-semibold text-foreground">Subtitle UI</span>
+            <span class="font-mono text-xs text-muted-foreground tabular-nums">
+              {`v${APP_VERSION}`}
             </span>
-            <span>{item.label}</span>
-          </button>
-        {/each}
+          </span>
+        </a>
+
+        <div
+          role="tablist"
+          aria-label={i18n.t("sidebar.nav")}
+          class="flex items-center gap-0.5 rounded-full border border-border bg-background/70 p-0.5"
+        >
+          {#each model.shell.navItems as item (item.key)}
+            {const active = $derived(model.shell.activeTab === item.key)}
+            {const count = $derived(tabTotalCount(item.key))}
+            {const Icon = $derived(item.key === "tv" ? Tv : item.key === "movie" ? Film : item.key === "dashboard" ? Activity : Settings)}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={item.label}
+              class={cn(
+                "ui-control focus-ring-inset surface-transition inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55 xl:px-3",
+                active
+                  ? "bg-selection text-selection-foreground"
+                  : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+              )}
+              disabled={navDisabled}
+              onclick={() => void model.shell.switchTab(item.key)}
+            >
+              <span class="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
+                <Icon class="h-4 w-4" />
+              </span>
+              <span>{item.label}</span>
+              {#if active && count > 0}
+                <span class="font-mono text-xs text-muted-foreground tabular-nums">{count}</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
       </div>
 
-      <div class="flex shrink-0 items-center gap-1.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          class="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-          onclick={() => themeStore.setTheme(nextTheme)}
-          aria-label={themeTitle}
-          title={themeTitle}
-        >
-          {#if themeStore.theme === "light"}
-            <Sun class="h-4 w-4" />
-          {:else if themeStore.theme === "dark"}
-            <Moon class="h-4 w-4" />
-          {:else}
-            <Monitor class="h-4 w-4" />
-          {/if}
-          <span class="hidden xl:inline">{currentThemeLabel}</span>
-        </Button>
-
-        {#if showSignOut && onSignOut}
+      <div class="flex min-w-0 flex-1 items-center justify-end gap-2">
+        {#if showTvWall}
+          <ClearableSearchInput
+            compact
+            class="max-w-[180px] flex-1 xl:max-w-[240px]"
+            value={tvDraftQuery.value}
+            onChange={(value) => tvDraftQuery.setValue(value)}
+            ariaLabel={i18n.t("tv.filterAria")}
+            placeholder={i18n.t("tv.filterPlaceholder")}
+          />
+          <LibrarySortControl
+            compact
+            value={model.tv.sortBy}
+            order={model.tv.sortOrder}
+            options={TV_SERIES_SORT_OPTIONS}
+            onValueChange={model.tv.setSortBy}
+            onToggleOrder={model.tv.toggleSortOrder}
+          />
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            class="h-8 w-8 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-            aria-label={i18n.t("auth.signOut")}
-            title={i18n.t("auth.signOut")}
-            onclick={() => (signOutConfirmOpen = true)}
+            class="h-8 w-8 shrink-0 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+            onclick={() => void model.shell.refreshActiveTab()}
+            disabled={refreshDisabled}
+            aria-label={refreshLabel}
+            title={refreshLabel}
           >
-            <LogOut class="h-4 w-4" />
+            {#if activeLibraryBusy}
+              <SpinnerIcon class="h-4 w-4" />
+            {:else}
+              <RefreshCw class="h-4 w-4" aria-hidden="true" />
+            {/if}
           </Button>
+          <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
+        {:else if showMovieWall}
+          <ClearableSearchInput
+            compact
+            class="max-w-[180px] flex-1 xl:max-w-[240px]"
+            value={movieDraftQuery.value}
+            onChange={(value) => movieDraftQuery.setValue(value)}
+            ariaLabel={i18n.t("movie.filterAria")}
+            placeholder={i18n.t("movie.filterPlaceholder")}
+          />
+          <LibrarySortControl
+            compact
+            value={model.movie.sortBy}
+            order={model.movie.sortOrder}
+            options={MOVIE_SORT_OPTIONS}
+            onValueChange={model.movie.setSortBy}
+            onToggleOrder={model.movie.toggleSortOrder}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            class="h-8 w-8 shrink-0 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+            onclick={() => void model.shell.refreshActiveTab()}
+            disabled={refreshDisabled}
+            aria-label={refreshLabel}
+            title={refreshLabel}
+          >
+            {#if activeLibraryBusy}
+              <SpinnerIcon class="h-4 w-4" />
+            {:else}
+              <RefreshCw class="h-4 w-4" aria-hidden="true" />
+            {/if}
+          </Button>
+          <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
         {/if}
+
+        <div class="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size={showPosterWall ? "icon-sm" : "sm"}
+            class={cn(
+              "h-8 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
+              showPosterWall ? "w-8" : "gap-1.5 px-3"
+            )}
+            onclick={() => themeStore.setTheme(nextTheme)}
+            aria-label={themeTitle}
+            title={themeTitle}
+          >
+            {#if themeStore.theme === "light"}
+              <Sun class="h-4 w-4" aria-hidden="true" />
+            {:else if themeStore.theme === "dark"}
+              <Moon class="h-4 w-4" aria-hidden="true" />
+            {:else}
+              <Monitor class="h-4 w-4" aria-hidden="true" />
+            {/if}
+            {#if !showPosterWall}
+              <span class="hidden xl:inline">{currentThemeLabel}</span>
+            {/if}
+          </Button>
+
+          {#if showSignOut && onSignOut}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="h-8 w-8 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+              aria-label={i18n.t("auth.signOut")}
+              title={i18n.t("auth.signOut")}
+              onclick={() => (signOutConfirmOpen = true)}
+            >
+              <LogOut class="h-4 w-4" aria-hidden="true" />
+            </Button>
+          {/if}
+        </div>
       </div>
     </div>
   </header>
@@ -201,10 +312,8 @@
     <AlertDialog bind:open={signOutConfirmOpen}>
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
-          <div class="flex items-center gap-3">
-            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
-              <LogOut class="h-4 w-4" aria-hidden="true" />
-            </span>
+          <div class="flex items-center gap-2.5">
+            <LogOut class="h-4 w-4 shrink-0 text-destructive-muted" aria-hidden="true" />
             <AlertDialogTitle>{i18n.t("auth.signOutConfirmTitle")}</AlertDialogTitle>
           </div>
         </AlertDialogHeader>
@@ -226,7 +335,7 @@
     </AlertDialog>
   {/if}
 
-  <div class="min-h-0 min-w-0 flex-1 lg:flex lg:h-full lg:flex-col">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     <div class={cn("flex min-h-0 flex-1 flex-col bg-background", showPosterWall && "h-full")}>
       {#if model.shell.activeTab === "dashboard"}
         <div class="min-h-0 flex-1 lg:h-full">
@@ -253,7 +362,11 @@
 
       {#if model.shell.activeTab === "settings"}
         <div class="min-h-0 flex-1 lg:h-full">
-          <SettingsPanel versionInfo={model.dashboard.versionInfo} />
+          <SettingsPanel
+            versionInfo={model.dashboard.versionInfo}
+            {showSignOut}
+            onRequestSignOut={showSignOut && onSignOut ? () => (signOutConfirmOpen = true) : undefined}
+          />
         </div>
       {/if}
 
@@ -376,7 +489,45 @@
     </div>
   </div>
 
+  <!-- Mobile bottom tab bar (hidden on desktop and inside full-screen detail views) -->
+  {#if showMobileBottomNav}
+    <nav
+      aria-label={i18n.t("sidebar.nav")}
+      class="relative z-30 shrink-0 border-t border-border bg-sidebar px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
+    >
+      <div role="tablist" aria-label={i18n.t("sidebar.nav")} class="grid grid-cols-4 gap-1">
+        {#each model.shell.navItems as item (item.key)}
+          {const active = $derived(model.shell.activeTab === item.key)}
+          {const Icon = $derived(item.key === "tv" ? Tv : item.key === "movie" ? Film : item.key === "dashboard" ? Activity : Settings)}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-label={item.label}
+            disabled={navDisabled}
+            onclick={() => void model.shell.switchTab(item.key)}
+            class={cn(
+              "focus-ring-inset surface-transition flex min-h-12 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 py-1.5 text-[11px] font-medium leading-none disabled:cursor-not-allowed disabled:opacity-55",
+              active
+                ? "bg-selection text-selection-foreground"
+                : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+            )}
+          >
+            <Icon class="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            <span class="truncate">{item.label}</span>
+          </button>
+        {/each}
+      </div>
+    </nav>
+  {/if}
+
   {#if model.subtitleActions.uploading}
     <UploadBlockingOverlay message={model.subtitleActions.uploadingMessage} />
   {/if}
 </div>
+
+<style>
+  button {
+    white-space: nowrap;
+  }
+</style>

@@ -35,27 +35,27 @@
 <div class="flex w-full min-w-0 self-start flex-col">
   <button
     type="button"
-    class="group focus-ring flex w-full min-w-0 flex-col rounded-xl text-left focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-65"
+    class="group focus-ring flex w-full min-w-0 flex-col rounded-xl text-left focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55"
     aria-label={ariaLabel}
     disabled={operationLocked}
     onclick={onOpen}
   >
-    <div class="cinema-poster-frame relative w-full overflow-hidden rounded-xl border border-border/60 bg-card group-hover:border-primary/50">
+    <div class="cinema-poster-frame relative w-full overflow-hidden rounded-card bg-card">
       <PosterThumbnail
         src={posterUrl}
         class="aspect-[2/3] w-full rounded-none border-0"
-        imageClass="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+        imageClass="h-full w-full"
         sizes="(max-width: 420px) 100vw, (max-width: 768px) 50vw, 220px"
       />
       <div
-        class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+        class="poster-scrim pointer-events-none absolute inset-x-0 bottom-0 h-20"
         aria-hidden="true"
       ></div>
       {@render status?.()}
       <span
         class={cn(
           badgeClass,
-          "absolute bottom-2.5 right-2.5 inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold leading-4 tracking-tight shadow-sm"
+          "absolute right-2.5 bottom-2.5 inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium leading-4 tabular-nums"
         )}
         aria-hidden="true"
       >
@@ -65,12 +65,14 @@
 
     <div class="flex flex-col gap-0.5 px-1 pt-2.5">
       <p
-        class="line-clamp-2 min-w-0 text-sm font-medium leading-5 text-foreground transition-colors group-hover:text-primary"
+        class="line-clamp-2 min-w-0 text-sm font-medium leading-5 text-foreground"
         title={title}
       >
         {title || "-"}
       </p>
-      {#if subtitle}<span class="text-xs text-muted-foreground">{subtitle}</span>{/if}
+      {#if subtitle}
+        <span class="font-mono text-xs text-muted-foreground tabular-nums">{subtitle}</span>
+      {/if}
     </div>
   </button>
 </div>

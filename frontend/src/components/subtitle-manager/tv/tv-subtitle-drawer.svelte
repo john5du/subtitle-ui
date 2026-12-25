@@ -171,23 +171,10 @@
   });
 </script>
 
-<div class="flex h-full min-h-0 w-full flex-col bg-background">
-  <!-- Unified Cinema Hero + Season Control Bar -->
-  <section class="cinema-hero shrink-0">
-    {#if selectedSeries?.posterUrl}
-      <img
-        src={selectedSeries.posterUrl}
-        alt=""
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-0 -z-20 h-full w-full scale-110 object-cover opacity-20 blur-3xl dark:opacity-35"
-      />
-    {/if}
-    <div
-      class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background/55 via-background/85 to-background"
-      aria-hidden="true"
-    ></div>
-
-    <div class="mx-auto w-full max-w-6xl px-4 pt-4 pb-4 sm:px-6 sm:pt-5">
+<div class="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-background lg:overflow-hidden">
+  <!-- Unified Screening-room Header + Season Control Bar -->
+  <section class="spore-grained shrink-0 border-b border-border bg-card">
+    <div class="mx-auto w-full max-w-6xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:px-6 sm:pt-5">
       <!-- Row 1: Back link & external metadata links -->
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         {#if onBack}
@@ -195,11 +182,11 @@
             type="button"
             variant="ghost"
             size="sm"
-            class="-ml-2 h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle/80 hover:text-foreground"
+            class="-ml-2 h-8 gap-1.5 px-3 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
             onclick={() => onBack?.()}
             disabled={uploading}
           >
-            <ArrowLeft class="h-3.5 w-3.5" />
+            <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{i18n.t("tv.backToLibrary")}</span>
           </Button>
         {:else}
@@ -214,7 +201,7 @@
       <!-- Row 2: Series Poster + Identity -->
       {#if selectedSeries}
         <div class="flex items-center gap-4">
-          <div class="cinema-poster-frame hidden w-14 shrink-0 overflow-hidden rounded-lg border border-border/70 bg-card sm:block sm:w-16">
+          <div class="cinema-poster-frame hidden w-14 shrink-0 overflow-hidden rounded-lg bg-surface-subtle sm:block sm:w-16">
             <PosterThumbnail
               src={selectedSeries.posterUrl}
               class="aspect-[2/3] w-full rounded-none border-0"
@@ -224,15 +211,15 @@
           </div>
 
           <div class="min-w-0 flex-1 space-y-1">
-            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <h1
-                class="min-w-0 break-words text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+                class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl"
                 title={selectedSeriesFullTitle}
               >
                 {selectedSeriesPrimaryTitle}
               </h1>
               {#if selectedSeries.latestEpisodeYear}
-                <Badge variant="secondary" class="font-mono">
+                <Badge variant="secondary" class="font-mono tabular-nums">
                   {selectedSeries.latestEpisodeYear}
                 </Badge>
               {/if}
@@ -245,7 +232,7 @@
               </Badge>
             </div>
             {#if selectedSeriesTitle.secondaryTitle}
-              <p class="truncate text-sm text-muted-foreground">{selectedSeriesTitle.secondaryTitle}</p>
+              <p class="truncate text-sm italic text-muted-foreground">{selectedSeriesTitle.secondaryTitle}</p>
             {/if}
           </div>
         </div>
@@ -264,10 +251,10 @@
                   aria-pressed={option.value === selectedSeason}
                   onclick={() => onSeasonChange(option.value)}
                   class={cn(
-                    "surface-transition focus-ring-inset h-8 rounded-lg px-3 text-xs font-medium disabled:opacity-60",
+                    "surface-transition focus-ring-inset h-8 whitespace-nowrap rounded-full px-3.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55",
                     option.value === selectedSeason
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "bg-surface-subtle/80 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-background text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
                   )}
                 >
                   {option.label}
@@ -296,19 +283,19 @@
 
           <!-- Right: Mode segmented toggle + Season-level actions -->
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex items-center rounded-lg border border-border/80 bg-surface-subtle/90 p-0.5">
+            <div class="inline-flex items-center rounded-full border border-border bg-surface-subtle p-0.5">
               <button
                 type="button"
                 onclick={() => onModeChange("manage")}
                 disabled={uploading || episodesPending}
                 class={cn(
-                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60",
+                  "surface-transition focus-ring-inset inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55",
                   drawerMode === "manage"
-                    ? "bg-card text-foreground shadow-sm"
+                    ? "bg-card text-foreground ring-1 ring-inset ring-border"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <ListVideo class="h-3.5 w-3.5" />
+                <ListVideo class="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{i18n.t("tv.workspaceSingle")}</span>
               </button>
               <button
@@ -316,28 +303,28 @@
                 onclick={() => onModeChange("batch")}
                 disabled={uploading || episodesPending}
                 class={cn(
-                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60",
+                  "surface-transition focus-ring-inset inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55",
                   drawerMode === "batch"
-                    ? "bg-card text-foreground shadow-sm"
+                    ? "bg-card text-foreground ring-1 ring-inset ring-border"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Layers class="h-3.5 w-3.5" />
+                <Layers class="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{i18n.t("tv.workspaceBatch")}</span>
               </button>
             </div>
 
-            <div class="hidden h-4 w-px bg-border/70 sm:block" aria-hidden="true"></div>
+            <div class="hidden h-4 w-px bg-border sm:block" aria-hidden="true"></div>
 
             <Button
               type="button"
               variant="outline"
               size="sm"
-              class="h-8 gap-1.5 px-2.5 text-xs"
+              class="h-8 gap-1.5 px-3 text-xs"
               disabled={busy || episodesPending || uploading || videos.length === 0}
               onclick={openNormalizeSeason}
             >
-              <CaseSensitive class="h-3.5 w-3.5" />
+              <CaseSensitive class="h-3.5 w-3.5" aria-hidden="true" />
               <span>{i18n.t("tv.normalizeAction")}</span>
             </Button>
 
@@ -345,11 +332,11 @@
               type="button"
               variant="ghost"
               size="sm"
-              class="h-8 gap-1.5 px-2.5 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted"
+              class="h-8 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted"
               disabled={busy || episodesPending || uploading}
               onclick={() => (batchDeleteOpen = true)}
             >
-              <ListX class="h-3.5 w-3.5" />
+              <ListX class="h-3.5 w-3.5" aria-hidden="true" />
               <span>{i18n.t("tv.batchDeleteAction")}</span>
             </Button>
           </div>
@@ -364,7 +351,7 @@
       <EmptyPanel padded={false}>{i18n.t("tv.drawerEmptySeries")}</EmptyPanel>
     </div>
   {:else if drawerMode === "batch"}
-    <div class="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+    <div class="flex min-h-[65dvh] flex-1 flex-col bg-background lg:min-h-0 lg:overflow-hidden">
       {#key `${selectedSeries.path}:${selectedSeason}`}
         <TvSeasonBatchUploadWorkspace
           className="min-h-0 flex-1"
@@ -385,7 +372,7 @@
       {/key}
     </div>
   {:else}
-    <div class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 overflow-hidden px-4 pb-4 sm:px-6">
+    <div class="mx-auto flex min-h-[65dvh] w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-hidden">
       <TvSubtitleManagementPanel
         className="min-h-0 h-full flex-1 overflow-hidden"
         variant="drawer"
@@ -448,3 +435,15 @@
     {onDeleteBatch}
   />
 </div>
+
+<style>
+  h1 {
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  button {
+    white-space: nowrap;
+  }
+</style>

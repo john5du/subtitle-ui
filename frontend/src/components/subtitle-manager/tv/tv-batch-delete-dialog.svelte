@@ -303,7 +303,7 @@
                       {subtitleLanguageDisplayText(row.subtitle.language, i18n.t)}
                     </TableCell>
                     <TableCell class="hidden md:table-cell">
-                      <Badge variant="secondary" class="font-mono text-[11px] uppercase">
+                      <Badge variant="secondary" class="font-mono text-xs">
                         {row.subtitle.format || "-"}
                       </Badge>
                     </TableCell>

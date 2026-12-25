@@ -12,17 +12,8 @@
   import LibraryListShell from "../shared/library-list-shell.svelte";
   import LibraryPosterCard from "../shared/library-poster-card.svelte";
   import LibrarySortControl from "../shared/library-sort-control.svelte";
-  import type { LibrarySortOption } from "../shared/library-sort-control";
+  import { TV_SERIES_SORT_OPTIONS } from "../shared/library-sort-control";
   import { createCardGridColumns } from "../shared/use-card-grid-columns.svelte.ts";
-
-  const TV_SERIES_SORT_OPTIONS: LibrarySortOption<TvSeriesSortBy>[] = [
-    { value: "year", labelKey: "tv.latestYear" },
-    { value: "airDate", labelKey: "tv.latestAirDate" },
-    { value: "title", labelKey: "info.title" },
-    { value: "updatedAt", labelKey: "movie.updatedTime" },
-    { value: "videoCount", labelKey: "tv.videos" },
-    { value: "noSubtitleCount", labelKey: "tv.noSubtitles" }
-  ];
 
   interface TvSeriesListPanelProps {
     query: string;

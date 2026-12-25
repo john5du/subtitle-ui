@@ -196,10 +196,8 @@
 <Dialog {open} {onOpenChange}>
   <DialogContent size="xl">
     <DialogHeader>
-      <div class="flex items-center gap-3 pr-10">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
-          <Play class="h-4 w-4" aria-hidden="true" />
-        </span>
+      <div class="flex items-center gap-2.5 pr-10">
+        <Play class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <DialogTitle class="truncate pr-0" title={title}>
           {i18n.t("playback.previewTitleWithName", { name: title })}
         </DialogTitle>
@@ -276,7 +274,7 @@
           {/key}
         {/if}
         {#if playerError}
-          <div class="absolute inset-x-0 bottom-0 bg-black/75 px-3 py-2 text-center text-xs text-amber-200 backdrop-blur-md">
+          <div class="surface-status-warning absolute inset-x-0 bottom-0 border-t px-3 py-2 text-center text-xs">
             {i18n.t("playback.playerError", { error: playerError })}
           </div>
         {/if}

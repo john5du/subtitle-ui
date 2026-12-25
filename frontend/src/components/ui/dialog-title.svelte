@@ -5,6 +5,6 @@
   let { class: className, children, ...rest }: { class?: string; children?: Snippet; [key: string]: unknown } = $props();
 </script>
 
-<DialogPrimitive.Title {...rest} class={cn("min-w-0 [overflow-wrap:anywhere] pr-10 text-base font-semibold leading-6 tracking-tight text-foreground", className)}>
+<DialogPrimitive.Title {...rest} class={cn("min-w-0 break-words pr-10 text-base font-semibold leading-6 tracking-tight text-foreground", className)}>
   {@render children?.()}
 </DialogPrimitive.Title>

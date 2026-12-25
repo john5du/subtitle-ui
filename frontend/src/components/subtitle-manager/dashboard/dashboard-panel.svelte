@@ -1,13 +1,11 @@
 <script lang="ts">
   import {
-    TriangleExclamationPoint,
-    Clapperboard,
+    Check,
     Clock,
-    Film,
     RefreshCw,
     ScanLine,
     Trash,
-    Tv
+    TriangleExclamationPoint
   } from "@lucide/svelte";
 
   import { useI18n } from "@/lib/i18n";
@@ -105,29 +103,25 @@
       ? i18n.t("dashboard.clearLogsDescriptionAction", { action: formatLogAction(logsAction, i18n.t) })
       : i18n.t("dashboard.clearLogsDescription")
   );
-  const statCards = $derived([
+  const statColumns = $derived([
     {
       label: i18n.t("overview.totalVideos"),
       value: scanStatus?.videoCount ?? 0,
-      icon: Clapperboard,
-      tone: "primary" as const
+      tone: "accent" as const
     },
     {
       label: i18n.t("overview.movieDirs"),
       value: movieCount,
-      icon: Film,
       tone: "default" as const
     },
     {
       label: i18n.t("overview.tvSeries"),
       value: tvSeriesCount,
-      icon: Tv,
       tone: "default" as const
     },
     {
       label: i18n.t("overview.warnings"),
       value: warningCount,
-      icon: TriangleExclamationPoint,
       tone: warningCount > 0 ? ("warning" as const) : ("default" as const)
     }
   ]);
@@ -154,98 +148,75 @@
 
 <div class="flex h-full min-h-0 flex-col bg-background">
   <div class="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <!-- Page Header & Scan CTA -->
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 class="min-w-0 truncate text-2xl font-semibold tracking-tight text-foreground">
-          {i18n.t("overview.title")}
-        </h1>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="inline-flex items-center gap-2 rounded-full bg-surface-subtle/80 px-3 py-1.5 text-xs">
-            <span
-              class={cn(
-                "h-2 w-2 shrink-0 rounded-full",
-                scanning ? "animate-pulse bg-info" : "bg-success"
-              )}
-            ></span>
-            <span class="font-medium text-foreground">
-              {scanning ? i18n.t("dashboard.scanInProgress") : i18n.t("dashboard.scannerIdle")}
-            </span>
-            {#if scanStatus?.lastFinishedAt}
-              <span class="text-foreground-subtle" aria-hidden="true">·</span>
-              <span class="inline-flex items-center gap-1 text-muted-foreground">
-                <Clock class="h-3 w-3" />
-                {formatTime(scanStatus.lastFinishedAt)}
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-6 sm:px-6 md:py-8">
+      <!-- Screening-room Index Band: Header + Ruled Figures -->
+      <section class="surface-panel spore-grained overflow-hidden">
+        <div class="flex flex-col gap-4 border-b border-border px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div class="min-w-0 space-y-1.5">
+            <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl">
+              {i18n.t("overview.title")}
+            </h1>
+            <div role="status" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1.5 font-medium text-foreground">
+                {#if scanning}
+                  <SpinnerIcon class="h-3.5 w-3.5 text-info" />
+                {:else}
+                  <Check class="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                {/if}
+                <span>{scanning ? i18n.t("dashboard.scanInProgress") : i18n.t("dashboard.scannerIdle")}</span>
               </span>
-            {/if}
+              {#if scanStatus?.lastFinishedAt}
+                <span class="inline-flex items-center gap-1 font-mono tabular-nums text-muted-foreground">
+                  <Clock class="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{formatTime(scanStatus.lastFinishedAt)}</span>
+                </span>
+              {/if}
+            </div>
           </div>
 
           <Button
             type="button"
             size="sm"
-            class="h-9 gap-2 px-4 shadow-sm"
+            class="h-9 shrink-0 gap-2 self-start px-5 sm:self-auto"
             onclick={() => void triggerScan()}
             disabled={operationLocked}
           >
             {#if scanning}
               <SpinnerIcon class="h-4 w-4" />
             {:else}
-              <ScanLine class="h-4 w-4" />
+              <ScanLine class="h-4 w-4" aria-hidden="true" />
             {/if}
             <span>{scanning ? i18n.t("overview.scanning") : i18n.t("overview.scanNow")}</span>
           </Button>
         </div>
-      </div>
 
-      <!-- KPI Stat Grid -->
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {#each statCards as card (card.label)}
-          {const Icon = $derived(card.icon)}
-          <div
-            class={cn(
-              "surface-panel surface-transition relative overflow-hidden rounded-xl p-4 sm:p-5",
-              card.tone === "primary" && "bg-gradient-to-br from-primary/10 via-card to-card"
-            )}
-          >
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0 space-y-1.5">
-                <p class="truncate text-xs font-medium text-muted-foreground">{card.label}</p>
-                <p
-                  class={cn(
-                    "font-mono text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl",
-                    card.tone === "warning"
-                      ? "text-warning-muted"
-                      : card.tone === "primary"
-                        ? "text-primary"
-                        : "text-foreground"
-                  )}
-                >
-                  {card.value}
-                </p>
-              </div>
-              <div
+        <!-- Horizontal ruled figure strip (no icon tiles, no nested cards) -->
+        <dl class="grid grid-cols-2 sm:grid-cols-4 [&>div:nth-child(even)]:border-l [&>div:nth-child(n+3)]:border-t sm:[&>div]:border-t-0 sm:[&>div:not(:first-child)]:border-l">
+          {#each statColumns as stat (stat.label)}
+            <div class="flex min-w-0 flex-col justify-between gap-2 border-border px-5 py-5 sm:px-6">
+              <dt class="whitespace-nowrap text-xs font-medium text-muted-foreground">{stat.label}</dt>
+              <dd
                 class={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                  card.tone === "warning"
-                    ? "bg-warning-soft text-warning-muted"
-                    : card.tone === "primary"
-                      ? "bg-primary/15 text-primary ring-1 ring-primary/20"
-                      : "bg-surface-subtle text-muted-foreground"
+                  "font-display text-3xl font-semibold leading-none tabular-nums sm:text-4xl",
+                  stat.tone === "warning"
+                    ? "text-warning-muted"
+                    : stat.tone === "accent"
+                      ? "text-primary"
+                      : "text-foreground"
                 )}
               >
-                <Icon class="h-5 w-5" />
-              </div>
+                {stat.value}
+              </dd>
             </div>
-          </div>
-        {/each}
-      </div>
+          {/each}
+        </dl>
+      </section>
 
       <!-- Directory Scan Warnings (only when present) -->
       {#if warningCount > 0}
-        <div class="surface-status-warning rounded-xl border px-4 py-3.5">
+        <div class="surface-status-warning rounded-card border border-l-2 border-l-warning px-5 py-4">
           <div class="flex items-start gap-3">
-            <TriangleExclamationPoint class="mt-0.5 h-4 w-4 shrink-0" />
+            <TriangleExclamationPoint class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div class="min-w-0 flex-1 space-y-1.5">
               <p class="text-xs font-semibold">
                 {i18n.t("overview.warnings")} ({warningCount})
@@ -267,20 +238,19 @@
         </div>
       {/if}
 
-      <!-- Recent Activity Feed -->
-      <section class="surface-panel flex flex-col overflow-hidden rounded-xl">
-        <div class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-5">
-          <div class="flex items-center gap-2.5">
-            <h2 class="text-base font-semibold tracking-tight text-foreground">
+      <!-- Operation Ledger -->
+      <section class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex min-w-0 items-baseline gap-2.5">
+            <h2 class="min-w-0 break-words text-lg font-medium tracking-tight text-foreground">
               {i18n.t("overview.recentLogs")}
             </h2>
-            <span
-              class="rounded-full bg-surface-subtle px-2.5 py-0.5 font-mono text-xs font-medium text-muted-foreground"
-            >
+            <span class="font-mono text-xs text-muted-foreground tabular-nums">
               {i18n.t("dashboard.logCount", { count: logsPager.total })}
             </span>
           </div>
-          <div class="flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto">
+
+          <div class="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
             <Select
               value={selectedLogAction}
               onValueChange={(value) => onSetLogsAction(value === ALL_LOG_ACTIONS ? "" : value)}
@@ -289,7 +259,7 @@
             >
               <SelectTrigger
                 size="sm"
-                class="h-8 min-w-0 px-2.5 text-xs sm:w-44"
+                class="h-8 min-w-0 px-3 text-xs sm:w-44"
                 aria-label={i18n.t("logs.filterAction")}
               >
                 <SelectValue />
@@ -302,16 +272,16 @@
             </Select>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
-              class="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+              class="h-8 gap-1.5 px-3 text-xs"
               disabled={pending.logs}
               onclick={() => void onRefreshLogs(logsPager.page || 1)}
             >
               {#if pending.logs}
                 <SpinnerIcon class="h-3.5 w-3.5" />
               {:else}
-                <RefreshCw class="h-3.5 w-3.5" />
+                <RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
               {/if}
               <span>{i18n.t("sidebar.refreshTab", { tab: i18n.t("logs.title") })}</span>
             </Button>
@@ -319,63 +289,65 @@
               type="button"
               variant="ghost"
               size="sm"
-              class="h-8 gap-1.5 px-2.5 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted"
+              class="h-8 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted"
               disabled={clearDisabled}
               onclick={() => (clearDialogOpen = true)}
             >
-              <Trash class="h-3.5 w-3.5" />
+              <Trash class="h-3.5 w-3.5" aria-hidden="true" />
               <span>{i18n.t("dashboard.clearLogs")}</span>
             </Button>
           </div>
         </div>
 
-        <div class="relative">
-          <ul class={cn("divide-y divide-border", pending.logs && "is-pending")}>
-            {#each logs as log (log.id)}
-              <li
-                class="surface-transition flex flex-col gap-1.5 px-4 py-3.5 hover:bg-surface-subtle/50 sm:px-5"
-              >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex min-w-0 items-center gap-2">
-                    <span class="text-sm font-medium text-foreground">{formatLogAction(log.action, i18n.t)}</span>
-                    <Badge
-                      variant={log.status === "ok" ? "success" : log.status === "error" ? "destructive" : "secondary"}
-                      class="px-2 py-0 text-[11px]"
-                    >
-                      {log.status}
-                    </Badge>
+        <div class="surface-panel overflow-hidden">
+          <div class="relative">
+            <ul class={cn("divide-y divide-border", pending.logs && "is-pending")}>
+              {#each logs as log (log.id)}
+                <li
+                  class="surface-transition flex flex-col gap-1.5 px-5 py-3.5 hover:bg-surface-subtle/50 sm:px-6"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
+                      <span class="text-sm font-medium text-foreground">{formatLogAction(log.action, i18n.t)}</span>
+                      <Badge
+                        variant={log.status === "ok" ? "success" : log.status === "error" ? "destructive" : "secondary"}
+                        class="px-2 py-0 text-[11px]"
+                      >
+                        {log.status}
+                      </Badge>
+                    </div>
+                    <span class="shrink-0 font-mono text-xs tabular-nums text-foreground-subtle">
+                      {formatTime(log.timestamp)}
+                    </span>
                   </div>
-                  <span class="shrink-0 font-mono text-xs text-foreground-subtle">
-                    {formatTime(log.timestamp)}
-                  </span>
-                </div>
-                <p class="break-all font-mono text-xs text-muted-foreground">
-                  {log.targetPath || log.videoId || "-"}
-                </p>
-                {#if log.message}
-                  <p class="break-all text-xs text-foreground-subtle">
-                    {i18n.t("logs.details", { details: log.message })}
+                  <p class="break-all font-mono text-xs text-muted-foreground">
+                    {log.targetPath || log.videoId || "-"}
                   </p>
-                {/if}
-              </li>
-            {/each}
-            {#if logs.length === 0}
-              <li>
-                <EmptyPanel class="min-h-[14rem] border-0 bg-transparent" padded>
-                  {logsAction
-                    ? i18n.t("logs.emptyFiltered", { action: formatLogAction(logsAction, i18n.t) })
-                    : i18n.t("logs.empty")}
-                </EmptyPanel>
-              </li>
+                  {#if log.message}
+                    <p class="break-all text-xs text-foreground-subtle">
+                      {i18n.t("logs.details", { details: log.message })}
+                    </p>
+                  {/if}
+                </li>
+              {/each}
+              {#if logs.length === 0}
+                <li>
+                  <EmptyPanel class="min-h-[14rem] rounded-none border-0 bg-transparent" padded>
+                    {logsAction
+                      ? i18n.t("logs.emptyFiltered", { action: formatLogAction(logsAction, i18n.t) })
+                      : i18n.t("logs.empty")}
+                  </EmptyPanel>
+                </li>
+              {/if}
+            </ul>
+            {#if pending.logs}
+              <PanelLoadingOverlay label={i18n.t("logs.refreshing")} />
             {/if}
-          </ul>
-          {#if pending.logs}
-            <PanelLoadingOverlay label={i18n.t("logs.refreshing")} />
-          {/if}
-        </div>
+          </div>
 
-        <div class="border-t border-border/60 px-2 pb-1">
-          <PagerView pager={logsPager} onSetPage={onSetLogsPage} disabled={pending.logs} />
+          <div class="border-t border-border px-2 pb-1">
+            <PagerView pager={logsPager} onSetPage={onSetLogsPage} disabled={pending.logs} />
+          </div>
         </div>
       </section>
     </div>
@@ -390,12 +362,8 @@
   >
     <AlertDialogContent size="sm">
       <AlertDialogHeader>
-        <div class="flex items-center gap-3">
-          <span
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border"
-          >
-            <Trash class="h-4 w-4" aria-hidden="true" />
-          </span>
+        <div class="flex items-center gap-2.5">
+          <Trash class="h-4 w-4 shrink-0 text-destructive-muted" aria-hidden="true" />
           <AlertDialogTitle>{clearTitle}</AlertDialogTitle>
         </div>
       </AlertDialogHeader>
@@ -417,3 +385,12 @@
     </AlertDialogContent>
   </AlertDialog>
 </div>
+
+<style>
+  h1,
+  h2 {
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+</style>

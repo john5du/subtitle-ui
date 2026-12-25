@@ -108,50 +108,44 @@
 <article
   aria-busy={rowBusy || undefined}
   class={cn(
-    "surface-panel surface-transition p-4 hover:border-border/90 hover:bg-card/95",
+    "surface-panel surface-transition p-4 hover:border-input/80",
     rowBusy && "is-pending",
     className
   )}
 >
-  <div class="flex items-start gap-3.5">
-    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
-      <Captions class="h-5 w-5" />
-    </div>
-
-    <div class="min-w-0 flex-1">
-      <div class="flex min-w-0 items-start justify-between gap-2">
+  <div class="min-w-0 space-y-2">
+    <div class="flex min-w-0 items-start justify-between gap-3">
+      <div class="flex min-w-0 flex-1 items-start gap-2.5">
+        <Captions class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <p
-          class="min-w-0 flex-1 break-all text-sm font-semibold leading-snug text-foreground"
+          class="min-w-0 flex-1 break-all text-sm font-medium leading-snug text-foreground"
           title={subtitle.fileName || undefined}
         >
           {subtitle.fileName}
         </p>
-        <Badge variant="secondary" class="shrink-0 font-mono text-[11px] uppercase">
-          {subtitle.format || "-"}
-        </Badge>
       </div>
+      <Badge variant="secondary" class="shrink-0 font-mono text-xs">
+        {subtitle.format || "-"}
+      </Badge>
+    </div>
 
-      <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span class="inline-flex items-center gap-1 font-medium text-foreground/90" title={subtitle.language || undefined}>
-          <Languages class="h-3.5 w-3.5 text-primary/80" />
-          {subtitleLanguageDisplayText(subtitle.language, i18n.t)}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-xs text-muted-foreground">
+      <span class="inline-flex items-center gap-1.5 font-medium text-foreground" title={subtitle.language || undefined}>
+        <Languages class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+        {subtitleLanguageDisplayText(subtitle.language, i18n.t)}
+      </span>
+      <div class="flex min-w-0 items-center gap-1">
+        <span class="min-w-0 truncate" title={sourceText}>
+          {sourceText}
         </span>
-        <span class="text-border" aria-hidden="true">·</span>
-        <div class="flex min-w-0 items-center gap-1">
-          <span class="min-w-0 truncate" title={sourceText}>
-            {sourceText}
-          </span>
-          <SubtitleSourceDetailButton subtitle={subtitle} sourceLabel={sourceText} />
-        </div>
-        <span class="text-border" aria-hidden="true">·</span>
-        <span class="font-mono">{formatSubtitleSize(subtitle.size)}</span>
-        <span class="text-border" aria-hidden="true">·</span>
-        <span>{formatTime(subtitle.modTime)}</span>
+        <SubtitleSourceDetailButton subtitle={subtitle} sourceLabel={sourceText} />
       </div>
+      <span class="font-mono tabular-nums">{formatSubtitleSize(subtitle.size)}</span>
+      <span class="font-mono tabular-nums">{formatTime(subtitle.modTime)}</span>
     </div>
   </div>
 
-  <div class="mt-3 flex flex-wrap items-center gap-2">
+  <div class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
     <input
       bind:this={replaceInputEl}
       type="file"
@@ -166,11 +160,11 @@
       type="button"
       variant="outline"
       size="sm"
-      class="h-8 gap-1.5 px-2.5 text-xs"
+      class="h-8 gap-1.5 px-3 text-xs"
       disabled={busy || rowBusy}
       onclick={onPreview}
     >
-      <Eye class="h-3.5 w-3.5" />
+      <Eye class="h-3.5 w-3.5" aria-hidden="true" />
       <span>{i18n.t("common.preview")}</span>
     </Button>
 
@@ -178,14 +172,14 @@
       type="button"
       variant="outline"
       size="sm"
-      class="h-8 gap-1.5 px-2.5 text-xs"
+      class="h-8 gap-1.5 px-3 text-xs"
       disabled={busy || rowBusy}
       onclick={onReplaceClick}
     >
       {#if replacePending}
         <SpinnerIcon class="h-3.5 w-3.5" />
       {:else}
-        <Pencil class="h-3.5 w-3.5" />
+        <Pencil class="h-3.5 w-3.5" aria-hidden="true" />
       {/if}
       <span>{replacePending ? i18n.t("common.replacing") : i18n.t("common.replace")}</span>
     </Button>
@@ -195,14 +189,14 @@
         type="button"
         variant="outline"
         size="sm"
-        class="hidden h-8 gap-1.5 px-2.5 text-xs sm:inline-flex"
+        class="hidden h-8 gap-1.5 px-3 text-xs sm:inline-flex"
         disabled={busy || rowBusy}
         onclick={onConvert}
       >
         {#if convertPending}
           <SpinnerIcon class="h-3.5 w-3.5" />
         {:else}
-          <FileCode class="h-3.5 w-3.5" />
+          <FileCode class="h-3.5 w-3.5" aria-hidden="true" />
         {/if}
         <span>{convertPending ? i18n.t("conversion.converting") : i18n.t("conversion.convertToAss")}</span>
       </Button>
@@ -213,14 +207,14 @@
         type="button"
         variant="outline"
         size="sm"
-        class="hidden h-8 gap-1.5 px-2.5 text-xs sm:inline-flex"
+        class="hidden h-8 gap-1.5 px-3 text-xs sm:inline-flex"
         disabled={busy || rowBusy}
         onclick={onOffset}
       >
         {#if offsetPending}
           <SpinnerIcon class="h-3.5 w-3.5" />
         {:else}
-          <Clock class="h-3.5 w-3.5" />
+          <Clock class="h-3.5 w-3.5" aria-hidden="true" />
         {/if}
         <span>{offsetPending ? i18n.t("timing.offsetting") : i18n.t("timing.offset")}</span>
       </Button>
@@ -230,14 +224,14 @@
       type="button"
       variant="ghost"
       size="sm"
-      class="ml-auto hidden h-8 gap-1.5 px-2.5 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted sm:inline-flex"
+      class="ml-auto hidden h-8 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted sm:inline-flex"
       disabled={busy || rowBusy}
       onclick={onDelete}
     >
       {#if deletePending}
         <SpinnerIcon class="h-3.5 w-3.5" />
       {:else}
-        <Trash class="h-3.5 w-3.5" />
+        <Trash class="h-3.5 w-3.5" aria-hidden="true" />
       {/if}
       <span>{deletePending ? i18n.t("common.deleting") : i18n.t("common.delete")}</span>
     </Button>

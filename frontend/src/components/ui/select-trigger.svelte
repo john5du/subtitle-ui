@@ -16,11 +16,11 @@
 <SelectPrimitive.Trigger
   {...rest}
   class={cn(
-    "ui-control focus-ring flex w-full items-center justify-between rounded-md border border-input bg-card px-3 text-sm placeholder:text-foreground-subtle aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+    "ui-control surface-transition focus-ring-inset flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-foreground-subtle hover:bg-surface-subtle/40 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-55 [&>span]:line-clamp-1",
     size === "sm" ? "h-9 py-1.5" : "h-10 py-2",
     className
   )}
 >
   {@render children?.()}
-  <ChevronDown class="h-4 w-4 opacity-50" />
+  <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 </SelectPrimitive.Trigger>

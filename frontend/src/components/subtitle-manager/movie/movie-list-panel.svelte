@@ -9,16 +9,8 @@
   import LibraryPosterCard from "../shared/library-poster-card.svelte";
   import PlaybackStatusMark from "../shared/playback-status-mark.svelte";
   import LibrarySortControl from "../shared/library-sort-control.svelte";
-  import type { LibrarySortOption } from "../shared/library-sort-control";
+  import { MOVIE_SORT_OPTIONS } from "../shared/library-sort-control";
   import { createCardGridColumns } from "../shared/use-card-grid-columns.svelte.ts";
-
-  const MOVIE_SORT_OPTIONS: LibrarySortOption<MovieSortBy>[] = [
-    { value: "year", labelKey: "info.year" },
-    { value: "releaseDate", labelKey: "movie.releaseDate" },
-    { value: "title", labelKey: "info.title" },
-    { value: "updatedAt", labelKey: "movie.updatedTime" },
-    { value: "subtitleCount", labelKey: "movie.subtitles" }
-  ];
 
   interface MovieListPanelProps {
     query: string;

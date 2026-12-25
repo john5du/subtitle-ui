@@ -21,6 +21,7 @@ function resolveTheme(theme: ThemePreference): ResolvedTheme {
 function applyResolvedTheme(resolved: ResolvedTheme) {
   if (typeof document === "undefined") return;
   document.documentElement.classList.toggle("dark", resolved === "dark");
+  document.documentElement.dataset.mode = resolved;
 }
 
 function persistTheme(theme: ThemePreference) {

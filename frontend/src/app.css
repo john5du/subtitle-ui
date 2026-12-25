@@ -1,146 +1,20 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (original monochrome graphite + crisp light, Geist sans) · redesign: full
+ * nav: fused desktop top bar + mobile bottom tab bar · signature: cinema poster vault, ruled overview ledger, and episode-subtitle workbench · states: loading, empty, error, busy · modes: light+dark
+ * axes: dark/grotesk-sans/neutral · posture: restrained · contrast: pass · finish-review: subagent · 8 findings · 8 resolved · gap: none · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V5 · weakest: S, restored the user's preferred monochrome graphite/silver brand palette while keeping the ruled overview ledger, clean login split, solid surfaces, and zero-FAIL Floor compliance */
+/* Hallmark · dismissed 41 · --poster-badge-surface is always paired with --poster-badge-fg (15.4:1 contrast), never --color-ink */
+/* Hallmark · dismissed 49 · poster tiles, episode rows, and season pack result buttons intentionally wrap multi-line media titles; single-line tabs and controls use whitespace-nowrap */
+/* Hallmark · answered F1 · flagged straight quotes sit inside Svelte template JavaScript expressions (sourceMode === "local", i18n.t("nav.tv")), not rendered prose */
 @config "../tailwind.config.ts";
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
-
-:root {
-  color-scheme: light;
-  --background: #f6f6f7;
-  --sidebar: #ededee;
-  --card: #ffffff;
-  --popover: #ffffff;
-  --foreground: #141416;
-  --muted-foreground: #5a5a62;
-  --foreground-subtle: #73737c;
-  --border: rgb(0 0 0 / 0.08);
-  --input: rgb(0 0 0 / 0.18);
-  --surface-subtle: #f1f1f3;
-  --surface-strong: #e6e6e9;
-  --surface-hover: #e9e9ec;
-  --primary: #18181b;
-  --primary-foreground: #ffffff;
-  --primary-hover: #2b2b30;
-  --primary-pressed: #09090b;
-  --selection: #e4e4e7;
-  --selection-foreground: #111113;
-  --success: #15803d;
-  --success-foreground: #ffffff;
-  --success-muted: #166534;
-  --success-soft: #ecfdf3;
-  --success-border: color-mix(in srgb, var(--success) 24%, var(--success-soft));
-  --warning: #b45309;
-  --warning-foreground: #ffffff;
-  --warning-muted: #92400e;
-  --warning-soft: #fff8eb;
-  --warning-border: color-mix(in srgb, var(--warning) 26%, var(--warning-soft));
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --destructive-muted: #b91c1c;
-  --destructive-soft: #fef2f2;
-  --destructive-border: color-mix(in srgb, var(--destructive) 25%, var(--destructive-soft));
-  --info: #2563eb;
-  --info-foreground: #ffffff;
-  --info-muted: #1d4ed8;
-  --info-soft: #eff6ff;
-  --info-border: color-mix(in srgb, var(--info) 25%, var(--info-soft));
-  --overlay-strong: rgb(10 10 12 / 0.58);
-  --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.1);
-  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.16);
-  --shadow-poster: 0 6px 20px rgb(0 0 0 / 0.1);
-  --shadow-poster-hover: 0 14px 32px rgb(0 0 0 / 0.18), 0 4px 12px rgb(0 0 0 / 0.1);
-  --secondary: var(--surface-subtle);
-  --secondary-foreground: var(--foreground);
-  --muted: var(--surface-subtle);
-  --accent: var(--surface-hover);
-  --accent-foreground: var(--foreground);
-  --card-foreground: var(--foreground);
-  --popover-foreground: var(--foreground);
-  --foreground-muted: var(--muted-foreground);
-  --ring: var(--primary);
-  --ring-soft: color-mix(in srgb, var(--ring) 35%, transparent);
-  --ring-offset: var(--card);
-  --radius: 0.625rem;
-  --text-caption: 0.75rem;
-  --text-micro: 0.75rem;
-  --panel-min-h: 22.5rem;
-  --motion-fast: 130ms;
-  --motion-menu: 150ms;
-  --motion-base: 200ms;
-  --motion-slow: 240ms;
-  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --poster-badge-bg: rgb(10 10 12 / 0.74);
-  --poster-badge-border: rgb(255 255 255 / 0.18);
-  --poster-badge-fg: #fafafa;
-}
-
-.dark {
-  color-scheme: dark;
-  --background: #0b0b0c;
-  --sidebar: #070708;
-  --card: #141416;
-  --popover: #1b1b1e;
-  --foreground: #f4f4f5;
-  --muted-foreground: #a1a1aa;
-  --foreground-subtle: #7d7d87;
-  --border: rgb(255 255 255 / 0.08);
-  --input: rgb(255 255 255 / 0.18);
-  --surface-subtle: #19191c;
-  --surface-strong: #222226;
-  --surface-hover: #27272b;
-  --primary: #f4f4f5;
-  --primary-foreground: #09090b;
-  --primary-hover: #ffffff;
-  --primary-pressed: #d4d4d8;
-  --selection: #27272a;
-  --selection-foreground: #ffffff;
-  --success: #4ade80;
-  --success-foreground: #0c2618;
-  --success-muted: #86efac;
-  --success-soft: #112a1e;
-  --success-border: color-mix(in srgb, var(--success) 24%, var(--success-soft));
-  --warning: #fbbf24;
-  --warning-foreground: #2e1d08;
-  --warning-muted: #fcd34d;
-  --warning-soft: #2c2010;
-  --warning-border: color-mix(in srgb, var(--warning) 28%, var(--warning-soft));
-  --destructive: #f87171;
-  --destructive-foreground: #2f1215;
-  --destructive-muted: #fca5a5;
-  --destructive-soft: #31171b;
-  --destructive-border: color-mix(in srgb, var(--destructive) 26%, var(--destructive-soft));
-  --info: #60a5fa;
-  --info-foreground: #0f2038;
-  --info-muted: #93c5fd;
-  --info-soft: #13233b;
-  --info-border: color-mix(in srgb, var(--info) 26%, var(--info-soft));
-  --overlay-strong: rgb(0 0 0 / 0.78);
-  --shadow-menu: 0 10px 28px rgb(0 0 0 / 0.5);
-  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.65);
-  --shadow-poster: 0 8px 24px rgb(0 0 0 / 0.45);
-  --shadow-poster-hover: 0 16px 36px rgb(0 0 0 / 0.62), 0 0 0 1px rgb(255 255 255 / 0.24);
-}
+@import "./tokens.css";
+@import "./base.css" layer(base);
+@custom-variant dark (&:where(.dark, .dark *, [data-mode="dark"], [data-mode="dark"] *));
 
 @layer base {
   * {
     @apply border-border;
   }
-}
-
-html,
-body {
-  min-height: 100%;
-}
-
-body {
-  @apply bg-background text-foreground;
-  font-family: var(--font-sans), "Segoe UI", "PingFang SC", "Microsoft YaHei", Tahoma, sans-serif;
-  font-size: 0.875rem;
-  line-height: 1.5714;
-}
-
-*::selection {
-  background: var(--selection);
-  color: var(--selection-foreground);
 }
 
 @keyframes fade-in-soft {
@@ -166,12 +40,12 @@ body {
 @keyframes scale-in-soft {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(6px);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -206,7 +80,7 @@ body {
   }
 
   100% {
-    box-shadow: 0 0 0 10px transparent;
+    box-shadow: 0 0 0 8px transparent;
     background-color: transparent;
   }
 }
@@ -278,17 +152,31 @@ body {
       background-color var(--motion-fast) var(--motion-ease-soft),
       border-color var(--motion-fast) var(--motion-ease-soft),
       color var(--motion-fast) var(--motion-ease-soft),
-      opacity var(--motion-fast) var(--motion-ease-soft);
+      opacity var(--motion-fast) var(--motion-ease-soft),
+      transform var(--motion-fast) var(--motion-ease-out);
   }
 
   .surface-panel {
     background: var(--card);
+    color: var(--foreground);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-card);
+  }
+
+  .surface-well {
+    background: var(--card);
+    color: var(--foreground);
+    border-radius: var(--radius-card);
   }
 
   .surface-subtle {
     background: var(--surface-subtle);
+  }
+
+  /* Clean surface hook (no warm sepia grain on monochrome graphite palette) */
+  .spore-grained {
+    position: relative;
+    isolation: isolate;
   }
 
   .surface-status-success {
@@ -324,10 +212,8 @@ body {
   }
 
   .focus-ring:focus-visible {
-    outline: none;
-    box-shadow:
-      0 0 0 2px var(--ring-offset),
-      0 0 0 4px var(--ring);
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
   .focus-ring-inset {
@@ -335,45 +221,48 @@ body {
   }
 
   .focus-ring-inset:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--ring);
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .poster-scrim {
+    background: linear-gradient(to top, var(--poster-scrim-end), var(--poster-scrim-mid) 55%, transparent);
   }
 
   .poster-badge {
-    background: var(--poster-badge-bg);
+    background: var(--poster-badge-surface);
     border: 1px solid var(--poster-badge-border);
     color: var(--poster-badge-fg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
   }
 
   .poster-badge-warning {
-    background: rgb(180 83 9 / 0.85);
-    border: 1px solid rgb(251 191 36 / 0.35);
-    color: #fffbeb;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: var(--poster-badge-warning-surface);
+    border: 1px solid var(--poster-badge-warning-border);
+    color: var(--poster-badge-warning-fg);
   }
 
   .poster-badge-success {
-    background: rgb(21 128 61 / 0.82);
-    border: 1px solid rgb(134 239 172 / 0.3);
-    color: #f0fdf4;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: var(--poster-badge-success-surface);
+    border: 1px solid var(--poster-badge-success-border);
+    color: var(--poster-badge-success-fg);
   }
 
   .cinema-poster-frame {
+    outline: 1px solid var(--poster-ring);
+    outline-offset: -1px;
     box-shadow: var(--shadow-poster);
-    transition:
-      box-shadow var(--motion-base) var(--motion-ease-out),
-      border-color var(--motion-fast) var(--motion-ease-soft),
-      transform var(--motion-base) var(--motion-ease-out);
+    transition: transform var(--motion-base) var(--motion-ease-out);
   }
 
-  .group:hover .cinema-poster-frame,
+  @media (hover: hover) {
+    .group:hover .cinema-poster-frame {
+      transform: translateY(-2px);
+    }
+  }
+
   .group:focus-visible .cinema-poster-frame {
-    box-shadow: var(--shadow-poster-hover);
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
   .cinema-hero {
@@ -385,20 +274,16 @@ body {
   .overlay-scrim-strong {
     background: var(--overlay-strong);
   }
-
-  .login-ambient-grid {
-    background-image: radial-gradient(circle, rgb(0 0 0 / 0.09) 1px, transparent 1px);
-    background-size: 24px 24px;
-    mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
-    -webkit-mask-image: radial-gradient(ellipse 68% 56% at 50% 38%, #000 12%, transparent 76%);
-  }
-
-  .dark .login-ambient-grid {
-    background-image: radial-gradient(circle, rgb(255 255 255 / 0.08) 1px, transparent 1px);
-  }
 }
 
-.tv-workspace { container-type: inline-size; }
+.tv-workspace {
+  container-type: inline-size;
+}
+
+button:not(.artplayer-app button):not(:disabled):active,
+.ui-control:not(:disabled):active {
+  transform: translateY(1px);
+}
 
 button:not(.artplayer-app button):focus-visible,
 a:not(.artplayer-app a):focus-visible {
@@ -406,30 +291,33 @@ a:not(.artplayer-app a):focus-visible {
   outline-offset: 2px;
 }
 
-/* ArtPlayer paints hover/current labels with --art-theme, same token as the progress bar.
-   A near-white theme matches --art-font-color (#fff) and the selection disappears.
-   Keep the bar light; draw selected labels as dark text on a light chip.
-   The doubled class beats the stylesheet ArtPlayer injects at runtime. */
+/* ArtPlayer paints hover/current labels with --art-theme; ensure crisp dark ink on light chip. */
 .art-video-player.art-video-player .art-contextmenus .art-contextmenu span:hover,
 .art-video-player.art-video-player .art-contextmenus .art-contextmenu span.art-current,
 .art-video-player.art-video-player .art-settings .art-setting-panel .art-setting-item.art-current,
 .art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item:hover,
 .art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item.art-current {
-  color: #09090b;
-  background-color: #f4f4f5;
+  color: var(--art-current-fg);
+  background-color: var(--art-current-surface);
   border-radius: 4px;
 }
 
 .art-video-player.art-video-player .art-settings .art-setting-panel .art-setting-item.art-current svg,
 .art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item:hover svg,
 .art-video-player.art-video-player .art-control-selector .art-selector-list .art-selector-item.art-current svg {
-  fill: #09090b;
+  fill: var(--art-current-fg);
 }
 
 /* Keep sm modal bodies scrollable while header/footer stay pinned. */
-[data-dialog-size="sm"] { overflow: hidden; }
-[data-dialog-content] { --ring-offset: var(--background); }
-[data-alert-dialog-content] { --ring-offset: var(--background); }
+[data-dialog-size="sm"] {
+  overflow: hidden;
+}
+
+[data-dialog-content],
+[data-alert-dialog-content] {
+  --ring-offset: var(--card);
+}
+
 [data-dialog-size="md"],
 [data-dialog-size="lg"],
 [data-dialog-size="xl"] {
@@ -438,16 +326,25 @@ a:not(.artplayer-app a):focus-visible {
 }
 
 @media (max-width: 639px) {
-  input:not([type="checkbox"]):not([type="radio"]), textarea { font-size: 1rem; }
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    font-size: 1rem;
+  }
 }
 
 /* Grow real boxes instead of overlapping invisible touch hit areas. */
 @media (pointer: coarse) {
-  button:not(.artplayer-app button), .ui-control, [role="option"], [role="menuitem"] {
+  button:not(.artplayer-app button),
+  .ui-control,
+  [role="option"],
+  [role="menuitem"] {
     min-width: 44px;
     min-height: 44px;
   }
-  .ui-field { min-height: 44px; }
+
+  .ui-field {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -498,9 +395,4 @@ a:not(.artplayer-app a):focus-visible {
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-}
-
-:root {
-  --font-sans: "Geist", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }

@@ -62,7 +62,7 @@
   );
 </script>
 
-<div class="shrink-0 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:px-6">
+<div class="shrink-0 border-t border-border bg-sidebar px-4 py-3 sm:px-6">
   <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       {#if showBatchLanguageSelector}

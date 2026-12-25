@@ -58,54 +58,43 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col bg-background" aria-busy={busy || undefined}>
-  <div class="shrink-0 px-4 pt-4 pb-2 sm:px-6">
-    <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex min-w-0 items-center gap-2.5">
-        {#if title}
-          <div class="flex min-w-0 items-baseline gap-2">
-            <h1 class="truncate text-lg font-semibold tracking-tight text-foreground">{title}</h1>
-            {#if pager.total > 0}
-              <span class="shrink-0 rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
-                {pager.total}
-              </span>
-            {/if}
-          </div>
-        {/if}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          class="text-muted-foreground hover:text-foreground"
-          onclick={() => void onRefresh()}
-          disabled={refreshDisabled}
-          aria-label={refreshLabel}
-          title={refreshLabel}
-        >
-          {#if busy}
-            <SpinnerIcon class="h-4 w-4" />
-          {:else}
-            <RefreshCw class="h-4 w-4" />
-          {/if}
-        </Button>
-      </div>
+  {#if title}
+    <h1 class="sr-only">{title}</h1>
+  {/if}
 
-      <div class="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-        <ClearableSearchInput
-          value={draftQuery.value}
-          onChange={(value) => draftQuery.setValue(value)}
-          ariaLabel={searchAriaLabel}
-          placeholder={searchPlaceholder}
-        />
-        <div class="flex shrink-0 flex-wrap items-center gap-2">
-          {@render sortControl?.()}
-        </div>
-      </div>
+  <!-- Mobile-only compact single-row search/sort/refresh bar (desktop controls live in unified top bar) -->
+  <div class="shrink-0 border-b border-border/80 bg-sidebar px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
+    <div class="flex w-full items-center gap-1.5">
+      <ClearableSearchInput
+        value={draftQuery.value}
+        onChange={(value) => draftQuery.setValue(value)}
+        ariaLabel={searchAriaLabel}
+        placeholder={searchPlaceholder}
+        count={pager.total}
+      />
+      {@render sortControl?.()}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        class="shrink-0 text-muted-foreground hover:text-foreground"
+        onclick={() => void onRefresh()}
+        disabled={refreshDisabled}
+        aria-label={refreshLabel}
+        title={refreshLabel}
+      >
+        {#if busy}
+          <SpinnerIcon class="h-4 w-4" />
+        {:else}
+          <RefreshCw class="h-4 w-4" aria-hidden="true" />
+        {/if}
+      </Button>
     </div>
   </div>
 
   <div class="relative flex min-h-0 flex-1 flex-col">
     <ScrollArea bind:viewport={scrollViewport} class="min-h-0 flex-1">
-      <div class={cn("px-4 pt-3 sm:px-6 sm:pt-4", hasMultiplePages ? "pb-24" : "pb-6")}>
+      <div class={cn("px-3 pt-3 sm:px-6 md:pt-5", hasMultiplePages ? "pb-24" : "pb-6")}>
         {@render children?.()}
       </div>
     </ScrollArea>

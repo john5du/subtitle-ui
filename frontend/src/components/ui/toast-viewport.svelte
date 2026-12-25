@@ -48,7 +48,7 @@
 </script>
 
 {#if toasts.length > 0}
-  <div class="pointer-events-none fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-[100] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
+  <div class="pointer-events-none fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-[100] flex flex-col gap-2 sm:left-auto sm:w-[360px]">
     {#each toasts as toast (toast.id)}
       {const lines = $derived(toastLines(toast))}
       {const duration = $derived(Math.max(1500, toast.durationMs ?? 3600))}
@@ -79,7 +79,7 @@
               <button
                 type="button"
                 onclick={() => dismiss(toast.id)}
-                class="ui-control flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                class="ui-control surface-transition focus-ring-inset flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label="Dismiss"
               >
                 <X class="h-3.5 w-3.5" />

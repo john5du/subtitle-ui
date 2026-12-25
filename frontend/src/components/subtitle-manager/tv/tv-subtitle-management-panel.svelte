@@ -354,10 +354,10 @@
 {#snippet episodesPane()}
   <div class="flex h-full min-h-0 flex-col">
     <!-- Compact episode list header + Sonarr completeness -->
-    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-2">
+    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 px-4 py-3">
       <div class="flex items-center gap-2">
         <span class="text-xs font-semibold text-foreground">{i18n.t("tv.episodesHeading")}</span>
-        <span class="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+        <span class="font-mono text-xs text-muted-foreground tabular-nums">
           {videos.length}
         </span>
       </div>
@@ -413,7 +413,7 @@
                   <div class="min-w-0 flex-1 space-y-0.5">
                     <div class="flex items-center gap-1.5">
                       <span class="font-mono text-xs font-medium tabular-nums text-muted-foreground">{item.episodeCode}</span>
-                      <span class="surface-status-warning rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none">
+                      <span class="surface-status-warning rounded-full border px-2 py-0.5 text-xs font-medium leading-none">
                         {i18n.t("tv.completeness.missingBadge")}
                       </span>
                     </div>
@@ -440,10 +440,10 @@
                   onclick={() => handleEpisodeSelect(item.video)}
                   disabled={busy || episodesPending}
                   class={cn(
-                    "focus-ring-inset surface-transition relative w-full rounded-lg px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-60",
+                    "focus-ring-inset surface-transition relative w-full rounded-xl px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-55",
                     item.active
-                      ? "bg-selection text-selection-foreground shadow-sm"
-                      : "bg-transparent hover:bg-surface-subtle/80",
+                      ? "bg-selection text-selection-foreground"
+                      : "bg-transparent hover:bg-surface-subtle",
                     item.itemBusy && "is-pending"
                   )}
                   aria-pressed={item.active}
@@ -470,11 +470,11 @@
                     </div>
                     <div class="shrink-0 pt-0.5 text-right">
                       {#if item.video.subtitles.length === 0}
-                        <span class="surface-status-warning inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium">
+                        <span class="surface-status-warning inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium">
                           {i18n.t("movie.missingSubtitle")}
                         </span>
                       {:else}
-                        <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                        <span class="rounded-full border border-border bg-background/70 px-2 py-0.5 font-mono text-xs tabular-nums text-muted-foreground">
                           {i18n.t("movie.subtitleTrackCount", { count: item.video.subtitles.length })}
                         </span>
                       {/if}
@@ -539,12 +539,12 @@
     </div>
   {/if}
 
-  <div class={cn("flex min-h-0 flex-1 overflow-hidden", useWideLayout ? "flex-row gap-6 pt-2" : "flex-col")}>
+  <div class={cn("flex min-h-0 flex-1 overflow-hidden", useWideLayout ? "flex-row gap-6" : "flex-col")}>
     {#if useWideLayout || activeStep === "episodes"}
       <div
         class={cn(
           "flex h-full min-h-0 flex-col overflow-hidden",
-          useWideLayout ? "w-[290px] shrink-0 rounded-xl bg-sidebar/55 xl:w-[320px]" : "flex-1"
+          useWideLayout ? "surface-panel w-[296px] shrink-0 xl:w-[324px]" : "flex-1"
         )}
       >
         {@render episodesPane()}

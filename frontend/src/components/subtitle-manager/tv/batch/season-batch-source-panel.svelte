@@ -80,13 +80,13 @@
             }
           }}
           class={cn(
-            "surface-transition inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-60",
+            "surface-transition focus-ring-inset inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55",
             sourceMode === "provider" && selectedProviderId === provider.id
-              ? "bg-selection text-selection-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+              ? "bg-primary text-primary-foreground"
+              : "border border-border bg-card text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
           )}
         >
-          <Globe class="h-4 w-4" />
+          <Globe class="h-4 w-4" aria-hidden="true" />
           <span>{provider.name}</span>
         </button>
       {/each}
@@ -95,13 +95,13 @@
         disabled={busy || batchPreparing || uploading}
         onclick={() => switchSourceMode("local")}
         class={cn(
-          "surface-transition inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-60",
+          "surface-transition focus-ring-inset inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55",
           sourceMode === "local"
-            ? "bg-selection text-selection-foreground shadow-sm"
-            : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+            ? "bg-primary text-primary-foreground"
+            : "border border-border bg-card text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
         )}
       >
-        <CloudUpload class="h-4 w-4" />
+        <CloudUpload class="h-4 w-4" aria-hidden="true" />
         <span>{t("batch.source.localFallback")}</span>
       </button>
     </div>
@@ -158,15 +158,16 @@
       {/if}
 
       {#if subhdTitlePage.doubanId}
-        <p class="text-xs text-muted-foreground">
-          {t("batch.subhd.titlePage", {
-            title: subhdTitlePage.title || "-",
-            id: subhdTitlePage.doubanId
-          })}
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {t("batch.subhd.titlePage", {
+              title: subhdTitlePage.title || "-",
+              id: subhdTitlePage.doubanId
+            })}
+          </span>
           {#if subhdTitlePage.url}
-            <span aria-hidden="true"> · </span>
             <a
-              class="underline underline-offset-2 hover:text-foreground"
+              class="underline underline-offset-2 hover:text-primary"
               href={`https://subhd.tv${subhdTitlePage.url.startsWith("/") ? subhdTitlePage.url : `/${subhdTitlePage.url}`}`}
               target="_blank"
               rel="noreferrer"
@@ -195,11 +196,11 @@
                 aria-pressed={selectedSubhdSid === item.sid}
                 onclick={() => setSelectedSubhdSid(item.sid)}
                 class={cn(
-                  "surface-transition flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl border px-4 py-3 text-left text-sm",
+                  "surface-transition flex min-w-0 flex-1 flex-col gap-1.5 rounded-card border px-4 py-3 text-left text-sm disabled:cursor-not-allowed",
                   selectedSubhdSid === item.sid
-                    ? "border-primary bg-selection text-selection-foreground shadow-sm"
-                    : "border-border/80 bg-card hover:border-border hover:bg-surface-subtle/70",
-                  !item.installable && "opacity-50"
+                    ? "border-border bg-selection text-selection-foreground"
+                    : "border-border bg-card hover:bg-surface-subtle",
+                  !item.installable && "opacity-55"
                 )}
               >
                 <div class="flex flex-wrap items-center gap-2">
@@ -210,7 +211,7 @@
                   {/if}
                   <span class="min-w-0 truncate font-semibold text-foreground">{item.title || item.version || item.sid}</span>
                   {#if item.format}
-                    <Badge variant="outline" class="font-mono text-[11px] uppercase">{item.format}</Badge>
+                    <Badge variant="outline" class="font-mono text-xs">{item.format}</Badge>
                   {/if}
                   {#if !item.installable}
                     <Badge variant="secondary">{t("download.notInstallable")}</Badge>

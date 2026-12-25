@@ -209,10 +209,8 @@
 <Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="lg">
     <DialogHeader>
-      <div class="flex items-center gap-3 pr-10">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
-          <CaseSensitive class="h-4 w-4" aria-hidden="true" />
-        </span>
+      <div class="flex items-center gap-2.5 pr-10">
+        <CaseSensitive class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <DialogTitleWithHelp title={i18n.t("normalize.title")} help={i18n.t("normalize.description")} class="pr-0" />
         </div>

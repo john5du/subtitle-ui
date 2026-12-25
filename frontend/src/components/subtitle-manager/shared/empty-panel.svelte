@@ -6,7 +6,7 @@
 
 <div
   class={cn(
-    "surface-panel text-center text-sm text-muted-foreground",
+    "rounded-card border border-dashed border-border bg-card/60 text-center text-sm text-muted-foreground",
     padded ? "flex min-h-[var(--panel-min-h)] items-center justify-center p-6" : "px-6 py-12",
     className
   )}

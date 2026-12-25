@@ -85,21 +85,21 @@
     <nav
       aria-label={i18n.t("pager.summary", { page: pager.page, totalPages, total: pager.total })}
       class={cn(
-        "pointer-events-auto inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-1.5 transition-shadow",
-        showFloating ? "bg-popover/85 shadow-[var(--shadow-dialog)] backdrop-blur-xl" : "bg-surface-subtle/70"
+        "pointer-events-auto inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-1.5",
+        showFloating ? "bg-card shadow-[var(--shadow-card)]" : "bg-surface-subtle"
       )}
     >
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35"
+        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
         disabled={disabled || pager.page <= 1}
         onclick={() => onSetPage(pager.page - 1)}
         aria-label={i18n.t("pager.prev")}
         title={i18n.t("pager.prev")}
       >
-        <ChevronLeft class="h-4 w-4" />
+        <ChevronLeft class="h-4 w-4" aria-hidden="true" />
       </Button>
 
       <span class="px-2 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
@@ -116,10 +116,10 @@
               aria-current={active ? "page" : undefined}
               onclick={() => onSetPage(token)}
               class={cn(
-                "surface-transition focus-ring-inset flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-mono text-xs font-medium tabular-nums",
+                "surface-transition focus-ring-inset flex h-8 min-w-8 items-center justify-center whitespace-nowrap rounded-full px-2 font-mono text-xs font-medium tabular-nums disabled:cursor-not-allowed",
                 active
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-55"
               )}
             >
               {token}
@@ -137,7 +137,7 @@
             id={jumpInputId}
             inputmode="numeric"
             pattern="[0-9]*"
-            class="h-7 w-12 rounded-full border-border bg-background/60 px-1.5 text-center font-mono text-xs"
+            class="h-7 w-12 rounded-full border-border bg-background px-1.5 text-center font-mono text-xs"
             value={jumpDraft}
             {disabled}
             aria-label={jumpAria}
@@ -158,13 +158,13 @@
         type="button"
         variant="ghost"
         size="icon"
-        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35"
+        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
         disabled={disabled || pager.page >= totalPages}
         onclick={() => onSetPage(pager.page + 1)}
         aria-label={i18n.t("pager.next")}
         title={i18n.t("pager.next")}
       >
-        <ChevronRight class="h-4 w-4" />
+        <ChevronRight class="h-4 w-4" aria-hidden="true" />
       </Button>
     </nav>
   </div>

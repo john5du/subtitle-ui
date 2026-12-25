@@ -8,7 +8,7 @@
 <div
   {...rest}
   class={cn(
-    "flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 bg-sidebar/75 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:flex-row sm:items-center sm:justify-end sm:gap-2 sm:px-6 sm:py-3.5",
+    "flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-sidebar px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-end sm:gap-2 sm:px-6 sm:py-3.5",
     className
   )}
 >

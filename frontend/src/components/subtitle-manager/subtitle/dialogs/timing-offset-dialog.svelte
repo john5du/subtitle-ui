@@ -75,10 +75,8 @@
 <Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="sm">
     <DialogHeader>
-      <div class="flex items-center gap-3 pr-10">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
-          <Clock class="h-4 w-4" aria-hidden="true" />
-        </span>
+      <div class="flex items-center gap-2.5 pr-10">
+        <Clock class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <DialogTitleWithHelp
             title={i18n.t("timing.offsetTitle")}
@@ -122,10 +120,10 @@
               disabled={offsetPending}
               onclick={() => onOffsetSecondsChange(String(seconds))}
               class={cn(
-                "ui-control surface-transition focus-ring-inset inline-flex h-8 items-center rounded-lg border px-2.5 font-mono text-xs font-medium disabled:pointer-events-none disabled:opacity-50",
+                "ui-control surface-transition focus-ring-inset inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3 font-mono text-xs font-medium tabular-nums disabled:cursor-not-allowed disabled:opacity-55",
                 active
-                  ? "border-primary/30 bg-selection text-selection-foreground shadow-sm"
-                  : "border-border bg-surface-subtle/60 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "border-border bg-surface-subtle text-muted-foreground hover:bg-surface-hover hover:text-foreground"
               )}
             >
               {formatPresetLabel(seconds)}
@@ -160,3 +158,9 @@
     </DialogFooter>
   </DialogContent>
 </Dialog>
+
+<style>
+  button {
+    white-space: nowrap;
+  }
+</style>

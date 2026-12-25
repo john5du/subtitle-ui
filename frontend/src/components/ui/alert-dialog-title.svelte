@@ -8,7 +8,7 @@
 
 <AlertDialogPrimitive.Title
   {...rest}
-  class={cn("min-w-0 [overflow-wrap:anywhere] text-base font-semibold leading-6 tracking-tight text-foreground", className)}
+  class={cn("min-w-0 break-words text-base font-semibold leading-6 tracking-tight text-foreground", className)}
 >
   {@render children?.()}
 </AlertDialogPrimitive.Title>
