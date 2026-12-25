@@ -44,7 +44,7 @@
 
   const draftQuery = createDebouncedDraftQuery(() => query, (value) => onQueryChange(value));
   let scrollViewport = $state<HTMLDivElement | null>(null);
-  const hasMultiplePages = $derived(Math.max(1, pager.totalPages) > 1);
+  const hasFloatingCapsule = $derived(Math.max(1, pager.totalPages) > 1 || pager.total > 0);
   const busy = $derived(pending || refreshing);
   let previousPage: number | null = null;
 
@@ -70,7 +70,6 @@
         onChange={(value) => draftQuery.setValue(value)}
         ariaLabel={searchAriaLabel}
         placeholder={searchPlaceholder}
-        count={pager.total}
       />
       {@render sortControl?.()}
       <Button
@@ -94,7 +93,7 @@
 
   <div class="relative flex min-h-0 flex-1 flex-col">
     <ScrollArea bind:viewport={scrollViewport} class="min-h-0 flex-1">
-      <div class={cn("px-3 pt-3 sm:px-6 md:pt-5", hasMultiplePages ? "pb-24" : "pb-6")}>
+      <div class={cn("px-3 pt-3 sm:px-6 md:pt-5", hasFloatingCapsule ? "pb-24" : "pb-6")}>
         {@render children?.()}
       </div>
     </ScrollArea>

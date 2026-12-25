@@ -27,12 +27,14 @@
     pager,
     onSetPage,
     disabled = false,
-    variant = "inline"
+    variant = "inline",
+    showTotal
   }: {
     pager: Pager;
     onSetPage: (page: number) => void;
     disabled?: boolean;
     variant?: "inline" | "floating";
+    showTotal?: boolean;
   } = $props();
 
   const i18n = useI18n();
@@ -50,6 +52,11 @@
 
   const pageTokens = $derived(buildPageTokens(pager.page, totalPages));
   const showFloating = $derived(variant === "floating");
+  const hasMultiplePages = $derived(totalPages > 1);
+  const shouldShowTotal = $derived((showTotal ?? showFloating) && pager.total > 0);
+  const showPagination = $derived(showFloating ? hasMultiplePages : (hasMultiplePages || pager.total > 0));
+  const showContainer = $derived(showPagination || shouldShowTotal);
+  const totalLabel = $derived(i18n.t("pager.total", { total: pager.total }));
   const jumpAria = $derived(i18n.t("pager.gotoAria", { page: pager.page, totalPages }));
 
   function commitJump() {
@@ -74,7 +81,7 @@
   }
 </script>
 
-{#if !(showFloating && totalPages <= 1) && !(totalPages <= 1 && pager.total <= 0)}
+{#if showContainer}
   <div
     class={cn(
       showFloating
@@ -82,90 +89,110 @@
         : "flex shrink-0 justify-center px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     )}
   >
-    <nav
-      aria-label={i18n.t("pager.summary", { page: pager.page, totalPages, total: pager.total })}
-      class={cn(
-        "pointer-events-auto inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-1.5",
-        showFloating ? "bg-card shadow-[var(--shadow-card)]" : "bg-surface-subtle"
-      )}
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
-        disabled={disabled || pager.page <= 1}
-        onclick={() => onSetPage(pager.page - 1)}
-        aria-label={i18n.t("pager.prev")}
-        title={i18n.t("pager.prev")}
+    {#if showPagination}
+      <nav
+        aria-label={i18n.t("pager.summary", { page: pager.page, totalPages, total: pager.total })}
+        class={cn(
+          "pointer-events-auto inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-1.5",
+          showFloating ? "bg-card shadow-[var(--shadow-card)]" : "bg-surface-subtle"
+        )}
       >
-        <ChevronLeft class="h-4 w-4" aria-hidden="true" />
-      </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={disabled || pager.page <= 1}
+          onclick={() => onSetPage(pager.page - 1)}
+          aria-label={i18n.t("pager.prev")}
+          title={i18n.t("pager.prev")}
+        >
+          <ChevronLeft class="h-4 w-4" aria-hidden="true" />
+        </Button>
 
-      <span class="px-2 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
-        {pager.page} / {totalPages}
-      </span>
+        <span class="px-2 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
+          {pager.page} / {totalPages}
+        </span>
 
-      <div class="hidden items-center gap-0.5 sm:flex">
-        {#each pageTokens as token (token)}
-          {#if typeof token === "number"}
-            {const active = $derived(token === pager.page)}
-            <button
-              type="button"
-              disabled={disabled || active}
-              aria-current={active ? "page" : undefined}
-              onclick={() => onSetPage(token)}
-              class={cn(
-                "surface-transition focus-ring-inset flex h-8 min-w-8 items-center justify-center whitespace-nowrap rounded-full px-2 font-mono text-xs font-medium tabular-nums disabled:cursor-not-allowed",
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-55"
-              )}
-            >
-              {token}
-            </button>
-          {:else}
-            <span class="flex h-8 w-7 items-center justify-center text-xs text-foreground-subtle" aria-hidden="true">…</span>
-          {/if}
-        {/each}
-      </div>
-
-      {#if totalPages > 7}
-        <div class="hidden items-center gap-1 border-l border-border pl-2 pr-1 md:flex">
-          <label class="sr-only" for={jumpInputId}>{jumpAria}</label>
-          <Input
-            id={jumpInputId}
-            inputmode="numeric"
-            pattern="[0-9]*"
-            class="h-7 w-12 rounded-full border-border bg-background px-1.5 text-center font-mono text-xs"
-            value={jumpDraft}
-            {disabled}
-            aria-label={jumpAria}
-            oninput={(event) => {
-              const digits = event.currentTarget.value.replace(/[^0-9]/g, "");
-              jumpDraft = digits;
-              if (event.currentTarget.value !== digits) {
-                event.currentTarget.value = digits;
-              }
-            }}
-            onblur={commitJump}
-            onkeydown={onKeyDown}
-          />
+        <div class="hidden items-center gap-0.5 sm:flex">
+          {#each pageTokens as token (token)}
+            {#if typeof token === "number"}
+              {const active = $derived(token === pager.page)}
+              <button
+                type="button"
+                disabled={disabled || active}
+                aria-current={active ? "page" : undefined}
+                onclick={() => onSetPage(token)}
+                class={cn(
+                  "surface-transition focus-ring-inset flex h-8 min-w-8 items-center justify-center whitespace-nowrap rounded-full px-2 font-mono text-xs font-medium tabular-nums disabled:cursor-not-allowed",
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-55"
+                )}
+              >
+                {token}
+              </button>
+            {:else}
+              <span class="flex h-8 w-7 items-center justify-center text-xs text-foreground-subtle" aria-hidden="true">…</span>
+            {/if}
+          {/each}
         </div>
-      {/if}
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
-        disabled={disabled || pager.page >= totalPages}
-        onclick={() => onSetPage(pager.page + 1)}
-        aria-label={i18n.t("pager.next")}
-        title={i18n.t("pager.next")}
+        {#if totalPages > 7}
+          <div class="hidden items-center gap-1 border-l border-border pl-2 pr-1 md:flex">
+            <label class="sr-only" for={jumpInputId}>{jumpAria}</label>
+            <Input
+              id={jumpInputId}
+              inputmode="numeric"
+              pattern="[0-9]*"
+              class="h-7 w-12 rounded-full border-border bg-background px-1.5 text-center font-mono text-xs"
+              value={jumpDraft}
+              {disabled}
+              aria-label={jumpAria}
+              oninput={(event) => {
+                const digits = event.currentTarget.value.replace(/[^0-9]/g, "");
+                jumpDraft = digits;
+                if (event.currentTarget.value !== digits) {
+                  event.currentTarget.value = digits;
+                }
+              }}
+              onblur={commitJump}
+              onkeydown={onKeyDown}
+            />
+          </div>
+        {/if}
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          class="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={disabled || pager.page >= totalPages}
+          onclick={() => onSetPage(pager.page + 1)}
+          aria-label={i18n.t("pager.next")}
+          title={i18n.t("pager.next")}
+        >
+          <ChevronRight class="h-4 w-4" aria-hidden="true" />
+        </Button>
+
+        {#if shouldShowTotal}
+          <span class="mx-0.5 h-4 w-px shrink-0 bg-border" aria-hidden="true"></span>
+          <span class="whitespace-nowrap pl-1.5 pr-2.5 font-mono text-xs text-muted-foreground tabular-nums">
+            {totalLabel}
+          </span>
+        {/if}
+      </nav>
+    {:else if shouldShowTotal}
+      <div
+        role="status"
+        aria-live="polite"
+        class={cn(
+          "pointer-events-auto inline-flex h-9 items-center whitespace-nowrap rounded-full border border-border px-3.5 font-mono text-xs text-muted-foreground tabular-nums",
+          showFloating ? "bg-card shadow-[var(--shadow-card)]" : "bg-surface-subtle"
+        )}
       >
-        <ChevronRight class="h-4 w-4" aria-hidden="true" />
-      </Button>
-    </nav>
+        {totalLabel}
+      </div>
+    {/if}
   </div>
 {/if}

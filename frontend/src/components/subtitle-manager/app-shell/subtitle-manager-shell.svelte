@@ -129,12 +129,6 @@
     model.shell.refreshPending || (showTvWall && model.tv.pendingList) || (showMovieWall && model.movie.pending)
   );
   const navDisabled = $derived(model.subtitleActions.uploading || model.dashboard.pending.tabSwitch);
-
-  function tabTotalCount(key: string): number {
-    if (key === "tv") return model.tv.pager.total;
-    if (key === "movie") return model.movie.pager.total;
-    return 0;
-  }
 </script>
 
 <div class="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-background">
@@ -166,7 +160,6 @@
         >
           {#each model.shell.navItems as item (item.key)}
             {const active = $derived(model.shell.activeTab === item.key)}
-            {const count = $derived(tabTotalCount(item.key))}
             {const Icon = $derived(item.key === "tv" ? Tv : item.key === "movie" ? Film : item.key === "dashboard" ? Activity : Settings)}
             <button
               type="button"
@@ -186,9 +179,6 @@
                 <Icon class="h-4 w-4" />
               </span>
               <span>{item.label}</span>
-              {#if active && count > 0}
-                <span class="font-mono text-xs text-muted-foreground tabular-nums">{count}</span>
-              {/if}
             </button>
           {/each}
         </div>

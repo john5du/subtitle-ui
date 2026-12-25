@@ -539,6 +539,7 @@ export const enMessages = {
   "pager.prev": "Prev",
   "pager.next": "Next",
   "pager.summary": "Page {page} / {totalPages} ({total})",
+  "pager.total": "{total} total",
   "pager.gotoAria": "Jump to page, currently page {page} of {totalPages}",
 
   "logs.title": "Operation Logs",

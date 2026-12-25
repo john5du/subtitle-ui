@@ -541,6 +541,7 @@ export const zhCNMessages: MessageDictionary = {
   "pager.prev": "上一页",
   "pager.next": "下一页",
   "pager.summary": "第 {page} / {totalPages} 页（共 {total} 条）",
+  "pager.total": "共 {total} 项",
   "pager.gotoAria": "跳页,当前第 {page}/{totalPages} 页",
 
   "logs.title": "操作日志",

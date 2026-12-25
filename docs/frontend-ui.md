@@ -25,7 +25,7 @@ settingsRowMinClassName  // min-h-[56px]
 Implemented in `frontend/src/components/subtitle-manager/app-shell/subtitle-manager-shell.svelte`:
 
 - **Desktop (`md+`) — Single 56px fused top bar** (`bg-sidebar border-b border-border`):
-  - **Left**: Brand icon + `Subtitle UI vX.Y.Z` (`lg+`) and 4 pill navigation tabs (`tv`, `movie`, `dashboard` overview, `settings`); active `tv`/`movie` tab displays its total count inline so no duplicate sub-header is needed.
+  - **Left**: Brand icon + `Subtitle UI vX.Y.Z` (`lg+`) and 4 fixed-width pill navigation tabs (`tv`, `movie`, `dashboard` overview, `settings`) with icon + label only (no inline counts, so tab switching never shifts layout).
   - **Right**: When viewing a poster wall, hosts compact inline Search (`ClearableSearchInput`), Sort (`LibrarySortControl`), and Refresh beside Theme switcher and Sign out. On detail, Overview, and Settings views, collapses cleanly to Theme switcher + Sign out.
 - **Mobile (`< md`) — Bottom tab bar + 1-row library bar**:
   - Bottom fixed flex tab bar (`grid-cols-4`, hidden when a full-screen movie or TV detail view is open) carries the 4 primary destinations with `48px` touch targets and safe-area bottom inset.
@@ -47,9 +47,9 @@ Movie and TV series libraries render as full-width 2:3 poster walls sharing chro
 | Floating pager | `shared/pager-view.svelte` (`variant="floating"`) |
 
 - Feature panels (`movie-list-panel.svelte`, `tv-series-list-panel.svelte`) share canonical sort options from `shared/library-sort-control.ts` and only supply poster card props and empty states.
-- On `md+`, search/sort/refresh live in the single fused top bar (`LibraryListShell` renders no second desktop header); on `< md`, `LibraryListShell` renders one compact single-row bar (`[Search (count)] [Sort] [Order] [Refresh]`).
+- On `md+`, search/sort/refresh live in the single fused top bar (`LibraryListShell` renders no second desktop header); on `< md`, `LibraryListShell` renders one compact single-row bar (`[Search] [Sort] [Order] [Refresh]`).
 - Poster cards display solid high-contrast semantic status pills (`default` / `warning` for missing subtitles / `success` for complete TV series) with a single `-2px` container lift on hover.
-- Pagination floats centered over the bottom of the poster wall (`PagerView variant="floating"`, solid elevated `bg-card` capsule, hidden on single-page views; scroll container reserves `pb-24` so the last row clears the capsule).
+- Pagination and total count float centered over the bottom of the poster wall (`PagerView variant="floating"`, solid elevated `bg-card` capsule: shows pagination controls + hairline divider + total count on multi-page views, a compact total-count pill on single-page views when `total > 0`, and hides when empty; scroll container reserves `pb-24` whenever the capsule is visible).
 
 ## Full-workspace detail views
 
