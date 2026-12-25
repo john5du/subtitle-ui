@@ -155,5 +155,5 @@ cd frontend && bun run build   # static export → frontend/out
 - Prefer focused `go test` packages under `backend/internal/...` while iterating.
 - After FE changes that ship in the container, `bun run build` must succeed (static export).
 - Do not commit secrets, `tmp/`, `media/`, or `frontend/out`.
-- Frontend UI conventions: `docs/frontend-ui.md` (control density, library list shell, drawer sizes, empty/settings rows) and `docs/frontend-dialogs.md` (modal `sm|md|lg|xl`, drawer `md|lg|xl`, `DialogTitleWithHelp` / `DialogHelpTip`). `DESIGN.md` is historical/inspirational only — not the product UI spec.
+- Frontend UI conventions: `DESIGN.md` (locked Hallmark design system & OKLCH tokens in `frontend/src/tokens.css`), `docs/frontend-ui.md` (control density, fused desktop bar / mobile tab bar, poster wall, detail workspaces, empty/settings rows), `docs/frontend-style-guide.md`, and `docs/frontend-dialogs.md` (modal `sm|md|lg|xl`, `DialogTitleWithHelp` / `DialogHelpTip`).
 - Language label contract: shared fixtures in `testdata/language/*.json` — update both Go (`backend/internal/subtitle/language_contract_test.go`) and FE (`frontend/src/lib/language-contract.test.ts`) when changing detection/normalization rules.
