@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ExternalLink, Globe, Search, CloudUpload } from "@lucide/svelte";
 
+  import { secondaryProviderVersion } from "@/lib/subtitle-manager/media-metadata";
   import { cn } from "@/lib/utils";
   import { Badge } from "@/components/ui/badge";
   import { buttonVariants, Button } from "@/components/ui/button";
@@ -189,6 +190,8 @@
       {#if subhdResults.length > 0}
         <div class="space-y-2.5">
           {#each subhdResults.slice(0, 20) as item (item.sid)}
+            {const primaryLabel = $derived((item.title || item.version || item.sid || "").trim())}
+            {const secondaryVersion = $derived(secondaryProviderVersion(item.title, item.version, item.sid))}
             <div class="flex items-stretch gap-1.5">
               <button
                 type="button"
@@ -209,7 +212,7 @@
                   {:else}
                     <Badge variant="secondary">{t("batch.packCandidateBadge")}</Badge>
                   {/if}
-                  <span class="min-w-0 truncate font-semibold text-foreground">{item.title || item.version || item.sid}</span>
+                  <span class="min-w-0 truncate font-semibold text-foreground">{primaryLabel}</span>
                   {#if item.format}
                     <Badge variant="outline" class="font-mono text-xs">{item.format}</Badge>
                   {/if}
@@ -217,8 +220,8 @@
                     <Badge variant="secondary">{t("download.notInstallable")}</Badge>
                   {/if}
                 </div>
-                {#if item.version && item.version !== item.title}
-                  <p class="line-clamp-2 text-xs text-muted-foreground">{item.version}</p>
+                {#if secondaryVersion}
+                  <p class="line-clamp-2 text-xs text-muted-foreground">{secondaryVersion}</p>
                 {/if}
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   {#if item.langs && item.langs.length > 0}

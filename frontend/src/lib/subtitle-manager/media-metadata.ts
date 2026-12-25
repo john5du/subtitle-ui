@@ -7,8 +7,44 @@ function clean(value: string | undefined | null) {
   return String(value ?? "").trim();
 }
 
-function sameTitle(a: string, b: string) {
+export function sameDisplayText(a: string | undefined | null, b: string | undefined | null) {
   return clean(a).toLocaleLowerCase() === clean(b).toLocaleLowerCase();
+}
+
+function stripFileExtension(fileName: string) {
+  const trimmed = clean(fileName);
+  const dot = trimmed.lastIndexOf(".");
+  return dot > 0 ? trimmed.slice(0, dot) : trimmed;
+}
+
+/** Whether to show a secondary filename line below a video title heading. */
+export function shouldShowSecondaryFileName(
+  title: string | undefined | null,
+  fileName: string | undefined | null
+) {
+  const cleanFileName = clean(fileName);
+  if (!cleanFileName) {
+    return false;
+  }
+  const cleanTitle = clean(title);
+  if (!cleanTitle) {
+    return false;
+  }
+  return !sameDisplayText(cleanTitle, cleanFileName) && !sameDisplayText(cleanTitle, stripFileExtension(cleanFileName));
+}
+
+/** Returns a subtitle search result's version text only when it differs from the displayed primary title. */
+export function secondaryProviderVersion(
+  title: string | undefined | null,
+  version: string | undefined | null,
+  sid?: string | undefined | null
+) {
+  const cleanVersion = clean(version);
+  if (!cleanVersion) {
+    return "";
+  }
+  const primary = clean(title) || cleanVersion || clean(sid);
+  return sameDisplayText(cleanVersion, primary) ? "" : cleanVersion;
 }
 
 export function tvSeriesDisplayTitleParts(series: TvSeriesSummary | null | undefined, locale: Locale) {
@@ -24,7 +60,7 @@ export function tvSeriesDisplayTitleParts(series: TvSeriesSummary | null | undef
 
   if (locale === "zh-CN") {
     displayTitle = title || originalTitle || fallback;
-    if (title && originalTitle && !sameTitle(title, originalTitle)) {
+    if (title && originalTitle && !sameDisplayText(title, originalTitle)) {
       secondaryTitle = originalTitle;
     }
   } else {

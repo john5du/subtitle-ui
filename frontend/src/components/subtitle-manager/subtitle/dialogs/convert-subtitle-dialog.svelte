@@ -39,7 +39,8 @@
     onOpenChange(next);
   }
 
-  const helpText = $derived(i18n.t("conversion.convertSubtitleDescription", { name: subtitle?.fileName ?? "-" }));
+  const helpText = $derived(i18n.t("conversion.convertSubtitleHint"));
+  const contextText = $derived(i18n.t("conversion.convertSubtitleDescription", { name: subtitle?.fileName ?? "-" }));
   const encodingItems = $derived(
     SOURCE_ENCODING_OPTIONS.map((encoding) => ({ value: encoding, label: encoding.toUpperCase() }))
   );
@@ -51,7 +52,12 @@
       <div class="flex items-center gap-2.5 pr-10">
         <FileCode class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div class="min-w-0 flex-1">
-          <DialogTitleWithHelp title={i18n.t("conversion.convertSubtitleTitle")} help={helpText} class="pr-0" />
+          <DialogTitleWithHelp
+            title={i18n.t("conversion.convertSubtitleTitle")}
+            help={helpText}
+            description={contextText}
+            class="pr-0"
+          />
         </div>
       </div>
     </DialogHeader>

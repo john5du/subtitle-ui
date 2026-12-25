@@ -54,10 +54,9 @@
     onOpenChange(next);
   }
 
-  const helpText = $derived(
-    pendingUploadFile
-      ? i18n.t("details.fileDescription", { name: pendingUploadFile.name })
-      : i18n.t("details.uploadLabelDescription")
+  const helpText = $derived(i18n.t("details.uploadLabelDescription"));
+  const contextText = $derived(
+    pendingUploadFile ? i18n.t("details.fileDescription", { name: pendingUploadFile.name }) : undefined
   );
   const encodingItems = $derived(
     SOURCE_ENCODING_OPTIONS.map((encoding) => ({ value: encoding, label: encoding.toUpperCase() }))
@@ -70,7 +69,12 @@
       <div class="flex items-center gap-2.5 pr-10">
         <CloudUpload class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div class="min-w-0 flex-1">
-          <DialogTitleWithHelp title={i18n.t("details.uploadLabelTitle")} help={helpText} class="pr-0" />
+          <DialogTitleWithHelp
+            title={i18n.t("details.uploadLabelTitle")}
+            help={helpText}
+            description={contextText}
+            class="pr-0"
+          />
         </div>
       </div>
     </DialogHeader>

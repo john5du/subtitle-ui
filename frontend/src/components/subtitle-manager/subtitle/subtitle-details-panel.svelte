@@ -4,6 +4,7 @@
 
   import { useJellyfinEnabled } from "@/hooks/use-jellyfin-enabled.svelte.ts";
   import { useI18n } from "@/lib/i18n";
+  import { shouldShowSecondaryFileName } from "@/lib/subtitle-manager/media-metadata";
   import { buildSubtitleSearchLinks, buildSubtitleSearchLinksByKeyword } from "@/lib/subtitle-search";
   import { cn } from "@/lib/utils";
   import { Badge } from "@/components/ui/badge";
@@ -126,6 +127,10 @@
     return buildSubtitleSearchLinks(selectedVideo);
   });
 
+  const videoDisplayTitle = $derived((selectedVideo?.title || selectedVideo?.fileName || "").trim());
+  const showSecondaryFileName = $derived(
+    shouldShowSecondaryFileName(selectedVideo?.title, selectedVideo?.fileName)
+  );
   const uploadPending = $derived(subtitleAction?.kind === "upload" && subtitleAction.videoId === selectedVideo?.id);
   const downloadPending = $derived(subtitleAction?.kind === "download" && subtitleAction.videoId === selectedVideo?.id);
 
@@ -172,8 +177,8 @@
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="min-w-0 break-words text-base font-medium text-foreground" title={selectedVideo.title || selectedVideo.fileName}>
-                      {selectedVideo.title || selectedVideo.fileName}
+                    <h3 class="min-w-0 break-words text-base font-medium text-foreground" title={videoDisplayTitle || undefined}>
+                      {videoDisplayTitle}
                     </h3>
                     {#if selectedVideo.subtitles.length === 0}
                       <Badge variant="warning">{i18n.t("movie.missingSubtitle")}</Badge>
@@ -186,9 +191,11 @@
                       <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled={true} />
                     {/if}
                   </div>
-                  <p class="mt-1 truncate font-mono text-xs text-foreground-subtle" title={selectedVideo.fileName}>
-                    {selectedVideo.fileName}
-                  </p>
+                  {#if showSecondaryFileName}
+                    <p class="mt-1 truncate font-mono text-xs text-foreground-subtle" title={selectedVideo.fileName}>
+                      {selectedVideo.fileName}
+                    </p>
+                  {/if}
                 </div>
               </div>
 

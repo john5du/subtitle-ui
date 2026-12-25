@@ -166,7 +166,10 @@
     };
   });
 
-  const title = $derived(video?.title || video?.fileName || i18n.t("playback.previewTitle"));
+  const videoLabel = $derived((video?.title || video?.fileName || "").trim());
+  const dialogTitle = $derived(
+    videoLabel ? i18n.t("playback.previewTitleWithName", { name: videoLabel }) : i18n.t("playback.previewTitle")
+  );
   // Wait for the initial subtitle load to settle so first paint includes VTT, then keep the
   // player mounted across subsequent subtitle switches so playback position is preserved.
   const subtitleReadyForInitialPaint = $derived(
@@ -198,8 +201,8 @@
     <DialogHeader>
       <div class="flex items-center gap-2.5 pr-10">
         <Play class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <DialogTitle class="truncate pr-0" title={title}>
-          {i18n.t("playback.previewTitleWithName", { name: title })}
+        <DialogTitle class="truncate pr-0" title={dialogTitle}>
+          {dialogTitle}
         </DialogTitle>
       </div>
     </DialogHeader>

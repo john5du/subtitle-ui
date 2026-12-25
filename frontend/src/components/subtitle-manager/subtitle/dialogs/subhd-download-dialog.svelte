@@ -12,6 +12,7 @@
   } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
   import { ApiRequestError, requestPayload } from "@/lib/subtitle-manager/api-client";
+  import { secondaryProviderVersion } from "@/lib/subtitle-manager/media-metadata";
   import { buildSubtitleSearchLinks, buildSubtitleSearchLinksByKeyword } from "@/lib/subtitle-search";
   import { archiveMetaToEntries, type ZipSubtitleEntry } from "@/lib/subtitle-zip";
   import { cn } from "@/lib/utils";
@@ -461,6 +462,8 @@
               {#each page.items as item (item.sid)}
                 {const rowDownloading = $derived(downloading && activeSid === item.sid)}
                 {const disabled = $derived(!item.installable || locked)}
+                {const primaryLabel = $derived((item.title || item.version || item.sid || "").trim())}
+                {const secondaryVersion = $derived(secondaryProviderVersion(item.title, item.version, item.sid))}
                 <li
                   class={cn(
                     "surface-panel surface-transition flex flex-col gap-3 rounded-xl p-3.5 hover:border-border/90 hover:bg-card/95 sm:flex-row sm:items-start sm:justify-between",
@@ -469,8 +472,8 @@
                 >
                   <div class="min-w-0 flex-1 space-y-1.5">
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <p class="min-w-0 truncate text-sm font-semibold text-foreground" title={item.title || item.version}>
-                        {item.title || item.version || item.sid}
+                      <p class="min-w-0 truncate text-sm font-semibold text-foreground" title={primaryLabel}>
+                        {primaryLabel}
                       </p>
                       {#if item.format}
                         <Badge variant="secondary" class="font-mono text-xs">
@@ -484,9 +487,9 @@
                         <Badge variant="warning">{i18n.t("download.notInstallable")}</Badge>
                       {/if}
                     </div>
-                    {#if item.version && item.version !== item.title}
-                      <p class="line-clamp-2 text-xs text-muted-foreground" title={item.version}>
-                        {i18n.t("download.version")}: {item.version}
+                    {#if secondaryVersion}
+                      <p class="line-clamp-2 text-xs text-muted-foreground" title={secondaryVersion}>
+                        {i18n.t("download.version")}: {secondaryVersion}
                       </p>
                     {/if}
                     <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">

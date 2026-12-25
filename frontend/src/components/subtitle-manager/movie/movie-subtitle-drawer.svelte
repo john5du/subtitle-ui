@@ -4,6 +4,7 @@
 
   import { useJellyfinEnabled } from "@/hooks/use-jellyfin-enabled.svelte.ts";
   import { useI18n } from "@/lib/i18n";
+  import { sameDisplayText } from "@/lib/subtitle-manager/media-metadata";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
   import { ScrollArea } from "@/components/ui/scroll-area";
@@ -248,12 +249,12 @@
                   <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl">
                     {selectedMovieTitle}
                   </h1>
-                  {#if selectedVideo.originalTitle && selectedVideo.originalTitle !== selectedMovieTitle}
+                  {#if selectedVideo.originalTitle && !sameDisplayText(selectedVideo.originalTitle, selectedMovieTitle)}
                     <p class="text-sm italic text-muted-foreground">{selectedVideo.originalTitle}</p>
                   {/if}
                 </div>
 
-                {#if selectedVideo.path}
+                {#if selectedVideo.path && !sameDisplayText(selectedVideo.path, selectedMovieTitle)}
                   <p class="truncate font-mono text-xs text-foreground-subtle" title={selectedVideo.path}>
                     {selectedVideo.path}
                   </p>
