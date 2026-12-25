@@ -64,7 +64,10 @@
     onLoadBatchCandidates: () => Promise<Video[]>;
     onUploadBatch: (items: BatchSubtitleUploadItem[]) => Promise<BatchSubtitleUploadResult>;
     onDeleteBatch: (items: BatchSubtitleDeleteItem[]) => Promise<BatchSubtitleUploadResult>;
-    onSearchSubHDSeasonPacks?: (video: Video, opts?: { query?: string; season?: number; providerId?: string }) => Promise<SubHDSeasonPacksResult>;
+    onSearchSubHDSeasonPacks?: (
+      video: Video,
+      opts?: { query?: string; season?: number; providerId?: string; signal?: AbortSignal }
+    ) => Promise<SubHDSeasonPacksResult>;
     onPrepareSubHDSeason?: (options: SubHDSeasonPrepareOptions) => Promise<SubHDSeasonPrepareResult>;
     onInstallSubHDSeason?: (options: SubHDSeasonInstallOptions) => Promise<BatchSubtitleUploadResult>;
     onRefreshVideo?: (video: Video) => Promise<void>;
@@ -297,9 +300,9 @@
               <button
                 type="button"
                 onclick={() => onModeChange("manage")}
-                disabled={uploading}
+                disabled={uploading || episodesPending}
                 class={cn(
-                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium",
+                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60",
                   drawerMode === "manage"
                     ? "bg-card text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
@@ -311,9 +314,9 @@
               <button
                 type="button"
                 onclick={() => onModeChange("batch")}
-                disabled={uploading}
+                disabled={uploading || episodesPending}
                 class={cn(
-                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium",
+                  "surface-transition inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60",
                   drawerMode === "batch"
                     ? "bg-card text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"

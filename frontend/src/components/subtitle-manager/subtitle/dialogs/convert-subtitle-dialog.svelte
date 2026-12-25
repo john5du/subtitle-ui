@@ -33,15 +33,10 @@
   }: ConvertSubtitleDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
-
-  $effect.pre(() => {
-    dialogOpen = open;
-  });
 
   function handleOpenChange(next: boolean) {
+    if (!next && convertPending) return;
     onOpenChange(next);
-    dialogOpen = open;
   }
 
   const helpText = $derived(i18n.t("conversion.convertSubtitleDescription", { name: subtitle?.fileName ?? "-" }));
@@ -50,7 +45,7 @@
   );
 </script>
 
-<Dialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="sm">
     <DialogHeader>
       <div class="flex items-center gap-3 pr-10">

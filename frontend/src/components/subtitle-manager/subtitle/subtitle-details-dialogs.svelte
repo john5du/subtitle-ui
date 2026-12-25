@@ -39,7 +39,10 @@
     showUploadButton: boolean;
     searchKeyword?: string;
     onPreviewSubtitle: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-    onSearchSubHD?: (video: Video, opts?: { query?: string; page?: number; providerId?: string }) => Promise<SubHDSearchPage>;
+    onSearchSubHD?: (
+      video: Video,
+      opts?: { query?: string; page?: number; providerId?: string; signal?: AbortSignal }
+    ) => Promise<SubHDSearchPage>;
     onDownloadSubHD?: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
   }
 
@@ -65,15 +68,34 @@
   }: SubtitleDetailsDialogsProps = $props();
 
   const i18n = useI18n();
+  const replacePending = $derived(
+    Boolean(
+      subtitleAction?.kind === "replace" &&
+        workflow.pendingReplace &&
+        subtitleAction.subtitleId === workflow.pendingReplace.subtitle.id
+    )
+  );
+  const convertPending = $derived(
+    Boolean(
+      subtitleAction?.kind === "convert" &&
+        workflow.pendingConvertSubtitle &&
+        subtitleAction.subtitleId === workflow.pendingConvertSubtitle.id
+    )
+  );
+  const offsetPending = $derived(
+    Boolean(
+      subtitleAction?.kind === "offset" &&
+        workflow.pendingOffsetSubtitle &&
+        subtitleAction.subtitleId === workflow.pendingOffsetSubtitle.id
+    )
+  );
 </script>
 
 <ReplaceSubtitleDialog
   open={workflow.pendingReplace !== null}
   onOpenChange={(open) => {
     if (!open) {
-      const isReplacing =
-        subtitleAction?.kind === "replace" && workflow.pendingReplace?.subtitle.id === subtitleAction.subtitleId;
-      if (isReplacing) {
+      if (replacePending || uploading) {
         emitToast({
           level: "info",
           message: i18n.t("toast.uploadInProgressTitle")
@@ -85,11 +107,7 @@
   }}
   subtitle={workflow.pendingReplace?.subtitle ?? null}
   newFileName={workflow.pendingReplace?.file.name ?? ""}
-  replacePending={Boolean(
-    subtitleAction?.kind === "replace" &&
-      workflow.pendingReplace &&
-      subtitleAction.subtitleId === workflow.pendingReplace.subtitle.id
-  )}
+  {replacePending}
   onConfirm={() => {
     void workflow.confirmReplaceSubtitle();
   }}
@@ -98,7 +116,7 @@
 <UploadSubtitleDialog
   open={workflow.uploadDialogOpen}
   onOpenChange={(open) => {
-    if (!open && uploading) {
+    if (!open && (uploading || uploadPending)) {
       emitToast({
         level: "info",
         message: i18n.t("toast.uploadInProgressTitle")
@@ -128,6 +146,9 @@
   open={workflow.pendingConvertSubtitle !== null}
   onOpenChange={(open) => {
     if (!open) {
+      if (convertPending) {
+        return;
+      }
       workflow.setPendingConvertSubtitle(null);
       workflow.setConvertSourceEncoding("auto");
     }
@@ -135,11 +156,7 @@
   subtitle={workflow.pendingConvertSubtitle}
   sourceEncoding={workflow.convertSourceEncoding}
   onSourceEncodingChange={workflow.setConvertSourceEncoding}
-  convertPending={Boolean(
-    subtitleAction?.kind === "convert" &&
-      workflow.pendingConvertSubtitle &&
-      subtitleAction.subtitleId === workflow.pendingConvertSubtitle.id
-  )}
+  {convertPending}
   onConfirm={() => void workflow.confirmConvertSubtitle()}
 />
 
@@ -147,6 +164,9 @@
   open={workflow.pendingOffsetSubtitle !== null}
   onOpenChange={(open) => {
     if (!open) {
+      if (offsetPending) {
+        return;
+      }
       workflow.setPendingOffsetSubtitle(null);
       workflow.setOffsetSeconds("");
       return;
@@ -156,11 +176,7 @@
   subtitle={workflow.pendingOffsetSubtitle}
   offsetSeconds={workflow.offsetSeconds}
   onOffsetSecondsChange={workflow.setOffsetSeconds}
-  offsetPending={Boolean(
-    subtitleAction?.kind === "offset" &&
-      workflow.pendingOffsetSubtitle &&
-      subtitleAction.subtitleId === workflow.pendingOffsetSubtitle.id
-  )}
+  {offsetPending}
   onConfirm={(offsetMs) => {
     void workflow.confirmOffsetSubtitle(offsetMs);
   }}
@@ -169,7 +185,7 @@
 <ArchiveEntryPickerDialog
   open={workflow.zipPickDialogOpen}
   onOpenChange={(open) => {
-    if (!open && uploading) {
+    if (!open && (uploading || workflow.zipLoading)) {
       emitToast({
         level: "info",
         message: i18n.t("toast.uploadInProgressTitle")

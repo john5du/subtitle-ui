@@ -60,7 +60,7 @@ export function filterTvVideosBySeason(
   const selectedOption =
     seasonOptions.find((item) => item.value === selectedTvSeason) ??
     seasonOptions[seasonOptions.length - 1];
-  if (!selectedOption?.season) {
+  if (selectedOption?.season == null) {
     return videos;
   }
   return videos.filter((video) => parseVideoSeasonEpisodeForSort(video).season === selectedOption.season);

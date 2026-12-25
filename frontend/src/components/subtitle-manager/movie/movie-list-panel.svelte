@@ -38,6 +38,7 @@
     refreshDisabled: boolean;
     refreshLabel: string;
     pending: boolean;
+    visible?: boolean;
   }
 
   let {
@@ -57,7 +58,8 @@
     refreshing,
     refreshDisabled,
     refreshLabel,
-    pending
+    pending,
+    visible = true
   }: MovieListPanelProps = $props();
 
   const i18n = useI18n();
@@ -66,7 +68,7 @@
 
   createCardGridColumns(
     () => measureEl,
-    () => true,
+    () => visible,
     (columns) => onPageSizeChange(cardGridPageSize(columns))
   );
 

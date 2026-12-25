@@ -19,6 +19,10 @@ export function createLatestLoad<T>() {
     pending = null;
   }
 
+  function invalidateCache() {
+    loadedKey = null;
+  }
+
   function invalidate() {
     cancel();
     loadedKey = null;
@@ -65,5 +69,5 @@ export function createLatestLoad<T>() {
     return promise;
   }
 
-  return { run, invalidate };
+  return { run, invalidate, invalidateCache };
 }

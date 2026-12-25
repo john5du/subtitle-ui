@@ -26,19 +26,14 @@
   let { open, onOpenChange, subtitle, deletePending, onConfirm }: DeleteSubtitleDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
-
-  $effect.pre(() => {
-    dialogOpen = open;
-  });
 
   function handleOpenChange(next: boolean) {
+    if (!next && deletePending) return;
     onOpenChange(next);
-    dialogOpen = open;
   }
 </script>
 
-<AlertDialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<AlertDialog {open} onOpenChange={handleOpenChange}>
   <AlertDialogContent size="sm">
     <AlertDialogHeader>
       <div class="flex items-center gap-3">

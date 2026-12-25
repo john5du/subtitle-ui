@@ -150,6 +150,21 @@ describe("applyBatchEntryPreferences", () => {
     expect(result.entries).toHaveLength(2);
     expect(result.entries.some((e) => e.fileName.includes("chs&eng"))).toBe(true);
   });
+
+  test("deduplicates episode-only filenames (01, EP01, 第01集) when defaultSeason is set", () => {
+    const entries = [
+      makeEntry({ id: "1", path: "pack.zip/01.chs.srt", fileName: "01.chs.srt" }),
+      makeEntry({ id: "2", path: "pack.zip/EP01.chs&eng.ass", fileName: "EP01.chs&eng.ass" }),
+      makeEntry({ id: "3", path: "pack.zip/第01集.cht.ass", fileName: "第01集.cht.ass" }),
+      makeEntry({ id: "4", path: "pack.zip/第02集.chs.srt", fileName: "第02集.chs.srt" }),
+      makeEntry({ id: "5", path: "pack.zip/02.chs&eng.ass", fileName: "02.chs&eng.ass" })
+    ];
+
+    const result = applyBatchEntryPreferences(entries, "bilingual", ".ass", 1);
+    expect(result.duplicateGroups).toBe(2);
+    expect(result.reducedCount).toBe(3);
+    expect(result.entries.map((entry) => entry.fileName)).toEqual(["02.chs&eng.ass", "EP01.chs&eng.ass"]);
+  });
 });
 
 describe("buildSeasonBatchRowsFromSubHDSuggestions", () => {
@@ -178,5 +193,61 @@ describe("buildSeasonBatchRowsFromSubHDSuggestions", () => {
     // Non-preferred S01E01.chs.srt is hidden; unparsed leftover stays for manual map.
     expect(rows[2].entry.fileName).toBe("readme.txt.ass");
     expect(rows[2].selectedVideoId).toBe("");
+  });
+
+  test("applies language and format preference overrides across prepared provider entries while honoring skipExisting", () => {
+    const videos = [
+      makeVideo({ id: "v1", fileName: "Show.S01E01.mkv", subtitles: [] }),
+      makeVideo({
+        id: "v2",
+        fileName: "Show.S01E02.mkv",
+        subtitles: [{ id: "sub-mono", fileName: "Show.S01E02.zh.srt", language: "zh", format: "srt" } as Video["subtitles"][number]]
+      }),
+      makeVideo({
+        id: "v3",
+        fileName: "Show.S01E03.mkv",
+        subtitles: [{ id: "sub-bi", fileName: "Show.S01E03.zh&en.ass", language: "zh&en", format: "ass" } as Video["subtitles"][number]]
+      })
+    ];
+    const entries = [
+      makeEntry({ id: "e1a", path: "pack/S01E01.chs&eng.ass", fileName: "S01E01.chs&eng.ass", archiveEntry: "S01E01.chs&eng.ass" }),
+      makeEntry({ id: "e1b", path: "pack/S01E01.cht.srt", fileName: "S01E01.cht.srt", archiveEntry: "S01E01.cht.srt" }),
+      makeEntry({ id: "e2a", path: "pack/S01E02.chs&eng.ass", fileName: "S01E02.chs&eng.ass", archiveEntry: "S01E02.chs&eng.ass" }),
+      makeEntry({ id: "e2b", path: "pack/S01E02.cht.srt", fileName: "S01E02.cht.srt", archiveEntry: "S01E02.cht.srt" }),
+      makeEntry({ id: "e3a", path: "pack/S01E03.chs&eng.ass", fileName: "S01E03.chs&eng.ass", archiveEntry: "S01E03.chs&eng.ass" }),
+      makeEntry({ id: "e3b", path: "pack/S01E03.cht.srt", fileName: "S01E03.cht.srt", archiveEntry: "S01E03.cht.srt" })
+    ];
+    const suggestions = [
+      { videoId: "v1", archiveEntry: "S01E01.chs&eng.ass" },
+      { videoId: "v2", archiveEntry: "S01E02.chs&eng.ass" },
+      { videoId: "v3", archiveEntry: "S01E03.chs&eng.ass", skipped: true }
+    ];
+
+    const tradSrtRows = buildSeasonBatchRowsFromSubHDSuggestions(entries, suggestions, 1, {
+      videos,
+      languagePreference: "traditional",
+      formatPreference: ".srt",
+      skipExisting: true
+    });
+    expect(tradSrtRows.map((row) => [row.entry.fileName, row.selectedVideoId, Boolean(row.skipped)])).toEqual([
+      ["S01E01.cht.srt", "v1", false],
+      // v2 already has a mono subtitle, so installing another mono subtitle is skipped under skipExisting.
+      ["S01E02.cht.srt", "", true],
+      // v3 already has a bilingual subtitle, so it is skipped.
+      ["S01E03.cht.srt", "", true]
+    ]);
+
+    const biAssRows = buildSeasonBatchRowsFromSubHDSuggestions(entries, suggestions, 1, {
+      videos,
+      languagePreference: "bilingual",
+      formatPreference: ".ass",
+      skipExisting: true
+    });
+    expect(biAssRows.map((row) => [row.entry.fileName, row.selectedVideoId, Boolean(row.skipped)])).toEqual([
+      ["S01E01.chs&eng.ass", "v1", false],
+      // v2 only has mono, so a bilingual entry is NOT skipped.
+      ["S01E02.chs&eng.ass", "v2", false],
+      ["S01E03.chs&eng.ass", "", true]
+    ]);
   });
 });

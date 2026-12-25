@@ -28,21 +28,16 @@
   let { open, onOpenChange, subtitle, newFileName, replacePending, onConfirm }: ReplaceSubtitleDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
-
-  $effect.pre(() => {
-    dialogOpen = open;
-  });
 
   function handleOpenChange(next: boolean) {
+    if (!next && replacePending) return;
     onOpenChange(next);
-    dialogOpen = open;
   }
 
   const backupNote = $derived(i18n.t("details.replaceSubtitleBackupNote"));
 </script>
 
-<AlertDialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<AlertDialog {open} onOpenChange={handleOpenChange}>
   <AlertDialogContent size="sm">
     <AlertDialogHeader>
       <div class="flex items-center gap-3">

@@ -10,8 +10,11 @@
   }: { open?: boolean; onOpenChange?: (open: boolean) => void; children?: Snippet } = $props();
 
   function handleOpenChange(next: boolean) {
+    if (onOpenChange) {
+      onOpenChange(next);
+      return;
+    }
     open = next;
-    onOpenChange?.(next);
   }
 
   setAlertDialogContext({
@@ -22,9 +25,6 @@
   });
 </script>
 
-<AlertDialogPrimitive.Root
-  open={open}
-  onOpenChange={handleOpenChange}
->
+<AlertDialogPrimitive.Root bind:open={() => open, handleOpenChange}>
   {@render children?.()}
 </AlertDialogPrimitive.Root>

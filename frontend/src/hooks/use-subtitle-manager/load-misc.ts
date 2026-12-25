@@ -56,7 +56,7 @@ export function createMiscLoadActions(runtime: ControllerRuntime) {
       fetch: async (signal) => normalizeDirectoryScanResult(await requestPayload<unknown>("/api/scan/directories", { signal })),
       commit: (parsed) => {
         setters.setDirectoryScan(parsed);
-        if (options.preserveSelection) {
+        if (options.preserveSelection || runtime.state.selectedTvDirPath) {
           return;
         }
         const defaultDir = pickDefaultTvDirectory(parsed);

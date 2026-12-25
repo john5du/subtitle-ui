@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { Film } from "@lucide/svelte";
   import { cn } from "@/lib/utils";
 
@@ -10,7 +11,7 @@
   }: { src?: string; class?: string; imageClass?: string; sizes?: string } = $props();
 
   let failed = $state(false);
-  let previousSrc = $state(src);
+  let previousSrc = untrack(() => src);
   $effect.pre(() => {
     if (previousSrc !== src) {
       previousSrc = src;

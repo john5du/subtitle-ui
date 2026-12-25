@@ -114,7 +114,7 @@
     JSON.stringify([
       open,
       initialSeason ?? null,
-      seriesVideos.map((video) => video.id),
+      seriesVideos.map((video) => [video.id, (video.subtitles || []).map((subtitle) => subtitle.id)]),
       seasonOptions.map((option) => [option.value, option.season ?? null])
     ])
   );
@@ -123,6 +123,9 @@
     const key = sourceKey;
     if (previousSourceKey === key) return;
     previousSourceKey = key;
+    if (untrack(() => deleting)) {
+      return;
+    }
     const preferredSeason = seasonOptions.find((option) => option.value === initialSeason)?.season;
     selectedKeys = new SvelteSet(
       open && preferredSeason != null
@@ -130,15 +133,11 @@
         : []
     );
     confirmOpen = false;
-    deleting = false;
   });
 
-  const selectedCount = $derived(selectedKeys.size);
+  const selectedCount = $derived(rows.reduce((count, row) => count + (selectedKeys.has(row.key) ? 1 : 0), 0));
   const allSelected = $derived(rows.length > 0 && selectedCount === rows.length);
   const operationBusy = $derived(busy || uploading || deleting);
-
-  let dialogOpen = $derived(open);
-  let confirmDialogOpen = $derived(confirmOpen);
 
   function toggleKey(key: string) {
     const next = new SvelteSet(selectedKeys);
@@ -191,10 +190,9 @@
 </script>
 
 <Dialog
-  bind:open={dialogOpen}
+  {open}
   onOpenChange={(next) => {
     if (!next && operationBusy) {
-      dialogOpen = open;
       return;
     }
     onOpenChange(next);
@@ -341,10 +339,9 @@
 </Dialog>
 
 <AlertDialog
-  bind:open={confirmDialogOpen}
+  open={confirmOpen}
   onOpenChange={(next) => {
-    if (operationBusy) {
-      confirmDialogOpen = confirmOpen;
+    if (!next && operationBusy) {
       return;
     }
     confirmOpen = next;

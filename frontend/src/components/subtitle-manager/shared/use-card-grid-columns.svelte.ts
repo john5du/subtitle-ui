@@ -13,8 +13,6 @@ export function createCardGridColumns(
 
   $effect(() => {
     if (!enabled()) {
-      lastColumns = 0;
-      columns = 0;
       return;
     }
 
@@ -26,6 +24,7 @@ export function createCardGridColumns(
     let timer: number | undefined;
 
     const publish = (width: number) => {
+      if (!Number.isFinite(width) || width <= 0) return;
       const next = cardGridColumnsFromWidth(width);
       if (next === lastColumns) return;
       lastColumns = next;
@@ -36,6 +35,7 @@ export function createCardGridColumns(
     const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width ?? el.clientWidth;
       window.clearTimeout(timer);
+      if (!Number.isFinite(width) || width <= 0) return;
       timer = window.setTimeout(() => publish(width), RESIZE_DEBOUNCE_MS);
     });
 

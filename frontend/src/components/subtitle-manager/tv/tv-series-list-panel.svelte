@@ -45,6 +45,7 @@
     onTriggerScan: () => void;
     loading: boolean;
     pending: boolean;
+    visible?: boolean;
   }
 
   let {
@@ -67,7 +68,8 @@
     showScanPrompt,
     onTriggerScan,
     loading,
-    pending
+    pending,
+    visible = true
   }: TvSeriesListPanelProps = $props();
 
   const i18n = useI18n();
@@ -76,7 +78,7 @@
 
   createCardGridColumns(
     () => measureEl,
-    () => true,
+    () => visible,
     (columns) => onPageSizeChange(cardGridPageSize(columns))
   );
 

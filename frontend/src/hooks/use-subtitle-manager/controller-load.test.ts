@@ -315,6 +315,39 @@ describe("logs and refresh outcomes", () => {
     requests[0].reply(page("A")); requests[1].reply({ error: "offline" }, 503);
     await refresh; expect(h.successes).toHaveLength(0); expect(h.errors).toHaveLength(1);
   });
+
+  test("scan reload invalidates stale TV episode cache even when another series is selected", async () => {
+    const h = harness();
+    let episodeFetchCount = 0;
+    const mockFetch = async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/videos?") && url.includes("mediaType=tv")) {
+        episodeFetchCount += 1;
+        return Response.json({ ...page(`ep-v${episodeFetchCount}`), totalPages: 1 });
+      }
+      if (url.endsWith("/api/scan/directories")) {
+        return Response.json({ movie: [], tv: [{ path: "/tv/A" }, { path: "/tv/B" }] });
+      }
+      if (url.includes("/api/logs/actions")) {
+        return Response.json({ actions: [] });
+      }
+      return Response.json({ items: [], totalPages: 1 });
+    };
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation(Object.assign(mockFetch, { preconnect: globalThis.fetch.preconnect }));
+
+    await h.load.requestTvVideosForPath("/tv/B");
+    expect(episodeFetchCount).toBe(1);
+    expect(h.state.tvEpisodes[0].id).toBe("ep-v1");
+
+    // Simulate selection shifting to /tv/A before scan finishes.
+    h.setters.setSelectedTvDirPath("/tv/A");
+    await h.workspace.reloadLibraryAfterScan();
+
+    // Reopening /tv/B must refetch instead of hitting the stale pre-scan cache.
+    await h.load.requestTvVideosForPath("/tv/B");
+    expect(episodeFetchCount).toBe(2);
+    expect(h.state.tvEpisodes[0].id).toBe("ep-v2");
+  });
 });
 
 describe("subtitle provider routing", () => {

@@ -61,15 +61,10 @@
   }: TimingOffsetDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
-
-  $effect.pre(() => {
-    dialogOpen = open;
-  });
 
   function handleOpenChange(next: boolean) {
+    if (!next && offsetPending) return;
     onOpenChange(next);
-    dialogOpen = open;
   }
 
   const offsetMs = $derived(parseOffsetSecondsToMilliseconds(offsetSeconds));
@@ -77,7 +72,7 @@
   const helpText = $derived(`${i18n.t("timing.offsetHint")}\n${i18n.t("timing.offsetBackupNote")}`);
 </script>
 
-<Dialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="sm">
     <DialogHeader>
       <div class="flex items-center gap-3 pr-10">

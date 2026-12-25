@@ -1,3 +1,7 @@
+<script module lang="ts">
+  let activeMenuCloser: (() => void) | null = null;
+</script>
+
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { untrack } from "svelte";
@@ -39,6 +43,14 @@
   $effect(() => {
     if (!open) return;
 
+    const closeSelf = () => {
+      open = false;
+    };
+    if (activeMenuCloser && activeMenuCloser !== closeSelf) {
+      activeMenuCloser();
+    }
+    activeMenuCloser = closeSelf;
+
     function handlePointerDown(event: MouseEvent) {
       const target = event.target as Node;
       if (!containerEl?.contains(target) && !menuEl?.contains(target)) {
@@ -53,16 +65,22 @@
         triggerEl?.focus();
       }
     }
-    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("mousedown", handlePointerDown, true);
     window.addEventListener("keydown", handleEscape, true);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
+      if (activeMenuCloser === closeSelf) {
+        activeMenuCloser = null;
+      }
+      document.removeEventListener("mousedown", handlePointerDown, true);
       window.removeEventListener("keydown", handleEscape, true);
     };
   });
 
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      menuPosition = null;
+      return;
+    }
     const _itemCount = items.length;
     void _itemCount;
 
@@ -154,7 +172,7 @@
     {style}
     class={className}
   >
-    {#each items as item, index (item.label)}
+    {#each items as item, index (`${index}:${item.label}`)}
       {const showDivider = $derived(item.external && index > 0 && !items[index - 1]?.external)}
       {#if item.href && !item.disabled}
         <a

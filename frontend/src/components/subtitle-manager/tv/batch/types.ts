@@ -20,7 +20,10 @@ export interface TvSeasonBatchUploadWorkspaceProps {
   selectedSeries?: TvSeriesSummary | null;
   selectedSeason?: string;
   seasonVideos?: Video[];
-  onSearchSubHDSeasonPacks?: (video: Video, opts?: { query?: string; season?: number; providerId?: string }) => Promise<SubHDSeasonPacksResult>;
+  onSearchSubHDSeasonPacks?: (
+    video: Video,
+    opts?: { query?: string; season?: number; providerId?: string; signal?: AbortSignal }
+  ) => Promise<SubHDSeasonPacksResult>;
   onPrepareSubHDSeason?: (options: SubHDSeasonPrepareOptions) => Promise<SubHDSeasonPrepareResult>;
   onInstallSubHDSeason?: (options: SubHDSeasonInstallOptions) => Promise<BatchSubtitleUploadResult>;
   /** Called after mapped install/upload finishes (success or partial failure). */

@@ -179,7 +179,7 @@
 
       {#if batchNotices.length > 0}
         <div class="space-y-1 text-sm text-muted-foreground">
-          {#each batchNotices as notice (notice)}
+          {#each batchNotices as notice, index (`${index}:${notice}`)}
             <p>{notice}</p>
           {/each}
         </div>
@@ -290,7 +290,7 @@
       </Button>
       {#if batchNotices.length > 0}
         <div class="space-y-1 text-xs text-muted-foreground">
-          {#each batchNotices as notice (notice)}
+          {#each batchNotices as notice, index (`${index}:${notice}`)}
             <p>{notice}</p>
           {/each}
         </div>

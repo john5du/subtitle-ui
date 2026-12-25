@@ -34,19 +34,9 @@
   }: SubtitlePreviewDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
-
-  $effect.pre(() => {
-    dialogOpen = open;
-  });
-
-  function handleOpenChange(next: boolean) {
-    onOpenChange(next);
-    dialogOpen = open;
-  }
 </script>
 
-<Dialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<Dialog {open} {onOpenChange}>
   <DialogContent size="lg">
     <DialogHeader>
       <div class="flex items-center gap-3 pr-10">

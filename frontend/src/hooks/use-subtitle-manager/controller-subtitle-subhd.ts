@@ -32,7 +32,10 @@ export function createSubtitleSubHDActions(
   } = runtime;
   const { refreshAfterSubtitleMutation, refreshTvAfterBatch } = refresh;
 
-  async function searchSubHDSubtitles(video: Video, opts: { query?: string; page?: number; providerId?: string } = {}) {
+  async function searchSubHDSubtitles(
+    video: Video,
+    opts: { query?: string; page?: number; providerId?: string; signal?: AbortSignal } = {}
+  ) {
     const params = new URLSearchParams();
     const query = (opts.query ?? "").trim();
     if (query) {
@@ -44,10 +47,13 @@ export function createSubtitleSubHDActions(
     const qs = params.toString();
     const providerId = normalizeProviderId(opts.providerId);
     const path = `/api/videos/${video.id}/subtitles/providers/${encodeURIComponent(providerId)}/search${qs ? `?${qs}` : ""}`;
-    return requestPayload<SubHDSearchPage>(path);
+    return requestPayload<SubHDSearchPage>(path, opts.signal ? { signal: opts.signal } : undefined);
   }
 
-  async function searchSubHDSeasonPacks(video: Video, opts: { query?: string; season?: number; providerId?: string } = {}) {
+  async function searchSubHDSeasonPacks(
+    video: Video,
+    opts: { query?: string; season?: number; providerId?: string; signal?: AbortSignal } = {}
+  ) {
     const params = new URLSearchParams();
     const query = (opts.query ?? "").trim();
     if (query) {
@@ -59,7 +65,7 @@ export function createSubtitleSubHDActions(
     const qs = params.toString();
     const providerId = normalizeProviderId(opts.providerId);
     const path = `/api/videos/${video.id}/subtitles/providers/${encodeURIComponent(providerId)}/season-packs${qs ? `?${qs}` : ""}`;
-    return requestPayload<SubHDSeasonPacksResult>(path);
+    return requestPayload<SubHDSeasonPacksResult>(path, opts.signal ? { signal: opts.signal } : undefined);
   }
 
   async function downloadSubHDSubtitle(video: Video, sid: string, options: SubHDDownloadOptions = {}) {

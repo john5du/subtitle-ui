@@ -1,13 +1,27 @@
 import { describe, expect, test } from "bun:test";
 
-import { parseSeasonNumber, scoreSeasonPackResult } from "./season-query";
+import type { Video } from "@/lib/types";
+import { filterVideosForSeason, parseSeasonNumber, scoreSeasonPackResult } from "./season-query";
 
 describe("parseSeasonNumber", () => {
   test("parses season tokens", () => {
+    expect(parseSeasonNumber("S00")).toBe(0);
     expect(parseSeasonNumber("S01")).toBe(1);
     expect(parseSeasonNumber("Season 12")).toBe(12);
     expect(parseSeasonNumber("")).toBe(-1);
     expect(parseSeasonNumber(undefined)).toBe(-1);
+  });
+});
+
+describe("filterVideosForSeason", () => {
+  test("filters season 0 (specials) instead of returning all seasons", () => {
+    const videos = [
+      { id: "s0e1", fileName: "Show.S00E01.mkv", title: "" },
+      { id: "s1e1", fileName: "Show.S01E01.mkv", title: "" }
+    ] as Video[];
+    expect(filterVideosForSeason(videos, 0).map((video) => video.id)).toEqual(["s0e1"]);
+    expect(filterVideosForSeason(videos, 1).map((video) => video.id)).toEqual(["s1e1"]);
+    expect(filterVideosForSeason(videos, -1).map((video) => video.id)).toEqual(["s0e1", "s1e1"]);
   });
 });
 

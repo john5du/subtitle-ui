@@ -46,21 +46,12 @@
   let { open, onOpenChange, video, initialSubtitleId }: VideoSubtitlePreviewDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
   let selectedSubtitleId = $state("__none__");
   let subtitleBlobUrl = $state("");
   let subtitleStatus = $state<"idle" | "loading" | "ready" | "error" | "empty" | "unsupported">("idle");
   let subtitleError = $state("");
   let playerError = $state("");
-
-  $effect.pre(() => {
-    dialogOpen = open;
-  });
-
-  function handleOpenChange(next: boolean) {
-    onOpenChange(next);
-    dialogOpen = open;
-  }
+  let playerActivated = $state(false);
 
   const artLang = $derived(i18n.locale === "zh-CN" ? "zh-cn" : "en");
   const videoId = $derived(video?.id ?? null);
@@ -98,6 +89,7 @@
       subtitleStatus = "idle";
       subtitleError = "";
       playerError = "";
+      playerActivated = false;
     }
   });
 
@@ -175,16 +167,21 @@
   });
 
   const title = $derived(video?.title || video?.fileName || i18n.t("playback.previewTitle"));
-  // Wait for subtitle settle (ready/empty/error/unsupported/none) so first paint can include VTT.
-  const subtitleSettled = $derived(
-    selectedSubtitleId === "__none__" ||
-      subtitleStatus === "ready" ||
-      subtitleStatus === "empty" ||
-      subtitleStatus === "error" ||
-      subtitleStatus === "unsupported" ||
-      subtitleStatus === "idle"
+  // Wait for the initial subtitle load to settle so first paint includes VTT, then keep the
+  // player mounted across subsequent subtitle switches so playback position is preserved.
+  const subtitleReadyForInitialPaint = $derived(
+    !selectedSubtitle || (subtitleStatus !== "idle" && subtitleStatus !== "loading")
   );
-  const showPlayer = $derived(open && streamStatus === "ready" && Boolean(streamUrl) && subtitleSettled);
+  $effect.pre(() => {
+    if (!open || !videoId) {
+      playerActivated = false;
+      return;
+    }
+    if (streamStatus === "ready" && Boolean(streamUrl) && subtitleReadyForInitialPaint) {
+      playerActivated = true;
+    }
+  });
+  const showPlayer = $derived(open && streamStatus === "ready" && Boolean(streamUrl) && playerActivated);
   const isUnplayableStreamError = $derived(/preview unavailable|unplayable|HDR|tonemap/i.test(streamError || ""));
 
   const subtitleItems = $derived([
@@ -196,7 +193,7 @@
   ]);
 </script>
 
-<Dialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<Dialog {open} {onOpenChange}>
   <DialogContent size="xl">
     <DialogHeader>
       <div class="flex items-center gap-3 pr-10">
@@ -266,7 +263,7 @@
           </div>
         {/if}
         {#if showPlayer}
-          {#key `${streamKind}:${streamUrl}`}
+          {#key `${videoId ?? ""}:${streamKind}`}
             <ArtPlayerHost
               url={streamUrl}
               {streamKind}

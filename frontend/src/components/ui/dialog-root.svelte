@@ -7,14 +7,16 @@
     onOpenChange,
     children
   }: { open?: boolean; onOpenChange?: (open: boolean) => void; children?: Snippet } = $props();
+
+  function handleOpenChange(next: boolean) {
+    if (onOpenChange) {
+      onOpenChange(next);
+      return;
+    }
+    open = next;
+  }
 </script>
 
-<DialogPrimitive.Root
-  open={open}
-  onOpenChange={(next) => {
-    open = next;
-    onOpenChange?.(next);
-  }}
->
+<DialogPrimitive.Root bind:open={() => open, handleOpenChange}>
   {@render children?.()}
 </DialogPrimitive.Root>

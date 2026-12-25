@@ -398,14 +398,7 @@ body {
   }
 }
 
-/* A drawer's available width, rather than the browser width, selects its layout. */
 .tv-workspace { container-type: inline-size; }
-.tv-workspace-wide { display: none; }
-.tv-workspace-narrow { display: flex; }
-@container (min-width: 900px) {
-  .tv-workspace-wide { display: flex; }
-  .tv-workspace-narrow { display: none; }
-}
 
 button:not(.artplayer-app button):focus-visible,
 a:not(.artplayer-app a):focus-visible {

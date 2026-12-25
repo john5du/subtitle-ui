@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { TriangleExclamationPoint, ExternalLink, Play, Search, CloudUpload } from "@lucide/svelte";
 
   import { useJellyfinEnabled } from "@/hooks/use-jellyfin-enabled.svelte.ts";
@@ -52,6 +53,22 @@
   const canAutoDownload = $derived(Boolean(onSearchSubHD && onDownloadSubHD));
   const canPlayPreview = $derived(jellyfin.loaded && jellyfin.enabled && Boolean(selectedVideo));
   const canShowEmbedded = $derived(jellyfin.loaded && jellyfin.enabled && Boolean(selectedVideo));
+
+  let previousVideoId = untrack(() => selectedVideo?.id ?? "");
+  $effect(() => {
+    const nextVideoId = selectedVideo?.id ?? "";
+    if (previousVideoId !== nextVideoId) {
+      previousVideoId = nextVideoId;
+      playPreviewOpen = false;
+      downloadDialogOpen = false;
+    }
+  });
+
+  $effect(() => {
+    if (!canPlayPreview && playPreviewOpen) {
+      playPreviewOpen = false;
+    }
+  });
 
   function triggerSubtitleListFlash() {
     flashSubtitleList = false;
@@ -287,6 +304,9 @@
                         open={workflow.deleteDialogSubtitleId === subtitle.id}
                         onOpenChange={(open) => {
                           if (!open) {
+                            if (deletePending) {
+                              return;
+                            }
                             workflow.setDeleteDialogSubtitleId((current) =>
                               current === subtitle.id ? null : current
                             );

@@ -137,6 +137,7 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
       runtime.state.tvEpisodesPath ||
       runtime.selectors.tvRootPath ||
       "";
+    load.invalidateTvEpisodesCache();
     await Promise.all([
       loadMovieVideos({ force: true }),
       loadTvSeriesPage({ force: true }),
@@ -156,7 +157,7 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
       setters.setDirectoryScan(discovered);
 
       const defaultDir = pickDefaultTvDirectory(discovered);
-      if (defaultDir) {
+      if (defaultDir && !runtime.state.selectedTvDirPath) {
         setters.setSelectedTvDirPath(defaultDir);
       }
 
@@ -224,6 +225,7 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
           runtime.selectors.tvRootPath ||
           runtime.state.directoryScan.tvRoot ||
           "";
+        load.invalidateTvEpisodesCache();
         const results = await Promise.all([
           loadTvSeriesPage({ page: runtime.state.tvSeriesPager.page || 1, force: true }),
           refreshTvVideosForPath(targetDir)

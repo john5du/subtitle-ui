@@ -56,11 +56,13 @@ describe("selector helpers", () => {
 
   test("season filtering falls back to the latest season and keeps the input reference when no seasons exist", () => {
     const episodes = [
+      video("s0e1", "Show.S00E01.mkv"),
       video("s1e1", "Show.S01E01.mkv"),
       video("s2e1", "Show.S02E01.mkv")
     ];
     expect(filterTvVideosBySeason(episodes, [], "s01")).toBe(episodes);
     const seasons = buildTvSeasonOptions(episodes, t);
+    expect(filterTvVideosBySeason(episodes, seasons, "s00").map((item) => item.id)).toEqual(["s0e1"]);
     expect(filterTvVideosBySeason(episodes, seasons, "s01").map((item) => item.id)).toEqual(["s1e1"]);
     expect(filterTvVideosBySeason(episodes, seasons, "missing").map((item) => item.id)).toEqual(["s2e1"]);
   });

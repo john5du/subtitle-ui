@@ -141,7 +141,13 @@
             value={jumpDraft}
             {disabled}
             aria-label={jumpAria}
-            oninput={(event) => (jumpDraft = event.currentTarget.value.replace(/[^0-9]/g, ""))}
+            oninput={(event) => {
+              const digits = event.currentTarget.value.replace(/[^0-9]/g, "");
+              jumpDraft = digits;
+              if (event.currentTarget.value !== digits) {
+                event.currentTarget.value = digits;
+              }
+            }}
             onblur={commitJump}
             onkeydown={onKeyDown}
           />

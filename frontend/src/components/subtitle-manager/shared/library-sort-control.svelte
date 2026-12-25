@@ -21,10 +21,11 @@
   const orderLabel = $derived(order === "desc" ? i18n.t("common.sortDescending") : i18n.t("common.sortAscending"));
   const selected = $derived(options.find((option) => option.value === value));
   const fieldLabel = $derived(selected ? i18n.t(selected.labelKey) : i18n.t("common.sortBy"));
+  const selectItems = $derived(options.map((option) => ({ value: option.value, label: i18n.t(option.labelKey) })));
 </script>
 
 <div class="flex items-center gap-1.5">
-  <Select value={value} onValueChange={(next) => onValueChange(next as T)}>
+  <Select value={value} onValueChange={(next) => onValueChange(next as T)} items={selectItems}>
     <SelectTrigger size="sm" class="w-[7.5rem] shrink-0 px-2.5 text-sm sm:w-[132px]" aria-label={i18n.t("common.sortBy")}>
       <span>{fieldLabel}</span>
     </SelectTrigger>

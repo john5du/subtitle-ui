@@ -285,7 +285,9 @@ export function setupSubtitleManagerEffects(
     }
     if (previousMovieQuery === key) return;
     previousMovieQuery = key;
-    void controller.loadMovieVideos({ page: 1 });
+    untrack(() => {
+      void controller.loadMovieVideos({ page: 1 });
+    });
   });
 
   // Reload TV series list when query/sort changes.
@@ -298,7 +300,9 @@ export function setupSubtitleManagerEffects(
     }
     if (previousTvQuery === key) return;
     previousTvQuery = key;
-    void controller.loadTvSeriesPage({ page: 1 });
+    untrack(() => {
+      void controller.loadTvSeriesPage({ page: 1 });
+    });
   });
 
   // Poll scan status.
@@ -319,6 +323,7 @@ export function setupSubtitleManagerEffects(
     const scanRunning = Boolean(store.state.scanStatus?.running);
     const scanFinishedAt = store.state.scanStatus?.lastFinishedAt;
     const hasScanStatus = Boolean(store.state.scanStatus);
+    const scanPending = store.state.pending.scan;
     if (!scanStatusHydrated) {
       if (!hasScanStatus) return;
       scanStatusHydrated = true;
@@ -328,8 +333,10 @@ export function setupSubtitleManagerEffects(
     }
     const finishedChanged = Boolean(scanFinishedAt && scanFinishedAt !== lastFinishedAt);
     const runningStopped = wasScanRunning && !scanRunning;
-    if (!store.state.pending.scan && (runningStopped || finishedChanged)) {
-      void controller.reloadLibraryAfterScan();
+    if (!scanPending && (runningStopped || finishedChanged)) {
+      untrack(() => {
+        void controller.reloadLibraryAfterScan();
+      });
     }
     wasScanRunning = scanRunning;
     if (scanFinishedAt) lastFinishedAt = scanFinishedAt;
@@ -338,23 +345,25 @@ export function setupSubtitleManagerEffects(
   // Initial bootstrap.
   $effect(() => {
     let active = true;
-    void (async () => {
-      try {
-        const results = await Promise.all([
-          controller.loadScanStatus(),
-          controller.loadDirectoryScanResult(),
-          controller.loadVersionInfo()
-        ]);
-        if (!active) return;
-        if (results.every((result) => result.status === "success")) {
-          setLoadedTabs((prev) => ({ ...prev, dashboard: true }));
+    untrack(() => {
+      void (async () => {
+        try {
+          const results = await Promise.all([
+            controller.loadScanStatus(),
+            controller.loadDirectoryScanResult(),
+            controller.loadVersionInfo()
+          ]);
+          if (!active) return;
+          if (results.every((result) => result.status === "success")) {
+            setLoadedTabs((prev) => ({ ...prev, dashboard: true }));
+          }
+          const tvResult = await controller.loadTvSeriesPage({ page: 1 });
+          if (active && tvResult.status === "success") setLoadedTabs((prev) => ({ ...prev, tv: true }));
+        } finally {
+          if (active) controller.finishBootstrapping();
         }
-        const tvResult = await controller.loadTvSeriesPage({ page: 1 });
-        if (active && tvResult.status === "success") setLoadedTabs((prev) => ({ ...prev, tv: true }));
-      } finally {
-        if (active) controller.finishBootstrapping();
-      }
-    })();
+      })();
+    });
     return () => {
       active = false;
       controller.cancelLoads();

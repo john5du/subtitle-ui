@@ -11,7 +11,7 @@
   import { cn } from "@/lib/utils";
   import { Button } from "@/components/ui/button";
   import { ScrollArea } from "@/components/ui/scroll-area";
-  import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+  import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
   import type { SubtitleDetailsPanelProps } from "../types";
   import { InlinePending, PanelLoadingOverlay } from "../shared/pending-state";
@@ -77,11 +77,42 @@
     className
   }: TvSubtitleManagementPanelProps = $props();
 
+  const WIDE_WORKSPACE_MIN_WIDTH = 900;
+
   const i18n = useI18n();
+  let workspaceEl = $state<HTMLDivElement | null>(null);
+  let isWide = $state(
+    typeof window !== "undefined" ? window.innerWidth >= WIDE_WORKSPACE_MIN_WIDTH : true
+  );
   let activeStep = $state<"episodes" | "subtitles">("episodes");
   let completeness = $state<SeasonCompleteness | null>(null);
   let completenessLoading = $state(false);
   let searching = $state(false);
+
+  const useWideLayout = $derived(variant === "drawer" && isWide);
+  const seriesKey = $derived(selectedSeries?.key ?? "");
+  const seriesPath = $derived(selectedSeries?.path ?? "");
+
+  $effect(() => {
+    if (variant !== "drawer") {
+      isWide = false;
+      return;
+    }
+    const el = workspaceEl;
+    if (!el) return;
+    const syncWidth = (width: number) => {
+      if (!Number.isFinite(width) || width <= 0) return;
+      isWide = width >= WIDE_WORKSPACE_MIN_WIDTH;
+    };
+    syncWidth(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? el.clientWidth;
+      syncWidth(width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
 
   const selectedSeasonLabel = $derived(
     seasonOptions.find((option) => option.value === selectedSeason)?.label || i18n.t("tv.selectSeason")
@@ -116,28 +147,40 @@
     return `${series} ${episodeCode}`.trim();
   });
 
-  async function refreshCompleteness(signal?: AbortSignal) {
-    if (!selectedSeries || seasonNumber === null) {
+  let completenessAbortController: AbortController | null = null;
+  let completenessGeneration = 0;
+
+  async function refreshCompleteness(
+    target: { key: string; path: string; season: number },
+    options: { clearBeforeFetch?: boolean } = {}
+  ) {
+    completenessAbortController?.abort();
+    const controller = new AbortController();
+    completenessAbortController = controller;
+    const generation = ++completenessGeneration;
+
+    if (options.clearBeforeFetch) {
       completeness = null;
-      return;
     }
     completenessLoading = true;
     try {
       const params = new SvelteURLSearchParams();
-      if (selectedSeries.key) {
-        params.set("key", selectedSeries.key);
+      if (target.key) {
+        params.set("key", target.key);
       }
-      if (selectedSeries.path) {
-        params.set("path", selectedSeries.path);
+      if (target.path) {
+        params.set("path", target.path);
       }
-      params.set("season", String(seasonNumber));
-      const payload = await requestPayload<SeasonCompleteness>(`/api/tv/series/completeness?${params.toString()}`, { signal });
-      if (signal?.aborted) {
+      params.set("season", String(target.season));
+      const payload = await requestPayload<SeasonCompleteness>(`/api/tv/series/completeness?${params.toString()}`, {
+        signal: controller.signal
+      });
+      if (controller.signal.aborted || generation !== completenessGeneration) {
         return;
       }
       completeness = payload;
     } catch (error) {
-      if (signal?.aborted) {
+      if (controller.signal.aborted || generation !== completenessGeneration) {
         return;
       }
       completeness = null;
@@ -147,19 +190,22 @@
       const message = error instanceof Error ? error.message : String(error);
       emitToast({
         level: "error",
-        message: i18n.t("error.completenessFailed"),
+        message: untrack(() => i18n.t("error.completenessFailed")),
         detail: message
       });
     } finally {
-      if (!signal?.aborted) {
+      if (generation === completenessGeneration) {
         completenessLoading = false;
+        if (completenessAbortController === controller) {
+          completenessAbortController = null;
+        }
       }
     }
   }
 
-  let previousSeriesPath = untrack(() => selectedSeries?.path);
+  let previousSeriesPath = untrack(() => seriesPath);
   $effect.pre(() => {
-    const path = selectedSeries?.path;
+    const path = seriesPath;
     if (previousSeriesPath !== path) {
       previousSeriesPath = path;
       activeStep = "episodes";
@@ -167,10 +213,25 @@
   });
 
   $effect(() => {
-    void i18n.locale;
-    const controller = new AbortController();
-    void refreshCompleteness(controller.signal);
-    return () => controller.abort();
+    const key = seriesKey;
+    const path = seriesPath;
+    const season = seasonNumber;
+    if ((!key && !path) || season === null) {
+      completenessAbortController?.abort();
+      completenessAbortController = null;
+      completenessGeneration += 1;
+      completeness = null;
+      completenessLoading = false;
+      return;
+    }
+    untrack(() => {
+      void refreshCompleteness({ key, path, season }, { clearBeforeFetch: true });
+    });
+    return () => {
+      completenessAbortController?.abort();
+      completenessAbortController = null;
+      completenessGeneration += 1;
+    };
   });
 
   function handleStepChange(value: string) {
@@ -183,18 +244,20 @@
   }
 
   async function handleSonarrSearch(options: { allMissing?: boolean; episodes?: number[] }) {
-    if (!selectedSeries || seasonNumber === null || searching) {
+    if ((!seriesKey && !seriesPath) || seasonNumber === null || searching) {
       return;
     }
+    const target = { key: seriesKey, path: seriesPath, season: seasonNumber };
+    const startGeneration = completenessGeneration;
     searching = true;
     try {
       await requestPayload("/api/tv/series/sonarr/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          key: selectedSeries.key,
-          path: selectedSeries.path,
-          season: seasonNumber,
+          key: target.key,
+          path: target.path,
+          season: target.season,
           allMissing: Boolean(options.allMissing),
           episodes: options.episodes ?? []
         })
@@ -204,7 +267,9 @@
         message: i18n.t("tv.completeness.searchQueued"),
         detail: i18n.t("tv.completeness.rescanHint")
       });
-      await refreshCompleteness();
+      if (startGeneration === completenessGeneration) {
+        await refreshCompleteness(target);
+      }
     } catch (error) {
       emitToast({
         level: "error",
@@ -458,49 +523,11 @@
   </div>
 {/snippet}
 
-{#if variant === "drawer"}
-  <div class={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
-    <div class="tv-workspace-wide min-h-0 flex-1 gap-6 overflow-hidden pt-2">
-      <div class="flex h-full min-h-0 w-[290px] shrink-0 flex-col overflow-hidden rounded-xl bg-sidebar/55 xl:w-[320px]">
-        {@render episodesPane()}
-      </div>
-      <div class="min-h-0 min-w-0 flex-1 overflow-hidden">{@render subtitlesPane()}</div>
-    </div>
-
-    <div class="tv-workspace-narrow min-h-0 flex-1 flex-col overflow-hidden [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col [&>div]:overflow-hidden">
+<div bind:this={workspaceEl} class={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
+  {#if !useWideLayout}
+    <div class={cn("shrink-0 border-b border-border/70 px-4", variant === "drawer" ? "py-2" : "py-3")}>
       <Tabs value={activeStep} onValueChange={handleStepChange}>
-        <div class="shrink-0 border-b border-border/70 px-4 py-2">
-          <TabsList class="w-full">
-            <TabsTrigger value="episodes" class="h-7 flex-1">
-              {i18n.t("tv.stepEpisodes")}
-            </TabsTrigger>
-            <TabsTrigger value="subtitles" class="h-7 flex-1">
-              {i18n.t("tv.stepSubtitles")}
-            </TabsTrigger>
-          </TabsList>
-        </div>
-
-        <TabsContent value="episodes" class="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
-          {@render episodesPane()}
-        </TabsContent>
-
-        <TabsContent value="subtitles" class="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
-          <div class="shrink-0 border-b border-border/70 px-3 py-2">
-            <Button type="button" variant="ghost" size="sm" class="h-8 gap-1 px-2" onclick={() => (activeStep = "episodes")}>
-              <ArrowLeft class="h-4 w-4" />
-              {i18n.t("tv.backToEpisodes")}
-            </Button>
-          </div>
-          {@render subtitlesPane()}
-        </TabsContent>
-      </Tabs>
-    </div>
-  </div>
-{:else}
-  <div class={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col [&>div]:overflow-hidden", className)}>
-    <Tabs value={activeStep} onValueChange={handleStepChange}>
-      <div class="shrink-0 border-b border-border/70 px-4 py-3">
-        <TabsList class="w-full sm:max-w-[360px]">
+        <TabsList class={cn("w-full", variant !== "drawer" && "sm:max-w-[360px]")}>
           <TabsTrigger value="episodes" class="h-7 flex-1">
             {i18n.t("tv.stepEpisodes")}
           </TabsTrigger>
@@ -508,21 +535,34 @@
             {i18n.t("tv.stepSubtitles")}
           </TabsTrigger>
         </TabsList>
-      </div>
+      </Tabs>
+    </div>
+  {/if}
 
-      <TabsContent value="episodes" class="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
+  <div class={cn("flex min-h-0 flex-1 overflow-hidden", useWideLayout ? "flex-row gap-6 pt-2" : "flex-col")}>
+    {#if useWideLayout || activeStep === "episodes"}
+      <div
+        class={cn(
+          "flex h-full min-h-0 flex-col overflow-hidden",
+          useWideLayout ? "w-[290px] shrink-0 rounded-xl bg-sidebar/55 xl:w-[320px]" : "flex-1"
+        )}
+      >
         {@render episodesPane()}
-      </TabsContent>
+      </div>
+    {/if}
 
-      <TabsContent value="subtitles" class="m-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden">
-        <div class="shrink-0 border-b border-border/70 px-3 py-2">
-          <Button type="button" variant="ghost" size="sm" class="h-8 gap-1 px-2" onclick={() => (activeStep = "episodes")}>
-            <ArrowLeft class="h-4 w-4" />
-            {i18n.t("tv.backToEpisodes")}
-          </Button>
-        </div>
+    {#if useWideLayout || activeStep === "subtitles"}
+      <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {#if !useWideLayout}
+          <div class="shrink-0 border-b border-border/70 px-3 py-2">
+            <Button type="button" variant="ghost" size="sm" class="h-8 gap-1 px-2" onclick={() => (activeStep = "episodes")}>
+              <ArrowLeft class="h-4 w-4" />
+              {i18n.t("tv.backToEpisodes")}
+            </Button>
+          </div>
+        {/if}
         {@render subtitlesPane()}
-      </TabsContent>
-    </Tabs>
+      </div>
+    {/if}
   </div>
-{/if}
+</div>

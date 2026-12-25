@@ -1,3 +1,4 @@
+import { untrack } from "svelte";
 import { buildApiURL } from "@/lib/api";
 import { requestPayload } from "@/lib/subtitle-manager/api-client";
 
@@ -109,7 +110,9 @@ export function useVideoStreamUrl(
   $effect(() => {
     void readValue(videoIdArg);
     void readValue(enabledArg);
-    void reload();
+    untrack(() => {
+      void reload();
+    });
     return () => {
       requestId += 1;
       clearRenewTimer();

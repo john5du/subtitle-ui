@@ -31,11 +31,6 @@
 
   const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark"];
 
-  function TopBarThemeButton() {
-    return null;
-  }
-  void TopBarThemeButton;
-
   const themeStore = useTheme();
   const i18n = useI18n();
 
@@ -135,14 +130,14 @@
         </span>
       </a>
 
-      <nav
+      <div
         role="tablist"
         aria-label={i18n.t("sidebar.nav")}
         class="order-3 flex w-full items-center justify-start gap-1 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:justify-center sm:pb-0"
       >
         {#each model.shell.navItems as item (item.key)}
-          {@const active = model.shell.activeTab === item.key}
-          {@const Icon = item.key === "tv" ? Tv : item.key === "movie" ? Film : item.key === "dashboard" ? Activity : Settings}
+          {const active = $derived(model.shell.activeTab === item.key)}
+          {const Icon = $derived(item.key === "tv" ? Tv : item.key === "movie" ? Film : item.key === "dashboard" ? Activity : Settings)}
           <button
             type="button"
             role="tab"
@@ -163,7 +158,7 @@
             <span>{item.label}</span>
           </button>
         {/each}
-      </nav>
+      </div>
 
       <div class="flex shrink-0 items-center gap-1.5">
         <Button
@@ -282,6 +277,7 @@
             refreshDisabled={refreshDisabled}
             refreshLabel={refreshLabel}
             pending={model.movie.pending}
+            visible={!showMovieDetail}
           />
         </div>
         {#if showMovieDetail}
@@ -333,6 +329,7 @@
             onTriggerScan={model.shell.triggerScan}
             loading={model.tv.scanLoading}
             pending={model.tv.pendingList}
+            visible={!showTvDetail}
           />
         </div>
         {#if showTvDetail}

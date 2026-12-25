@@ -15,7 +15,7 @@ export function parseSeasonNumber(value: string | undefined) {
 }
 
 export function filterVideosForSeason(videos: Video[], season: number) {
-  if (season <= 0) {
+  if (season < 0) {
     return videos;
   }
   return videos.filter((video) => {

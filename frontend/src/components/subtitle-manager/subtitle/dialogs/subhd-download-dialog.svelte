@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { Download, ExternalLink, Search, CloudUpload } from "@lucide/svelte";
 
   import type {
@@ -39,7 +40,10 @@
     video: Video | null;
     busy: boolean;
     downloading: boolean;
-    onSearch: (video: Video, opts?: { query?: string; page?: number; providerId?: string }) => Promise<SubHDSearchPage>;
+    onSearch: (
+      video: Video,
+      opts?: { query?: string; page?: number; providerId?: string; signal?: AbortSignal }
+    ) => Promise<SubHDSearchPage>;
     onDownload: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
     /** Optional keyword for external search links (defaults to video title/year). */
     searchKeyword?: string;
@@ -64,7 +68,6 @@
   }: SubHDDownloadDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
   let query = $state("");
   let loading = $state(false);
   let error = $state("");
@@ -80,13 +83,9 @@
   let selectedEntryId = $state("");
   let entryPickBusy = $state(false);
 
-  $effect.pre(() => {
-    dialogOpen = open;
-  });
-
   function handleOpenChange(next: boolean) {
+    if (!next && (downloading || entryPickBusy || activeSid !== null)) return;
     onOpenChange(next);
-    dialogOpen = open;
   }
 
   const externalLinks = $derived.by(() => {
@@ -116,14 +115,40 @@
     return "";
   }
 
-  async function runSearch(videoTarget: Video, nextQuery: string) {
+  const videoId = $derived(video?.id ?? "");
+  let sessionGeneration = 0;
+  let searchGeneration = 0;
+  let searchAbortController: AbortController | null = null;
+
+  function cancelActiveSearch() {
+    searchGeneration += 1;
+    searchAbortController?.abort();
+    searchAbortController = null;
+    loading = false;
+  }
+
+  async function runSearch(videoTarget: Video, nextQuery: string, targetProviderId = providerId) {
+    cancelActiveSearch();
+    const controller = new AbortController();
+    searchAbortController = controller;
+    const generation = ++searchGeneration;
+    const activeSession = sessionGeneration;
+    const isStale = () =>
+      controller.signal.aborted ||
+      generation !== searchGeneration ||
+      activeSession !== sessionGeneration;
+
     loading = true;
     error = "";
     try {
       const result = await onSearch(videoTarget, {
         query: nextQuery.trim() || undefined,
-        providerId
+        providerId: targetProviderId,
+        signal: controller.signal
       });
+      if (isStale()) {
+        return;
+      }
       page = {
         ...result,
         items: Array.isArray(result.items) ? result.items : []
@@ -132,6 +157,9 @@
         query = result.query;
       }
     } catch (err) {
+      if (isStale() || (err instanceof DOMException && err.name === "AbortError")) {
+        return;
+      }
       page = null;
       const message = err instanceof Error ? err.message : String(err);
       if (/provider disabled/i.test(message)) {
@@ -141,17 +169,34 @@
         error = message;
       }
     } finally {
-      loading = false;
+      if (generation === searchGeneration) {
+        loading = false;
+        if (searchAbortController === controller) {
+          searchAbortController = null;
+        }
+      }
     }
   }
 
   $effect(() => {
     const isOpen = open;
-    const currentVideo = video;
-    if (!isOpen || !currentVideo) {
+    const currentVideoId = videoId;
+    if (!isOpen || !currentVideoId) {
+      sessionGeneration += 1;
+      cancelActiveSearch();
       return;
     }
-    let cancelled = false;
+    const currentVideo = untrack(() => video);
+    if (!currentVideo) {
+      sessionGeneration += 1;
+      cancelActiveSearch();
+      return;
+    }
+    const activeSession = ++sessionGeneration;
+    cancelActiveSearch();
+    const initController = new AbortController();
+    const isSessionStale = () => initController.signal.aborted || activeSession !== sessionGeneration;
+
     // Opening a search session resets its draft and starts the provider request.
     query = "";
     page = null;
@@ -165,10 +210,14 @@
     selectedEntryId = "";
     void (async () => {
       const [providersResult, cfgResult] = await Promise.allSettled([
-        requestPayload<{ items: SubtitleProviderInfo[] }>("/api/subtitles/providers"),
-        requestPayload<SubHDConfig>("/api/config/subhd")
+        requestPayload<{ items: SubtitleProviderInfo[] }>("/api/subtitles/providers", {
+          signal: initController.signal
+        }),
+        requestPayload<SubHDConfig>("/api/config/subhd", {
+          signal: initController.signal
+        })
       ]);
-      if (cancelled) return;
+      if (isSessionStale()) return;
       if (cfgResult.status === "fulfilled") {
         const cfg = cfgResult.value;
         const base = (cfg.baseUrl || cfg.defaultBaseUrl || DEFAULT_SUBHD_BASE).replace(/\/+$/, "");
@@ -188,14 +237,16 @@
         }
       }
       const preferred =
-        providers.find((provider) => provider.id === providerId) ??
+        providers.find((provider) => provider.id === untrack(() => providerId)) ??
         providers.find((provider) => provider.id === "subhd") ??
         providers[0];
       providerId = preferred.id;
-      await runSearch(currentVideo, "");
+      await runSearch(currentVideo, "", preferred.id);
     })();
     return () => {
-      cancelled = true;
+      sessionGeneration += 1;
+      initController.abort();
+      cancelActiveSearch();
     };
   });
 
@@ -204,11 +255,11 @@
     if (!video || loading || busy || downloading) {
       return;
     }
-    await runSearch(video, query);
+    await runSearch(video, query, providerId);
   }
 
   async function switchProvider(nextProviderId: string) {
-    if (!video || loading || busy || downloading || nextProviderId === providerId) {
+    if (!video || busy || downloading || nextProviderId === providerId) {
       return;
     }
     providerId = nextProviderId;
@@ -219,24 +270,31 @@
     entryPickSid = "";
     entryPickEntries = [];
     selectedEntryId = "";
-    await runSearch(video, query);
+    await runSearch(video, query, nextProviderId);
   }
 
   async function handleDownload(item: SubHDSearchResult, archiveEntry?: string) {
     if (!video || !item.installable || busy || downloading) {
       return;
     }
+    const activeSession = sessionGeneration;
     activeSid = item.sid;
     try {
       const ok = await onDownload(video, item.sid, {
         providerId,
         ...(archiveEntry ? { archiveEntry } : {})
       });
+      if (activeSession !== sessionGeneration) {
+        return;
+      }
       if (ok) {
         entryPickerOpen = false;
         onOpenChange(false);
       }
     } catch (err) {
+      if (activeSession !== sessionGeneration) {
+        return;
+      }
       if (err instanceof ApiRequestError && err.code === "archive_multiple_entries" && err.entries?.length) {
         entryPickSid = item.sid;
         entryPickEntries = archiveMetaToEntries(err.entries, { idPrefix: "subhd-" });
@@ -246,7 +304,9 @@
       }
       error = err instanceof Error ? err.message : String(err);
     } finally {
-      activeSid = null;
+      if (activeSession === sessionGeneration) {
+        activeSid = null;
+      }
     }
   }
 
@@ -258,20 +318,29 @@
     if (!entry) {
       return;
     }
+    const activeSession = sessionGeneration;
     entryPickBusy = true;
     try {
       const ok = await onDownload(video, entryPickSid, {
         providerId,
         archiveEntry: entry.archiveEntry || entry.path
       });
+      if (activeSession !== sessionGeneration) {
+        return;
+      }
       if (ok) {
         entryPickerOpen = false;
         onOpenChange(false);
       }
     } catch (err) {
+      if (activeSession !== sessionGeneration) {
+        return;
+      }
       error = err instanceof Error ? err.message : String(err);
     } finally {
-      entryPickBusy = false;
+      if (activeSession === sessionGeneration) {
+        entryPickBusy = false;
+      }
     }
   }
 
@@ -283,7 +352,7 @@
   );
 </script>
 
-<Dialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="md">
     <DialogHeader>
       <div class="flex items-center gap-3 pr-10">
@@ -540,7 +609,10 @@
 
 <ArchiveEntryPickerDialog
   open={entryPickerOpen}
-  onOpenChange={(next) => (entryPickerOpen = next)}
+  onOpenChange={(next) => {
+    if (!next && (entryPickBusy || downloading)) return;
+    entryPickerOpen = next;
+  }}
   mode="pick"
   zipPickFileName={entryPickerFileName}
   zipPickEntries={entryPickEntries}

@@ -12,7 +12,11 @@ import {
   type ZipSubtitleEntry
 } from "@/lib/subtitle-zip";
 
-import { detectSubtitleLanguageType } from "@/lib/subtitle-language";
+import {
+  detectSubtitleLanguageType,
+  inferUploadLanguageLabel,
+  isBilingualLanguage
+} from "@/lib/subtitle-language";
 
 import type {
   BatchLanguagePreference,
@@ -223,15 +227,23 @@ function normalizeArchiveEntryKey(value: string) {
   return value.replace(/\\/g, "/").replace(/^\/+/, "");
 }
 
+export interface ProviderBatchPreferenceOptions {
+  videos: Video[];
+  languagePreference: BatchLanguagePreference;
+  formatPreference: string;
+  skipExisting: boolean;
+}
+
 /**
- * Builds mapping rows from server prepare suggestions (SubHD path).
- * Server is the source of truth for auto-assign / skipExisting / preferred entry.
- * Non-preferred pack variants are omitted; only unparsed leftovers stay for manual map.
+ * Builds mapping rows from server prepare suggestions (SubHD / ASSRT path).
+ * When preference overrides are active, applies client-side preference selection across all
+ * prepared archive entries while preserving episode matching and skipExisting rules.
  */
 export function buildSeasonBatchRowsFromSubHDSuggestions(
   entries: ZipSubtitleEntry[],
   suggestions: SubHDSeasonSuggestedMapping[],
-  defaultSeason = 0
+  defaultSeason = 0,
+  preferences?: ProviderBatchPreferenceOptions
 ) {
   const entryByKey = new Map<string, ZipSubtitleEntry>();
   for (const entry of entries) {
@@ -239,6 +251,121 @@ export function buildSeasonBatchRowsFromSubHDSuggestions(
     if (key && !entryByKey.has(key)) {
       entryByKey.set(key, entry);
     }
+  }
+
+  if (
+    preferences &&
+    (preferences.languagePreference !== "any" || normalizeSubtitleFormat(preferences.formatPreference) !== "any")
+  ) {
+    const preferred = applyBatchEntryPreferences(
+      entries,
+      preferences.languagePreference,
+      normalizeSubtitleFormat(preferences.formatPreference),
+      defaultSeason
+    );
+
+    const videosById = new Map<string, Video>();
+    const videosBySE = new Map<string, Video[]>();
+    for (const video of preferences.videos) {
+      videosById.set(video.id, video);
+      const parsed = parseVideoSeasonEpisode(video, defaultSeason);
+      if (!parsed) {
+        continue;
+      }
+      if (defaultSeason > 0 && parsed.season !== defaultSeason) {
+        continue;
+      }
+      const key = `${parsed.season}-${parsed.episode}`;
+      const list = videosBySE.get(key) ?? [];
+      list.push(video);
+      videosBySE.set(key, list);
+    }
+    for (const list of videosBySE.values()) {
+      list.sort((a, b) => (a.path || "").localeCompare(b.path || ""));
+    }
+
+    const suggestionByEntryKey = new Map<string, SubHDSeasonSuggestedMapping>();
+    const suggestionBySE = new Map<string, SubHDSeasonSuggestedMapping>();
+    for (const suggestion of suggestions) {
+      const key = normalizeArchiveEntryKey(suggestion.archiveEntry || "");
+      if (key && !suggestionByEntryKey.has(key)) {
+        suggestionByEntryKey.set(key, suggestion);
+      }
+      const entry = key ? entryByKey.get(key) : undefined;
+      const parsed = parseSeasonEpisode(
+        entry ? `${entry.path} ${entry.fileName}` : suggestion.archiveEntry || "",
+        defaultSeason
+      );
+      if (parsed && (defaultSeason <= 0 || parsed.season === defaultSeason)) {
+        const seKey = `${parsed.season}-${parsed.episode}`;
+        if (!suggestionBySE.has(seKey)) {
+          suggestionBySE.set(seKey, suggestion);
+        }
+      }
+    }
+
+    const rows: SeasonBatchMappingRow[] = [];
+    for (const entry of preferred.entries) {
+      const entryKey = normalizeArchiveEntryKey(entry.archiveEntry || entry.path || "");
+      const parsed = parseSeasonEpisode(`${entry.path} ${entry.fileName}`, defaultSeason);
+      if (defaultSeason > 0 && parsed && parsed.season !== defaultSeason) {
+        continue;
+      }
+      const season = parsed?.season ?? null;
+      const episode = parsed?.episode ?? null;
+      const seKey = season !== null && episode !== null ? `${season}-${episode}` : "";
+      const matchedSuggestion =
+        (entryKey ? suggestionByEntryKey.get(entryKey) : undefined) ??
+        (seKey ? suggestionBySE.get(seKey) : undefined);
+
+      let matchedVideo: Video | undefined;
+      if (matchedSuggestion?.videoId && videosById.has(matchedSuggestion.videoId)) {
+        matchedVideo = videosById.get(matchedSuggestion.videoId);
+      } else if (seKey) {
+        const candidates = videosBySE.get(seKey) ?? [];
+        if (candidates.length > 0) {
+          matchedVideo = candidates[0];
+        }
+      }
+
+      let skipped = false;
+      if (preferences.skipExisting) {
+        if (matchedVideo) {
+          const existingSubtitles = matchedVideo.subtitles || [];
+          const hasBilingual = existingSubtitles.some((sub) => isBilingualLanguage(sub.language));
+          const entryBilingual = isBilingualLanguage(inferUploadLanguageLabel(`${entry.path} ${entry.fileName}`));
+          skipped = hasBilingual || (existingSubtitles.length > 0 && !entryBilingual);
+        } else if (matchedSuggestion?.skipped) {
+          skipped = true;
+        }
+      }
+
+      if (skipped) {
+        rows.push({
+          id: entry.id,
+          entry,
+          season,
+          episode,
+          autoVideoId: "",
+          selectedVideoId: "",
+          skipped: true
+        });
+        continue;
+      }
+
+      const videoId = matchedVideo?.id || matchedSuggestion?.videoId || "";
+      rows.push({
+        id: entry.id,
+        entry,
+        season,
+        episode,
+        autoVideoId: videoId,
+        selectedVideoId: videoId,
+        skipped: false
+      });
+    }
+
+    return rows;
   }
 
   const usedKeys = new Set<string>();
@@ -426,13 +553,14 @@ export function filterSeasonBatchRowViews(rows: SeasonBatchRowView[], filter: Se
 export function applyBatchEntryPreferences(
   entries: ZipSubtitleEntry[],
   languagePreference: BatchLanguagePreference,
-  formatPreference: string
+  formatPreference: string,
+  defaultSeason = 0
 ) {
   const byEpisode = new Map<string, ZipSubtitleEntry[]>();
   const passthrough: ZipSubtitleEntry[] = [];
 
   for (const entry of entries) {
-    const parsed = parseSeasonEpisode(`${entry.path} ${entry.fileName}`);
+    const parsed = parseSeasonEpisode(`${entry.path} ${entry.fileName}`, defaultSeason);
     if (!parsed) {
       passthrough.push(entry);
       continue;

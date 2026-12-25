@@ -81,6 +81,17 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
   let previewContent = $state("");
   let previewEncoding = $state("");
   let previewTruncated = $state(false);
+  let videoSessionGeneration = 0;
+  let previewGeneration = 0;
+  let zipGeneration = 0;
+
+  $effect(() => {
+    return () => {
+      videoSessionGeneration += 1;
+      previewGeneration += 1;
+      zipGeneration += 1;
+    };
+  });
 
   function setUploadInputNode(node: HTMLInputElement | null) {
     uploadInputRef.current = node;
@@ -91,6 +102,7 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
   }
 
   function resetZipPickState() {
+    zipGeneration += 1;
     zipPickDialogOpen = false;
     zipPickMode = "upload";
     zipPickFileName = "";
@@ -112,6 +124,7 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
   }
 
   function resetPreviewState() {
+    previewGeneration += 1;
     previewDialogOpen = false;
     previewTitle = "";
     previewStatus = "idle";
@@ -126,6 +139,7 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     const currentVideoId = params.selectedVideo?.id;
     if (previousVideoId !== currentVideoId) {
       previousVideoId = currentVideoId;
+      videoSessionGeneration += 1;
       resetUploadState();
       resetZipPickState();
       resetPreviewState();
@@ -181,6 +195,8 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
       return;
     }
 
+    const generation = ++previewGeneration;
+    const sessionGen = videoSessionGeneration;
     previewDialogOpen = true;
     previewTitle = subtitle.fileName || "-";
     previewStatus = "loading";
@@ -191,8 +207,14 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
 
     try {
       const data = await params.onPreviewSubtitle(selectedVideo, subtitle);
+      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
+        return;
+      }
       openPreviewFromBuffer(subtitle.fileName, data);
     } catch (error) {
+      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
+        return;
+      }
       const errText = error instanceof Error ? error.message : String(error);
       previewStatus = "error";
       previewError = errText;
@@ -202,6 +224,8 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
   async function openArchiveSubtitlePreview(entry: ZipSubtitleEntry) {
     const source = entry.sourceFile || zipPickFile;
     const entryPath = entry.archiveEntry || entry.path;
+    const generation = ++previewGeneration;
+    const sessionGen = videoSessionGeneration;
     if (!source || !entryPath) {
       previewDialogOpen = true;
       previewTitle = entry.fileName || entry.path || "-";
@@ -215,8 +239,14 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     previewError = "";
     try {
       const buffer = await extractArchiveSubtitleEntry(source, entryPath);
+      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
+        return;
+      }
       openPreviewFromBuffer(entry.fileName || entry.path || "-", buffer);
     } catch (error) {
+      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
+        return;
+      }
       const errText = error instanceof Error ? error.message : String(error);
       previewStatus = "error";
       previewError = errText;
@@ -224,11 +254,18 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
   }
 
   async function openZipPicker(file: File, mode: "upload" | "replace", targetSubtitle: Subtitle | null) {
+    const generation = ++zipGeneration;
+    const sessionGen = videoSessionGeneration;
+    const isStale = () => generation !== zipGeneration || sessionGen !== videoSessionGeneration;
+
     zipLoading = true;
     zipPickError = "";
 
     try {
       const entries = await listArchiveSubtitleEntries(file);
+      if (isStale()) {
+        return;
+      }
       if (entries.length === 0) {
         zipPickError = i18n.t("details.noSubtitleFilesInArchive");
         emitToast({
@@ -260,6 +297,9 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
         detail: file.name
       });
     } catch (error) {
+      if (isStale()) {
+        return;
+      }
       const errText = error instanceof Error ? error.message : String(error);
       zipPickError = i18n.t("details.parseArchiveFailed", { error: errText });
       emitToast({
@@ -268,7 +308,9 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
         detail: errText
       });
     } finally {
-      zipLoading = false;
+      if (!isStale()) {
+        zipLoading = false;
+      }
     }
   }
 
@@ -557,7 +599,11 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
       return previewDialogOpen;
     },
     setPreviewDialogOpen(value: SetStateAction<boolean>) {
-      previewDialogOpen = resolveNext(value, previewDialogOpen);
+      const next = resolveNext(value, previewDialogOpen);
+      if (!next) {
+        previewGeneration += 1;
+      }
+      previewDialogOpen = next;
     },
     get previewTitle() {
       return previewTitle;

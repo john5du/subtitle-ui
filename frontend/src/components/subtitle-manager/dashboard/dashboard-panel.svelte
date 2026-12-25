@@ -79,6 +79,8 @@
 
   const i18n = useI18n();
   let clearDialogOpen = $state(false);
+  let clearingLogs = $state(false);
+  const clearPending = $derived(clearingLogs || pending.logs);
 
   const movieCount = $derived(directoryScan.movieCount || 0);
   const tvSeriesCount = $derived(directoryScan.tvSeriesCount || 0);
@@ -137,9 +139,15 @@
   });
 
   async function confirmClearLogs() {
-    const cleared = await onClearLogs();
-    if (cleared) {
-      clearDialogOpen = false;
+    if (clearPending) return;
+    clearingLogs = true;
+    try {
+      const cleared = await onClearLogs();
+      if (cleared) {
+        clearDialogOpen = false;
+      }
+    } finally {
+      clearingLogs = false;
     }
   }
 </script>
@@ -243,7 +251,7 @@
                 {i18n.t("overview.warnings")} ({warningCount})
               </p>
               <ul class="space-y-1 font-mono text-xs opacity-90">
-                {#each directoryScan.errors.slice(0, 5) as err (err)}
+                {#each directoryScan.errors.slice(0, 5) as err, index (`${index}:${err}`)}
                   <li class="break-all">
                     {err}
                   </li>
@@ -373,7 +381,13 @@
     </div>
   </div>
 
-  <AlertDialog open={clearDialogOpen} onOpenChange={(open) => (clearDialogOpen = open)}>
+  <AlertDialog
+    open={clearDialogOpen}
+    onOpenChange={(next) => {
+      if (!next && clearPending) return;
+      clearDialogOpen = next;
+    }}
+  >
     <AlertDialogContent size="sm">
       <AlertDialogHeader>
         <div class="flex items-center gap-3">
@@ -389,12 +403,12 @@
         <AlertDialogDescription>{clearDescription}</AlertDialogDescription>
       </AlertDialogBody>
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={pending.logs}>{i18n.t("common.cancel")}</AlertDialogCancel>
+        <AlertDialogCancel disabled={clearPending}>{i18n.t("common.cancel")}</AlertDialogCancel>
         <AlertDialogAction
-          disabled={pending.logs}
+          disabled={clearPending}
           onclick={(event) => {
             event.preventDefault();
-            confirmClearLogs();
+            void confirmClearLogs();
           }}
         >
           {i18n.t("dashboard.clearLogsConfirm")}

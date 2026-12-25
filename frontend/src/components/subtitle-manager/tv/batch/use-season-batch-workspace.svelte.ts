@@ -100,9 +100,15 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       return;
     }
     providersRequested = true;
+    const controller = new AbortController();
     void (async () => {
       try {
-        const result = await requestPayload<{ items: SubtitleProviderInfo[] }>("/api/subtitles/providers");
+        const result = await requestPayload<{ items: SubtitleProviderInfo[] }>("/api/subtitles/providers", {
+          signal: controller.signal
+        });
+        if (controller.signal.aborted) {
+          return;
+        }
         const list = (result.items || []).filter(
           (provider) => provider.enabled && (provider.capabilities || []).includes("season_packs")
         );
@@ -112,11 +118,19 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
             list.find((provider) => provider.id === "subhd")?.id || list[0]?.id || "";
         }
       } catch {
+        if (controller.signal.aborted) {
+          return;
+        }
         seasonPackProviders = [];
       } finally {
-        providersLoaded = true;
+        if (!controller.signal.aborted) {
+          providersLoaded = true;
+        }
       }
     })();
+    return () => {
+      controller.abort();
+    };
   });
 
   $effect(() => {
@@ -134,11 +148,31 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     }
   });
 
+  let searchGeneration = 0;
+  let searchAbortController: AbortController | null = null;
+  let prepareGeneration = 0;
+
+  function cancelSeasonSearch() {
+    searchGeneration += 1;
+    searchAbortController?.abort();
+    searchAbortController = null;
+    subhdSearching = false;
+  }
+
+  function invalidatePrepare() {
+    prepareGeneration += 1;
+    batchPreparing = false;
+  }
+
   let autoSearchStarted = false;
   $effect(() => {
     void selectedSeries?.key;
     void selectedSeason;
     autoSearchStarted = false;
+    return () => {
+      cancelSeasonSearch();
+      invalidatePrepare();
+    };
   });
 
   const batchPreferenceEntries = $derived.by(() => {
@@ -185,19 +219,30 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     }
 
     const defaultSeason = seasonNumber > 0 ? seasonNumber : 0;
+    const effectiveLanguagePreference = showBatchLanguageSelector ? batchLanguagePreference : "any";
+    const effectiveFormatPreference = showBatchFormatSelector ? normalizeSubtitleFormat(batchFormatPreference) : "any";
 
-    // SubHD prepare: trust server suggestedMappings (prefs already applied server-side).
+    // Provider prepare: apply language/format preferences across all prepared archive entries
+    // while preserving server episode matches and skipExisting semantics.
     if (sourceMode === "provider" && subhdCacheToken) {
       return buildSeasonBatchRowViews(
-        buildSeasonBatchRowsFromSubHDSuggestions(batchRawEntries, subhdSuggestions, defaultSeason),
+        buildSeasonBatchRowsFromSubHDSuggestions(batchRawEntries, subhdSuggestions, defaultSeason, {
+          videos: batchCandidates,
+          languagePreference: effectiveLanguagePreference,
+          formatPreference: effectiveFormatPreference,
+          skipExisting
+        }),
         batchCandidates
       );
     }
 
-    // Local upload: FE still owns preference filtering + S/E auto-map.
-    const effectiveLanguagePreference = showBatchLanguageSelector ? batchLanguagePreference : "any";
-    const effectiveFormatPreference = showBatchFormatSelector ? normalizeSubtitleFormat(batchFormatPreference) : "any";
-    const preferred = applyBatchEntryPreferences(batchRawEntries, effectiveLanguagePreference, effectiveFormatPreference);
+    // Local upload: FE owns preference filtering + S/E auto-map.
+    const preferred = applyBatchEntryPreferences(
+      batchRawEntries,
+      effectiveLanguagePreference,
+      effectiveFormatPreference,
+      defaultSeason
+    );
     return buildSeasonBatchRowViews(buildSeasonBatchRows(batchCandidates, preferred.entries, defaultSeason), batchCandidates);
   });
 
@@ -251,6 +296,8 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       return;
     }
 
+    const generation = ++prepareGeneration;
+    const targetSeasonNumber = seasonNumber;
     batchPreparing = true;
     batchInputFiles = files;
     batchBlockingError = "";
@@ -265,13 +312,19 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
 
     try {
       const loaded = await props.onLoadBatchCandidates();
-      const candidates = filterVideosForSeason(loaded, seasonNumber);
+      if (generation !== prepareGeneration || sourceMode !== "local") {
+        return;
+      }
+      const candidates = filterVideosForSeason(loaded, targetSeasonNumber);
       if (candidates.length === 0) {
         batchBlockingError = t("batch.noEpisodesAvailable");
         return;
       }
 
       const { entries, unsupported, archiveErrors } = await collectBatchEntriesFromFiles(files, t);
+      if (generation !== prepareGeneration || sourceMode !== "local") {
+        return;
+      }
       batchCandidates = candidates;
 
       if (entries.length === 0) {
@@ -301,6 +354,9 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
         message: t("toast.batchPreparedMessage", { count: entries.length })
       });
     } catch (error) {
+      if (generation !== prepareGeneration || sourceMode !== "local") {
+        return;
+      }
       const errText = error instanceof Error ? error.message : String(error);
       batchBlockingError = t("batch.prepareFailed", { error: errText });
       emitToast({
@@ -309,7 +365,9 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
         detail: errText
       });
     } finally {
-      batchPreparing = false;
+      if (generation === prepareGeneration) {
+        batchPreparing = false;
+      }
     }
   }
 
@@ -347,6 +405,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
   }
 
   function resetPreparedState() {
+    invalidatePrepare();
     batchInputFiles = [];
     batchRawEntries = [];
     batchRows = [];
@@ -371,6 +430,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     if (mode === sourceMode) {
       return;
     }
+    cancelSeasonSearch();
     sourceMode = mode;
     resetPreparedState();
     subhdResults = [];
@@ -386,6 +446,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     if (!nextProviderId || nextProviderId === selectedProviderId) {
       return;
     }
+    cancelSeasonSearch();
     selectedProviderId = nextProviderId;
     resetPreparedState();
     subhdResults = [];
@@ -399,16 +460,31 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
 
   async function searchSubHDSeason(queryOverride?: string) {
     const onSearch = props.onSearchSubHDSeasonPacks;
-    if (!onSearch || !selectedProviderId) {
+    const targetProviderId = selectedProviderId;
+    if (!onSearch || !targetProviderId) {
       return;
     }
+    cancelSeasonSearch();
+    const controller = new AbortController();
+    searchAbortController = controller;
+    const generation = ++searchGeneration;
+    const targetSeasonNumber = seasonNumber;
+    const isStale = () =>
+      controller.signal.aborted ||
+      generation !== searchGeneration ||
+      selectedProviderId !== targetProviderId ||
+      sourceMode !== "provider";
+
     subhdSearching = true;
     batchBlockingError = "";
     subhdTitlePage = {};
     try {
       let candidates = batchCandidates;
       if (candidates.length === 0) {
-        candidates = filterVideosForSeason(await props.onLoadBatchCandidates(), seasonNumber);
+        candidates = filterVideosForSeason(await props.onLoadBatchCandidates(), targetSeasonNumber);
+        if (isStale()) {
+          return;
+        }
         batchCandidates = candidates;
       }
       const anchor = candidates[0] || seasonVideos[0];
@@ -420,11 +496,15 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       const effectiveQuery = (queryOverride ?? subhdQuery).trim();
       const page = await onSearch(anchor, {
         query: effectiveQuery || undefined,
-        season: seasonNumber >= 0 ? seasonNumber : undefined,
-        providerId: selectedProviderId
+        season: targetSeasonNumber >= 0 ? targetSeasonNumber : undefined,
+        providerId: targetProviderId,
+        signal: controller.signal
       });
+      if (isStale()) {
+        return;
+      }
       const items = Array.isArray(page.items) ? [...page.items] : [];
-      items.sort((a, b) => scoreSeasonPackResult(b, seasonNumber) - scoreSeasonPackResult(a, seasonNumber));
+      items.sort((a, b) => scoreSeasonPackResult(b, targetSeasonNumber) - scoreSeasonPackResult(a, targetSeasonNumber));
       subhdResults = items;
       const best = items.find((item) => item.installable) || items[0];
       selectedSubhdSid = best?.sid || "";
@@ -443,12 +523,20 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
         batchNotices = [];
       }
     } catch (error) {
+      if (isStale() || (error instanceof DOMException && error.name === "AbortError")) {
+        return;
+      }
       const errText = error instanceof Error ? error.message : String(error);
       batchBlockingError = errText;
       subhdResults = [];
       selectedSubhdSid = "";
     } finally {
-      subhdSearching = false;
+      if (generation === searchGeneration) {
+        subhdSearching = false;
+        if (searchAbortController === controller) {
+          searchAbortController = null;
+        }
+      }
     }
   }
 
@@ -476,7 +564,8 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
 
   async function prepareSelectedSubHDPack() {
     const onPrepare = props.onPrepareSubHDSeason;
-    if (!onPrepare) {
+    const targetProviderId = selectedProviderId;
+    if (!onPrepare || !targetProviderId) {
       return;
     }
     const sid = selectedSubhdSid.trim();
@@ -484,6 +573,13 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       batchBlockingError = t("batch.subhd.selectResult");
       return;
     }
+
+    const generation = ++prepareGeneration;
+    const targetSeasonNumber = seasonNumber;
+    const isStale = () =>
+      generation !== prepareGeneration ||
+      selectedProviderId !== targetProviderId ||
+      sourceMode !== "provider";
 
     batchPreparing = true;
     batchBlockingError = "";
@@ -496,9 +592,12 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     try {
       let candidates = batchCandidates;
       if (candidates.length === 0) {
-        candidates = filterVideosForSeason(await props.onLoadBatchCandidates(), seasonNumber);
+        candidates = filterVideosForSeason(await props.onLoadBatchCandidates(), targetSeasonNumber);
       } else {
-        candidates = filterVideosForSeason(candidates, seasonNumber);
+        candidates = filterVideosForSeason(candidates, targetSeasonNumber);
+      }
+      if (isStale()) {
+        return;
       }
       if (candidates.length === 0) {
         batchBlockingError = t("batch.noEpisodesAvailable");
@@ -507,15 +606,18 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
       batchCandidates = candidates;
 
       const prepared = await onPrepare({
-        providerId: selectedProviderId,
+        providerId: targetProviderId,
         sid,
         videoIds: candidates.map((video) => video.id),
-        season: seasonNumber > 0 ? seasonNumber : undefined,
+        season: targetSeasonNumber > 0 ? targetSeasonNumber : undefined,
         languagePreference: batchLanguagePreference,
         formatPreference: batchFormatPreference,
         skipExisting,
         label: batchLabel.trim()
       });
+      if (isStale()) {
+        return;
+      }
 
       const entries = mapSubHDPrepareEntries(prepared);
 
@@ -536,6 +638,9 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
         detail: prepared.fileName
       });
     } catch (error) {
+      if (isStale()) {
+        return;
+      }
       const errText = error instanceof Error ? error.message : String(error);
       batchBlockingError = t("batch.prepareFailed", { error: errText });
       emitToast({
@@ -544,7 +649,9 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
         detail: errText
       });
     } finally {
-      batchPreparing = false;
+      if (generation === prepareGeneration) {
+        batchPreparing = false;
+      }
     }
   }
 

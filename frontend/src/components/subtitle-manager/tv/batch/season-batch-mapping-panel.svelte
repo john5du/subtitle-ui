@@ -105,7 +105,7 @@
             {t("batch.resultErrorsTitle")}
           </div>
           <div class="space-y-2">
-            {#each batchResult.errors as item (item)}
+            {#each batchResult.errors as item, index (`${index}:${item}`)}
               <div class="surface-panel px-4 py-3 text-sm break-all">
                 {item}
               </div>
@@ -122,7 +122,7 @@
     <div class="flex items-start gap-3">
       <Info class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <div class="space-y-2 text-sm text-muted-foreground">
-        {#each batchNotices as notice (notice)}
+        {#each batchNotices as notice, index (`${index}:${notice}`)}
           <p>{notice}</p>
         {/each}
       </div>

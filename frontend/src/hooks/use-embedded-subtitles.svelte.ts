@@ -9,9 +9,22 @@ export interface EmbeddedSubtitlesResult {
   readonly message: string;
 }
 
+type EmbeddedFetchOutcome =
+  | { status: "ready"; tracks: EmbeddedSubtitleTrack[] }
+  | { status: "hidden" }
+  | { status: "unavailable" }
+  | { status: "error"; message: string };
+
+interface InFlightRequest {
+  controller: AbortController;
+  subscribers: number;
+  promise: Promise<EmbeddedFetchOutcome>;
+}
+
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { at: number; tracks: EmbeddedSubtitleTrack[] }>();
 const hiddenCache = new Map<string, number>();
+const inFlight = new Map<string, InFlightRequest>();
 
 function readCache(videoId: string): EmbeddedSubtitleTrack[] | null {
   const hit = cache.get(videoId);
@@ -33,13 +46,81 @@ function isHiddenCached(videoId: string): boolean {
   return true;
 }
 
+function acquireEmbeddedRequest(videoId: string): {
+  promise: Promise<EmbeddedFetchOutcome>;
+  release: () => void;
+} {
+  let entry = inFlight.get(videoId);
+  if (!entry) {
+    const controller = new AbortController();
+    const created: InFlightRequest = {
+      controller,
+      subscribers: 0,
+      promise: (async (): Promise<EmbeddedFetchOutcome> => {
+        try {
+          const payload = await requestPayload<EmbeddedSubtitleList>(
+            `/api/videos/${encodeURIComponent(videoId)}/subtitles/embedded`,
+            { method: "GET", cache: "no-store", signal: controller.signal }
+          );
+          if (controller.signal.aborted) {
+            return { status: "hidden" };
+          }
+          const nextTracks = Array.isArray(payload?.tracks) ? payload.tracks : [];
+          cache.set(videoId, { at: Date.now(), tracks: nextTracks });
+          hiddenCache.delete(videoId);
+          return { status: "ready", tracks: nextTracks };
+        } catch (err) {
+          if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+            return { status: "hidden" };
+          }
+          if (err instanceof ApiRequestError && err.status === 404) {
+            hiddenCache.set(videoId, Date.now());
+            return { status: "hidden" };
+          }
+          if (err instanceof ApiRequestError && err.status === 503) {
+            return { status: "unavailable" };
+          }
+          return { status: "error", message: err instanceof Error ? err.message : String(err) };
+        } finally {
+          if (inFlight.get(videoId)?.controller === controller) {
+            inFlight.delete(videoId);
+          }
+        }
+      })()
+    };
+    inFlight.set(videoId, created);
+    entry = created;
+  }
+
+  const activeEntry = entry;
+  activeEntry.subscribers += 1;
+  let released = false;
+  return {
+    promise: activeEntry.promise,
+    release: () => {
+      if (released) return;
+      released = true;
+      activeEntry.subscribers = Math.max(0, activeEntry.subscribers - 1);
+      if (activeEntry.subscribers === 0 && inFlight.get(videoId) === activeEntry) {
+        inFlight.delete(videoId);
+        activeEntry.controller.abort();
+      }
+    }
+  };
+}
+
 /** Lazy-load embedded (muxed) subtitle tracks via Jellyfin when enabled. */
-export function useEmbeddedSubtitles(videoId: string | undefined, jellyfinEnabled: boolean): EmbeddedSubtitlesResult {
+export function useEmbeddedSubtitles(
+  getVideoId: () => string | undefined,
+  getJellyfinEnabled: () => boolean
+): EmbeddedSubtitlesResult {
   let status = $state<EmbeddedSubtitlesStatus>("idle");
   let tracks = $state<EmbeddedSubtitleTrack[]>([]);
   let message = $state("");
 
   $effect(() => {
+    const videoId = getVideoId();
+    const jellyfinEnabled = getJellyfinEnabled();
     if (!videoId || !jellyfinEnabled) {
       status = "idle";
       tracks = [];
@@ -57,46 +138,36 @@ export function useEmbeddedSubtitles(videoId: string | undefined, jellyfinEnable
     if (isHiddenCached(videoId)) {
       status = "hidden";
       tracks = [];
+      message = "";
       return;
     }
 
-    const controller = new AbortController();
+    let cancelled = false;
     status = "loading";
     message = "";
     tracks = [];
 
-    void (async () => {
-      try {
-        const payload = await requestPayload<EmbeddedSubtitleList>(
-          `/api/videos/${encodeURIComponent(videoId)}/subtitles/embedded`,
-          { method: "GET", cache: "no-store", signal: controller.signal }
-        );
-        if (controller.signal.aborted) return;
-        const nextTracks = Array.isArray(payload?.tracks) ? payload.tracks : [];
-        cache.set(videoId, { at: Date.now(), tracks: nextTracks });
-        hiddenCache.delete(videoId);
-        tracks = nextTracks;
+    const request = acquireEmbeddedRequest(videoId);
+    void request.promise.then((outcome) => {
+      if (cancelled) return;
+      if (outcome.status === "ready") {
+        tracks = outcome.tracks;
+        message = "";
         status = "ready";
-      } catch (err) {
-        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
-          return;
-        }
-        if (err instanceof ApiRequestError && err.status === 404) {
-          hiddenCache.set(videoId, Date.now());
-          status = "hidden";
-          return;
-        }
-        if (err instanceof ApiRequestError && err.status === 503) {
-          status = "unavailable";
-          return;
-        }
-        message = err instanceof Error ? err.message : String(err);
+      } else if (outcome.status === "error") {
+        tracks = [];
+        message = outcome.message;
         status = "error";
+      } else {
+        tracks = [];
+        message = "";
+        status = outcome.status;
       }
-    })();
+    });
 
     return () => {
-      controller.abort();
+      cancelled = true;
+      request.release();
     };
   });
 

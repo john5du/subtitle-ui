@@ -31,7 +31,6 @@
   let { open, onOpenChange, scope, onApplied }: NormalizeSubtitlesDialogProps = $props();
 
   const i18n = useI18n();
-  let dialogOpen = $state(false);
   let loading = $state(false);
   let applying = $state(false);
   let error = $state("");
@@ -44,18 +43,14 @@
   }
 
   $effect.pre(() => {
-    dialogOpen = open;
-  });
-
-  $effect.pre(() => {
     if (!open && statusPopoverKey !== null) {
       statusPopoverKey = null;
     }
   });
 
   function handleOpenChange(next: boolean) {
+    if (!next && applying) return;
     onOpenChange(next);
-    dialogOpen = open;
   }
 
   $effect(() => {
@@ -211,7 +206,7 @@
   }
 </script>
 
-<Dialog bind:open={dialogOpen} onOpenChange={handleOpenChange}>
+<Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="lg">
     <DialogHeader>
       <div class="flex items-center gap-3 pr-10">

@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { cn } from "@/lib/utils";
 
   export interface ArtPlayerHostProps {
@@ -19,6 +20,7 @@
   type ArtInstance = {
     destroy: (removeHtml?: boolean) => void;
     switchUrl: (url: string) => Promise<unknown>;
+    switchQuality: (url: string) => Promise<unknown>;
     muted: boolean;
     volume: number;
     fullscreen: boolean;
@@ -34,6 +36,28 @@
     on: (event: string, handler: (...args: unknown[]) => void) => void;
     once: (event: string, handler: (...args: unknown[]) => void) => void;
   };
+
+  function destroyArtInstance(instance: ArtInstance) {
+    try {
+      if (instance.fullscreenWeb) {
+        instance.fullscreenWeb = false;
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      if (instance.fullscreen) {
+        instance.fullscreen = false;
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      instance.destroy(true);
+    } catch {
+      // ignore
+    }
+  }
 
   const DEFAULT_SUBTITLE_STYLE: Partial<CSSStyleDeclaration> = {
     color: "#fff",
@@ -90,15 +114,20 @@
   let containerEl = $state<HTMLDivElement | null>(null);
   let artRef: ArtInstance | null = null;
   let hlsRef: { destroy: () => void } | null = null;
+  let activeUrl = "";
   let generationRef = 0;
   let syncSubtitleRef: () => void = () => {};
 
   $effect(() => {
-    const currentUrl = url;
+    const hasUrl = Boolean(url);
     const currentStreamKind = streamKind;
     const currentLang = lang;
     const container = containerEl;
-    if (!currentUrl || !container) {
+    if (!hasUrl || !container) {
+      return;
+    }
+    const initialUrl = untrack(() => url);
+    if (!initialUrl) {
       return;
     }
     const generation = ++generationRef;
@@ -121,9 +150,12 @@
         return;
       }
 
+      const startUrl = untrack(() => url) || initialUrl;
+      activeUrl = startUrl;
+
       const art = new Artplayer({
         container,
-        url: currentUrl,
+        url: startUrl,
         volume: 1,
         muted: false,
         autoplay: false,
@@ -182,11 +214,7 @@
       }) as unknown as ArtInstance;
 
       if (generation !== generationRef) {
-        try {
-          art.destroy(true);
-        } catch {
-          // ignore
-        }
+        destroyArtInstance(art);
         hlsRef?.destroy();
         hlsRef = null;
         return;
@@ -246,6 +274,12 @@
         }
         mediaReady = true;
         syncSubtitle();
+      });
+
+      art.once("video:loadedmetadata", () => {
+        if (generation !== generationRef) {
+          return;
+        }
         try {
           art.muted = false;
           if (art.volume <= 0) {
@@ -314,10 +348,19 @@
         }
         onError?.(message);
       });
+
+      const latestUrl = untrack(() => url);
+      if (latestUrl && latestUrl !== activeUrl) {
+        activeUrl = latestUrl;
+        void art.switchQuality(latestUrl).catch(() => {
+          // Ignore superseded switch errors.
+        });
+      }
     })();
 
     return () => {
       generationRef += 1;
+      activeUrl = "";
       syncSubtitleRef = () => {};
       const hls = hlsRef;
       hlsRef = null;
@@ -331,13 +374,20 @@
       const current = artRef;
       artRef = null;
       if (current) {
-        try {
-          current.destroy(true);
-        } catch {
-          // ignore
-        }
+        destroyArtInstance(current);
       }
     };
+  });
+
+  $effect(() => {
+    const nextUrl = url;
+    if (!nextUrl || !artRef || nextUrl === activeUrl) {
+      return;
+    }
+    activeUrl = nextUrl;
+    void artRef.switchQuality(nextUrl).catch(() => {
+      // Ignore superseded ticket renewal switch errors.
+    });
   });
 
   $effect(() => {
