@@ -26,7 +26,7 @@
   const endpoint = $derived(config?.endpoint || "/mcp");
   const token = $derived(getAdminToken());
   const fullUrl = $derived(resolveMcpAbsoluteUrl(endpoint));
-  const clientConfigJson = $derived(buildMcpClientConfigJson(fullUrl, token || "<ADMIN_TOKEN>"));
+  const clientConfigPreview = $derived(buildMcpClientConfigJson(fullUrl, "<ADMIN_TOKEN>"));
   const enabledEffective = $derived(config?.enabled ?? false);
 
   $effect(() => {
@@ -103,7 +103,7 @@
   }
 
   async function handleCopyConfig() {
-    const ok = await copyToClipboard(clientConfigJson);
+    const ok = await copyToClipboard(token ? buildMcpClientConfigJson(fullUrl, token) : clientConfigPreview);
     if (!ok) {
       emitToast({ level: "error", message: i18n.t("mcp.copyFailed") });
       return;
@@ -151,10 +151,10 @@
         {/if}
       </Button>
     </div>
-    <pre class="max-h-48 overflow-auto rounded-md border border-border bg-surface-subtle p-2 font-mono text-xs text-foreground whitespace-pre-wrap break-all">{clientConfigJson}</pre>
-    {#if !token}
-      <p class="text-xs text-muted-foreground">{i18n.t("mcp.tokenMissing")}</p>
-    {/if}
+    <pre class="max-h-64 overflow-auto rounded-lg border border-border bg-surface-subtle p-3 font-mono text-xs leading-5 whitespace-pre text-foreground">{clientConfigPreview}</pre>
+    <p class="text-xs leading-relaxed text-muted-foreground">
+      {token ? i18n.t("mcp.tokenHidden") : i18n.t("mcp.tokenMissing")}
+    </p>
     {#if !loading && !enabledEffective}
       <p class="text-xs text-muted-foreground">{i18n.t("mcp.enableFirst")}</p>
     {/if}

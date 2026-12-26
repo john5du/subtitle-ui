@@ -179,7 +179,7 @@
     switch (item.status) {
       case "rename":
         return {
-          label: bilingual ? `${i18n.t("normalize.status.rename")} · ${i18n.t("normalize.reason.bilingual")}` : i18n.t("normalize.status.rename"),
+          label: bilingual ? `${i18n.t("normalize.status.rename")} (${i18n.t("normalize.reason.bilingual")})` : i18n.t("normalize.status.rename"),
           iconKind: bilingual ? "languages" : "arrow",
           className: bilingual ? "text-primary" : "text-foreground"
         };
@@ -247,9 +247,10 @@
               ? i18n.t("tv.batchDeleteClearSelection")
               : i18n.t("tv.batchDeleteSelectAll")}
           </Button>
-          <span class="ml-auto rounded-full bg-surface-subtle px-2.5 py-1 font-mono text-xs text-muted-foreground">
-            {i18n.t("normalize.selectRenames", { count: String(selectedCount) })}
-            <span class="mx-1.5 text-foreground-subtle">·</span>
+          <span class="ml-auto min-w-0 flex-1 text-right text-xs text-muted-foreground tabular-nums">
+            <span class="block font-medium text-foreground sm:mr-3 sm:inline">
+              {i18n.t("normalize.selectRenames", { count: String(selectedCount) })}
+            </span>
             {i18n.t("normalize.counts", {
               total: String(items.length),
               rename: String(renameable.length)
@@ -261,9 +262,9 @@
           <Table class="w-full table-fixed" containerClass="overflow-visible rounded-none border-0">
             <TableHeader>
               <TableRow>
-                <TableHead class="w-10" />
-                <TableHead>{i18n.t("normalize.from")}</TableHead>
-                <TableHead>{i18n.t("normalize.to")}</TableHead>
+                <TableHead class="w-11" />
+                <TableHead class="px-1.5 sm:px-3">{i18n.t("normalize.from")}</TableHead>
+                <TableHead class="px-1.5 sm:px-3">{i18n.t("normalize.to")}</TableHead>
                 <TableHead class="w-12 text-center" title={i18n.t("normalize.statusLabel")}>
                   <span class="sr-only">{i18n.t("normalize.statusLabel")}</span>
                 </TableHead>
@@ -276,26 +277,29 @@
                 {const checked = $derived(Boolean(selected[key]))}
                 {const status = $derived(statusMeta(item))}
                 <TableRow data-state={checked ? "selected" : undefined} class={cn(checked && "bg-selection/55")}>
-                  <TableCell class="w-10">
-                    <input
-                      type="checkbox"
-                      class="h-4 w-4 accent-primary"
-                      checked={checked}
-                      disabled={!canSelect || applying}
-                      onchange={(event) => {
-                        selected = {
-                          ...selected,
-                          [key]: event.currentTarget.checked
-                        };
-                      }}
-                    />
+                  <TableCell class="w-11 p-0">
+                    <label class="flex min-h-11 items-center justify-center">
+                      <input
+                        aria-label={item.fromFileName}
+                        type="checkbox"
+                        class="h-4 w-4 accent-primary"
+                        checked={checked}
+                        disabled={!canSelect || applying}
+                        onchange={(event) => {
+                          selected = {
+                            ...selected,
+                            [key]: event.currentTarget.checked
+                          };
+                        }}
+                      />
+                    </label>
                   </TableCell>
-                  <TableCell class="min-w-0 overflow-hidden font-mono text-xs">
+                  <TableCell class="min-w-0 overflow-hidden px-1.5 font-mono text-xs sm:px-3">
                     <span class="block wrap-anywhere" title={item.fromFileName}>
                       {item.fromFileName}
                     </span>
                   </TableCell>
-                  <TableCell class="min-w-0 overflow-hidden font-mono text-xs">
+                  <TableCell class="min-w-0 overflow-hidden px-1.5 font-mono text-xs sm:px-3">
                     <span
                       class="block wrap-anywhere"
                       title={item.toLabel ? `${item.toFileName} (${item.toLabel})` : item.toFileName}
@@ -306,7 +310,7 @@
                       {/if}
                     </span>
                   </TableCell>
-                  <TableCell class="w-12 text-center">
+                  <TableCell class="w-12 px-0 text-center">
                     <DialogHelpTip
                       variant="status"
                       text={status.label}

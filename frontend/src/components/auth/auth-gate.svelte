@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
+  import ErrorPanel from "@/components/error-panel.svelte";
   import LoginPage from "@/components/auth/login-page.svelte";
   import { clearAdminToken, getAdminToken, setAdminToken } from "@/lib/admin-token";
   import { useI18n } from "@/lib/i18n";
@@ -74,21 +75,12 @@
 </script>
 
 {#if state.status === "loading"}
-  <div class="flex min-h-full items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
+  <div role="status" class="flex min-h-full items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
     <SpinnerIcon class="h-4 w-4" />
     {i18n.t("auth.checking")}
   </div>
 {:else if state.status === "error"}
-  <div class="flex min-h-full flex-col items-center justify-center gap-3 p-6 text-center">
-    <p class="text-sm text-destructive">{state.message}</p>
-    <button
-      type="button"
-      class="text-sm font-semibold text-foreground underline"
-      onclick={() => void bootstrap()}
-    >
-      {i18n.t("auth.retry")}
-    </button>
-  </div>
+  <ErrorPanel error={state.message} title={i18n.t("auth.connectionFailed")} reset={bootstrap} />
 {:else if state.status === "login"}
   <LoginPage onSubmitToken={handleSubmitToken} initialError={state.error ?? ""} />
 {:else}

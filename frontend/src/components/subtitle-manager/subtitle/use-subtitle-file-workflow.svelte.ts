@@ -291,11 +291,6 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
       zipPickEntries = entries;
       selectedZipEntryId = "";
       zipPickDialogOpen = true;
-      emitToast({
-        level: "info",
-        message: i18n.t("toast.archiveParsedMessage", { count: entries.length }),
-        detail: file.name
-      });
     } catch (error) {
       if (isStale()) {
         return;

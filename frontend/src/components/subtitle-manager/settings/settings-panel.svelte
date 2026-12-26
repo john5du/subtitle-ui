@@ -43,6 +43,13 @@
   } = $props();
   const i18n = useI18n();
   let activeTab = $state<SettingsTabKey>("general");
+  let scroller: HTMLDivElement;
+
+  function selectTab(tab: SettingsTabKey) {
+    if (tab === activeTab) return;
+    activeTab = tab;
+    scroller.scrollTop = 0;
+  }
 
   const tabs = $derived([
     { key: "general" as const, label: i18n.t("settings.tab.general") },
@@ -71,10 +78,10 @@
 {/snippet}
 
 <div class="flex h-full min-h-0 flex-col bg-background">
-  <div class="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-6 sm:px-6 md:py-8">
+  <div bind:this={scroller} class="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 sm:gap-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-6 sm:px-6 md:py-8">
       <!-- Page Header -->
-      <div class="border-b border-border/80 pb-4">
+      <div class="lg:border-b lg:border-border/80 lg:pb-4">
         <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl">
           {i18n.t("nav.settings")}
         </h1>
@@ -84,23 +91,24 @@
       <div
         role="tablist"
         aria-label={i18n.t("nav.settings")}
-        class="flex flex-wrap items-center gap-1.5 lg:hidden"
+        class="grid grid-cols-3 gap-1.5 md:grid-cols-6 lg:hidden"
       >
         {#each tabs as tab (tab.key)}
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === tab.key}
-            onclick={() => (activeTab = tab.key)}
+            aria-label={tab.label}
+            onclick={() => selectTab(tab.key)}
             class={cn(
-              "surface-transition focus-ring-inset inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-medium",
+              "surface-transition focus-ring-inset inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-xs font-medium sm:gap-2 sm:px-2 sm:text-sm md:px-1 md:text-xs",
               activeTab === tab.key
                 ? "bg-primary text-primary-foreground"
                 : "border border-border bg-card text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
             )}
           >
-            {@render tabIcon(tab.key)}
-            <span>{tab.label}</span>
+            <span class="hidden min-[500px]:flex md:max-[900px]:hidden">{@render tabIcon(tab.key)}</span>
+            <span>{tab.key === "conversion" ? i18n.t("settings.tab.conversion") : tab.label}</span>
           </button>
         {/each}
       </div>
@@ -117,7 +125,7 @@
               type="button"
               role="tab"
               aria-selected={activeTab === tab.key}
-              onclick={() => (activeTab = tab.key)}
+              onclick={() => selectTab(tab.key)}
               class={cn(
                 "surface-transition focus-ring-inset relative flex h-10 w-full items-center gap-3 whitespace-nowrap rounded-xl px-3.5 text-left text-sm font-medium",
                 activeTab === tab.key
@@ -134,7 +142,7 @@
           {/each}
         </div>
 
-        <div class="min-w-0 max-w-3xl flex-1 animate-fade-in-fast space-y-8 pb-10">
+        <div class="min-w-0 max-w-3xl flex-1 animate-fade-in-fast space-y-6 sm:space-y-8 sm:pb-10">
           {#if activeTab === "general"}
             <section class="space-y-3">
               <div class="space-y-1">
@@ -180,7 +188,7 @@
                     </Badge>
                   </SettingsActionRow>
                   {#if showSignOut && onRequestSignOut}
-                    <SettingsActionRow label={i18n.t("auth.signOut")} bare={true}>
+                    <SettingsActionRow label={i18n.t("settings.session")} bare={true}>
                       <Button
                         type="button"
                         variant="outline"
@@ -204,7 +212,7 @@
                 <h2 class="min-w-0 break-words text-base font-medium tracking-tight text-foreground">
                   {i18n.t("settings.scan")}
                 </h2>
-                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("scan.settingsDescription")}</p>
+                <p class="text-sm leading-relaxed text-muted-foreground">{i18n.t("scan.settingsDescription")}</p>
               </div>
               <div>
                 <ScanSettingsPanel />
@@ -218,7 +226,7 @@
                 <h2 class="min-w-0 break-words text-base font-medium tracking-tight text-foreground">
                   {i18n.t("settings.subhd")}
                 </h2>
-                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("subhd.settingsDescription")}</p>
+                <p class="text-sm leading-relaxed text-muted-foreground">{i18n.t("subhd.settingsDescription")}</p>
               </div>
               <div>
                 <SubHDSettingsPanel />
@@ -230,7 +238,7 @@
                 <h2 class="min-w-0 break-words text-base font-medium tracking-tight text-foreground">
                   {i18n.t("settings.assrt")}
                 </h2>
-                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("assrt.settingsDescription")}</p>
+                <p class="text-sm leading-relaxed text-muted-foreground">{i18n.t("assrt.settingsDescription")}</p>
               </div>
               <div>
                 <AssrtSettingsPanel />
@@ -244,7 +252,7 @@
                 <h2 class="min-w-0 break-words text-base font-medium tracking-tight text-foreground">
                   {i18n.t("settings.jellyfin")}
                 </h2>
-                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("jellyfin.settingsDescription")}</p>
+                <p class="text-sm leading-relaxed text-muted-foreground">{i18n.t("jellyfin.settingsDescription")}</p>
               </div>
               <div>
                 <JellyfinSettingsPanel />
@@ -256,7 +264,7 @@
                 <h2 class="min-w-0 break-words text-base font-medium tracking-tight text-foreground">
                   {i18n.t("settings.sonarr")}
                 </h2>
-                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("sonarr.settingsDescription")}</p>
+                <p class="text-sm leading-relaxed text-muted-foreground">{i18n.t("sonarr.settingsDescription")}</p>
               </div>
               <div>
                 <SonarrSettingsPanel />
@@ -270,7 +278,7 @@
                 <h2 class="min-w-0 break-words text-base font-medium tracking-tight text-foreground">
                   {i18n.t("settings.subtitleConversion")}
                 </h2>
-                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("conversion.settingsDescription")}</p>
+                <p class="text-sm leading-relaxed text-muted-foreground">{i18n.t("conversion.settingsDescription")}</p>
               </div>
               <div>
                 <SubtitleConversionSettingsPanel />
@@ -284,7 +292,7 @@
                 <h2 class="min-w-0 break-words text-base font-medium tracking-tight text-foreground">
                   {i18n.t("settings.mcp")}
                 </h2>
-                <p class="text-xs leading-relaxed text-muted-foreground">{i18n.t("mcp.settingsDescription")}</p>
+                <p class="text-sm leading-relaxed text-muted-foreground">{i18n.t("mcp.settingsDescription")}</p>
               </div>
               <div>
                 <MCPSettingsPanel />

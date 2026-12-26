@@ -95,7 +95,7 @@
 
     <DialogBody>
       <div class="space-y-3">
-        <label class="block space-y-2 text-xs">
+        <label class="flex flex-col gap-2 text-xs">
           <span class="font-medium text-muted-foreground">{i18n.t("timing.offsetSecondsLabel")}</span>
           <Input
             size="sm"
@@ -110,15 +110,16 @@
           />
         </label>
 
-        <div class="flex flex-wrap gap-1.5">
+        <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
           {#each OFFSET_PRESETS as seconds (seconds)}
             {const active = $derived(offsetSeconds.trim() === String(seconds))}
             <button
               type="button"
               disabled={offsetPending}
+              aria-pressed={active}
               onclick={() => onOffsetSecondsChange(String(seconds))}
               class={cn(
-                "ui-control surface-transition focus-ring-inset inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3 font-mono text-xs font-medium tabular-nums disabled:cursor-not-allowed disabled:opacity-55",
+                "ui-control surface-transition focus-ring-inset inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full border px-1.5 font-mono text-xs font-medium tabular-nums disabled:cursor-not-allowed disabled:opacity-55",
                 active
                   ? "border-transparent bg-primary text-primary-foreground"
                   : "border-border bg-surface-subtle text-muted-foreground hover:bg-surface-hover hover:text-foreground"

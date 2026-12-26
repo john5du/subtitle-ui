@@ -367,13 +367,14 @@
       </div>
     </DialogHeader>
 
-    <DialogBody class="gap-3 overflow-hidden px-0 pb-0 sm:px-0 sm:pb-0">
-      <div class="shrink-0 space-y-2 px-5 sm:px-6">
-        <form class="flex gap-2" onsubmit={handleSearchSubmit}>
+    <DialogBody class="gap-3 overflow-hidden px-0 pb-0 sm:px-0 sm:pb-0 [@media(max-height:30rem)]:overflow-y-auto">
+      <div class="flex shrink-0 flex-wrap items-center gap-2 px-5 sm:px-6">
+        <form class="flex w-full gap-2 [@media(max-height:30rem)]:flex-[1_1_17rem]" onsubmit={handleSearchSubmit}>
           <Input
             size="sm"
             value={query}
             oninput={(event) => (query = event.currentTarget.value)}
+            aria-label={i18n.t("download.searchPlaceholder")}
             placeholder={i18n.t("download.searchPlaceholder")}
             disabled={searchLocked}
           />
@@ -403,9 +404,9 @@
                 aria-pressed={providerId === provider.id}
                 onclick={() => void switchProvider(provider.id)}
                 class={cn(
-                  "surface-transition inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium disabled:opacity-60",
+                  "surface-transition focus-ring-inset inline-flex h-7 items-center rounded-full px-3 text-xs font-medium disabled:opacity-60",
                   providerId === provider.id
-                    ? "bg-selection text-selection-foreground shadow-sm"
+                    ? "bg-selection text-selection-foreground"
                     : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
                 )}
               >
@@ -416,7 +417,7 @@
         {/if}
 
         {#if page?.query}
-          <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div class="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span class="truncate">{i18n.t("download.queryUsed", { query: page.query })}</span>
             {#if page.total}
               <span class="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
@@ -427,7 +428,7 @@
         {/if}
 
         {#if page?.warning}
-          <div class="surface-status-warning rounded-xl border px-3.5 py-2.5 text-xs">
+          <div class="surface-status-warning w-full rounded-xl border px-3.5 py-2.5 text-xs">
             {page.warning === "html_layout_changed"
               ? i18n.t("download.warningHtmlLayout")
               : page.warning === "cards_unparsed"
@@ -437,7 +438,7 @@
         {/if}
       </div>
 
-      <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden [@media(max-height:30rem)]:flex-none">
         {#if noProviders}
           <div class="flex flex-1 flex-col items-center justify-center gap-2 px-5 text-center sm:px-6">
             <p class="text-sm font-medium text-foreground">{i18n.t("download.noProvidersTitle")}</p>
@@ -450,13 +451,13 @@
             <InlinePending label={i18n.t("download.searching")} />
           </div>
         {:else if error}
-          <div class="surface-status-destructive mx-5 rounded-xl border px-4 py-3 text-sm sm:mx-6">{error}</div>
+          <div class="surface-status-destructive mx-5 overflow-y-auto wrap-anywhere rounded-xl border px-4 py-3 text-sm sm:mx-6">{error}</div>
         {:else if !page || page.items.length === 0}
           <p class="m-auto text-center text-sm text-muted-foreground">
             {i18n.t("common.noSubtitles")}
           </p>
         {:else}
-          <ScrollArea class="min-h-0 flex-1">
+          <ScrollArea class="min-h-0 flex-1 [@media(max-height:30rem)]:flex-none" viewportClass="[@media(max-height:30rem)]:overscroll-auto">
             <ul class="divide-y divide-border border-t border-border">
               {#each page.items as item (item.sid)}
                 {const rowDownloading = $derived(downloading && activeSid === item.sid)}
@@ -471,7 +472,7 @@
                 >
                   <div class="min-w-0 flex-1 space-y-1.5">
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <p class="min-w-0 truncate text-sm font-semibold text-foreground" title={primaryLabel}>
+                      <p class="min-w-0 line-clamp-2 wrap-anywhere text-sm font-semibold text-foreground" title={primaryLabel}>
                         {primaryLabel}
                       </p>
                       {#if item.format}
@@ -487,7 +488,7 @@
                       {/if}
                     </div>
                     {#if secondaryVersion}
-                      <p class="line-clamp-2 text-xs text-muted-foreground" title={secondaryVersion}>
+                      <p class="line-clamp-2 wrap-anywhere text-xs text-muted-foreground" title={secondaryVersion}>
                         {i18n.t("download.version")}: {secondaryVersion}
                       </p>
                     {/if}
@@ -511,7 +512,7 @@
                     </div>
                   </div>
 
-                  <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                     {#if detailHref(item)}
                       <a
                         href={detailHref(item)}
@@ -550,17 +551,17 @@
     </DialogBody>
 
     {#if showFallback}
-      <DialogFooter class="sm:justify-between">
-        <span class="text-xs font-medium text-muted-foreground">
+      <DialogFooter class="flex-col sm:justify-between">
+        <span class="shrink-0 text-xs font-medium text-muted-foreground">
           {i18n.t("download.fallbackSection")}
         </span>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="grid grid-cols-2 items-center gap-1.5 sm:flex sm:flex-wrap sm:justify-end sm:gap-2">
           {#if onUploadLocal}
             <Button
               type="button"
               variant="outline"
               size="sm"
-              class="h-8 gap-1.5 px-2.5 text-xs"
+              class="col-span-2 h-8 gap-1.5 px-2.5 text-xs"
               disabled={locked}
               onclick={() => {
                 onOpenChange(false);
@@ -582,7 +583,7 @@
               rel="noreferrer"
               class={cn(
                 buttonVariants({ variant: "ghost", size: "sm" }),
-                "h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                "h-8 gap-1.5 px-1 text-center text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground max-sm:whitespace-normal sm:px-2.5"
               )}
             >
               <ExternalLink class="h-3.5 w-3.5" />
@@ -594,7 +595,7 @@
               rel="noreferrer"
               class={cn(
                 buttonVariants({ variant: "ghost", size: "sm" }),
-                "h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                "h-8 gap-1.5 px-1 text-center text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground max-sm:whitespace-normal sm:px-2.5"
               )}
             >
               <ExternalLink class="h-3.5 w-3.5" />

@@ -25,7 +25,7 @@ settingsRowMinClassName  // min-h-[56px]
 Implemented in `frontend/src/components/subtitle-manager/app-shell/subtitle-manager-shell.svelte`:
 
 - **Desktop (`md+`) — Single 56px fused top bar** (`bg-sidebar border-b border-border`):
-  - **Left**: Brand icon + `Subtitle UI vX.Y.Z` (`lg+`) and 4 fixed-width pill navigation tabs (`tv`, `movie`, `dashboard` overview, `settings`) with icon + label only (no inline counts, so tab switching never shifts layout).
+  - **Left**: Brand icon + `Subtitle UI vX.Y.Z` (`lg+`) and 4 pill navigation tabs (`tv`, `movie`, `dashboard` overview, `settings`) with labels and no inline counts. Icons appear from `960px` to leave room for search on tablets.
   - **Right**: When viewing a poster wall, hosts compact inline Search (`ClearableSearchInput`), Sort (`LibrarySortControl`), and Refresh beside Theme switcher and Sign out. On detail, Overview, and Settings views, collapses cleanly to Theme switcher + Sign out.
 - **Mobile (`< md`) — Bottom tab bar + 1-row library bar**:
   - Bottom fixed flex tab bar (`grid-cols-4`, hidden when a full-screen movie or TV detail view is open) carries the 4 primary destinations with `48px` touch targets and safe-area bottom inset.
@@ -39,15 +39,16 @@ Movie and TV series libraries render as full-width 2:3 poster walls sharing chro
 | Piece | Path |
 |-------|------|
 | Shell | `shared/library-list-shell.svelte` |
-| Debounced query | `shared/use-debounced-draft-query.ts` |
+| Debounced query | `shared/use-debounced-draft-query.svelte.ts` |
 | Search input | `shared/clearable-search-input.svelte` |
-| Card grid math | `shared/card-grid.ts` + `use-card-grid-columns.ts` |
+| Card grid math | `shared/card-grid.ts` + `use-card-grid-columns.svelte.ts` |
 | Poster card | `shared/library-poster-card.svelte` |
 | Sort control | `shared/library-sort-control.svelte` |
 | Floating pager | `shared/pager-view.svelte` (`variant="floating"`) |
 
 - Feature panels (`movie-list-panel.svelte`, `tv-series-list-panel.svelte`) share canonical sort options from `shared/library-sort-control.ts` and only supply poster card props and empty states.
-- On `md+`, search/sort/refresh live in the single fused top bar (`LibraryListShell` renders no second desktop header); on `< md`, `LibraryListShell` renders one compact single-row bar (`[Search] [Sort] [Order] [Refresh]`).
+- On `md+`, search/sort/refresh live in the single fused top bar (`LibraryListShell` renders no second desktop header); on `< md`, `LibraryListShell` renders one compact single-row bar (`[Search] [Sort] [Order] [Refresh]`). The sort field collapses to an icon with an accessible label when its toolbar is narrow.
+- The poster grid fits at least two columns, then adds columns at a `176px` minimum with a `12px` gap. Keep `cardGridColumnsFromWidth` in sync with the CSS so page sizes fill complete rows.
 - Poster cards display solid high-contrast semantic status pills (`default` / `warning` for missing subtitles / `success` for complete TV series) with a single `-2px` container lift on hover.
 - Pagination and total count float centered over the bottom of the poster wall (`PagerView variant="floating"`, solid elevated `bg-card` capsule: shows pagination controls + hairline divider + total count on multi-page views, a compact total-count pill on single-page views when `total > 0`, and hides when empty; scroll container reserves `pb-24` whenever the capsule is visible).
 
@@ -57,16 +58,16 @@ Movie and TV details render directly inside the main workspace (keeping the unde
 
 - **Shared alignment**: Both detail views open with a solid elevated `bg-card` header band (`border-b border-border`) whose inner content aligns to `mx-auto w-full max-w-6xl px-4 sm:px-6`.
 - **Keyboard return**: Both detail views support `Esc` to return to the library, safely guarded so it never triggers while uploading, typing in an input, or when a modal/listbox/menu is open.
-- **Movie detail** (`movie/movie-subtitle-drawer.svelte`): Header band with back button, poster, metadata, external IMDb/TMDb links, labeled action bar (`SubHD 搜索`, `上传字幕`, `播放预览`, `规范化文件名`), and `SubtitleTrackCard` list.
+- **Movie detail** (`movie/movie-subtitle-drawer.svelte`): Header band with back button, poster, metadata, external IMDb/TMDb links, labeled action bar (`SubHD 搜索`, `上传字幕`, `播放预览`, `规范化文件名`), and `SubtitleTrackCard` list. Use two action columns on narrow screens; move track actions alongside file metadata when the track container reaches `60rem`.
 - **TV detail** (`tv/tv-subtitle-drawer.svelte` + `tv/tv-subtitle-management-panel.svelte` + `tv/batch/`):
-  - Unified header + Season Control Bar (scrolls naturally under `lg`, pinned on `lg+`; season pills when `<= 6` seasons or `<Select>` when `> 6` seasons, `单集管理 / 整季匹配` segmented toggle, `规范化文件名` & `批量删除` actions).
+  - Unified header + Season Control Bar (scrolls when height is limited; use `<Select>` for multiple seasons on phones and for more than six seasons elsewhere, pills otherwise, `单集管理 / 整季匹配` segmented toggle, `规范化文件名` & `批量删除` actions).
   - **Single-episode mode**: Two-column desktop split (`@container (min-width: 900px)`) with an elevated `surface-panel` episode rail (`w-[296px] xl:w-[324px]`, Sonarr completeness badge at top) and embedded `SubtitleDetailsPanel` on the right.
   - **Season-batch mode**: Full-workspace `TvSeasonBatchUploadWorkspace` with sticky bottom action bar (no modal wrapper).
 
 ## Overview & Settings
 
-- **Overview** (`dashboard/dashboard-panel.svelte`): Aligned to `max-w-6xl` with `overflow-y-auto [scrollbar-gutter:stable]`; opens with a unified index panel containing the scanner status line (no pulsing dot), `扫描媒体库` CTA, and a 4-column hairline-ruled tabular figure strip (`2x2` on mobile, `1x4` on `sm+`), followed by inline directory warnings (when present) and an embedded paginated operation ledger (`PagerView variant="inline"`).
-- **Settings** (`settings/settings-panel.svelte`): Aligned to `max-w-6xl` with `overflow-y-auto [scrollbar-gutter:stable]`; desktop left sticky category nav (`224px`) + right content column (`max-w-3xl`), collapsing to horizontal pills on `< lg`. Six categories:
+- **Overview** (`dashboard/dashboard-panel.svelte`): Aligned to `max-w-6xl` with `overflow-y-auto [scrollbar-gutter:stable]`; opens with a unified index panel containing the scanner status line (show the last failure instead of idle when applicable), `扫描媒体库` CTA, and a 4-column hairline-ruled tabular figure strip (`2x2` on mobile, `1x4` on `sm+`), followed by inline directory warnings (when present) and an embedded paginated operation ledger (`PagerView variant="inline"`).
+- **Settings** (`settings/settings-panel.svelte`): Aligned to `max-w-6xl` with `overflow-y-auto [scrollbar-gutter:stable]`; desktop left sticky category nav (`224px`) + right content column (`max-w-3xl`), collapsing to a six-column tab row on tablets and two rows of three on phones. Six categories:
   1. `general` — Appearance (Language, Theme) & System (Database, Version, Sign out when auth is enabled)
   2. `scan` — Automatic library scan
   3. `providers` — SubHD & ASSRT
@@ -76,8 +77,8 @@ Movie and TV details render directly inside the main workspace (keeping the unde
 
 ## Empty & settings rows
 
-- **`EmptyPanel`** (`shared/empty-panel.svelte`) — centered muted empty state; `padded` adds `min-h-[var(--panel-min-h)]`.
-- **`SettingsActionRow`** (`shared/settings-action-row.svelte`) — label + trailing controls (`px-4 py-3.5`); pass `bare` inside a divided `surface-panel`.
+- **`EmptyPanel`** (`shared/empty-panel.svelte`) — centered muted empty state; `padded` caps the minimum height at `45dvh`. Pass `onClearSearch` for an empty filtered library.
+- **`SettingsActionRow`** (`shared/settings-action-row.svelte`) — label + trailing controls (`px-4 py-2.5 sm:py-3.5`); pass `bare` inside a divided `surface-panel`.
 
 ## Checklist (new UI)
 

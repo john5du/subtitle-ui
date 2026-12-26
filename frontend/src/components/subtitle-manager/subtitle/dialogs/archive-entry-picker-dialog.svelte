@@ -91,6 +91,7 @@
           <p class="text-xs font-semibold text-muted-foreground">{i18n.t("details.uploadLabelTitle")}</p>
           <Input
             size="sm"
+            aria-label={i18n.t("details.uploadLabelTitle")}
             value={zipUploadLabel}
             maxlength={32}
             placeholder="zh&en"
@@ -101,7 +102,10 @@
 
       <div class="flex min-h-0 flex-1 flex-col">
         <div class="flex shrink-0 items-center justify-between gap-2">
-          <p class="text-xs font-semibold text-muted-foreground">{i18n.t("details.archiveSubtitleFiles")}</p>
+          <p class="shrink-0 text-xs font-semibold text-muted-foreground">{i18n.t("details.archiveSubtitleFiles")}</p>
+          {#if zipPickFileName}
+            <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={zipPickFileName}>{zipPickFileName}</p>
+          {/if}
           <span class="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
             {zipPickEntries.length}
           </span>
@@ -111,11 +115,11 @@
             <TableHeader>
               <TableRow>
                 <TableHead>{i18n.t("details.filePath")}</TableHead>
-                <TableHead class="w-16 text-right sm:w-[88px]">{i18n.t("details.size")}</TableHead>
+                <TableHead class="hidden w-[88px] text-right sm:table-cell">{i18n.t("details.size")}</TableHead>
                 {#if !hidePreview}
-                  <TableHead class="w-14 text-center sm:w-[84px]">{i18n.t("common.preview")}</TableHead>
+                  <TableHead class="w-14 px-1 text-center sm:w-[84px]">{i18n.t("common.preview")}</TableHead>
                 {/if}
-                <TableHead class="w-14 text-center sm:w-[72px]">{i18n.t("details.selectFile")}</TableHead>
+                <TableHead class="w-14 px-1 text-center sm:w-[72px]">{i18n.t("details.selectFile")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -131,19 +135,22 @@
                     onSelectZipEntryId(checked ? "" : entry.id);
                   }}
                 >
-                  <TableCell class="wrap-anywhere font-mono text-xs">{entry.path}</TableCell>
-                  <TableCell class="text-right text-xs text-muted-foreground">
+                  <TableCell class="wrap-anywhere font-mono text-xs">
+                    {entry.path}
+                    <span class="mt-1 block text-muted-foreground sm:hidden">{Math.max(1, Math.round(entry.size / 1024))} KB</span>
+                  </TableCell>
+                  <TableCell class="hidden text-right text-xs text-muted-foreground sm:table-cell">
                     <span class="font-mono tabular-nums">{Math.max(1, Math.round(entry.size / 1024))}</span>&nbsp;KB
                   </TableCell>
                   {#if !hidePreview}
-                    <TableCell class="text-center">
+                    <TableCell class="px-1 text-center">
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         class="h-7 w-7 text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
                         title={i18n.t("common.preview")}
-                        aria-label={i18n.t("common.preview")}
+                        aria-label={`${i18n.t("common.preview")}: ${entry.path}`}
                         onclick={(event) => {
                           event.stopPropagation();
                           onPreviewEntry(entry);

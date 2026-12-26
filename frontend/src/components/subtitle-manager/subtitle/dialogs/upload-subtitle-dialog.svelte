@@ -86,15 +86,16 @@
 
     <DialogBody>
       <div class="space-y-3">
-        <div class="flex flex-wrap gap-1.5">
+        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {#each UPLOAD_LANGUAGE_PRESETS as preset (preset.value)}
             {const active = $derived(uploadLabel === preset.value)}
             <button
               type="button"
               disabled={busy}
+              aria-pressed={active}
               onclick={() => onUploadLabelChange(preset.value)}
               class={cn(
-                "ui-control surface-transition focus-ring-inset inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55",
+                "ui-control surface-transition focus-ring-inset inline-flex min-h-8 items-center justify-center rounded-full border px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55",
                 active
                   ? "border-transparent bg-primary text-primary-foreground"
                   : "border-border bg-surface-subtle text-muted-foreground hover:bg-surface-hover hover:text-foreground"
@@ -106,6 +107,7 @@
         </div>
         <Input
           size="sm"
+          aria-label={i18n.t("details.uploadLabelTitle")}
           value={uploadLabel}
           maxlength={32}
           placeholder="zh&en"

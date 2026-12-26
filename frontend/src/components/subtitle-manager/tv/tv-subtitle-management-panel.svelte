@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SvelteURLSearchParams } from "svelte/reactivity";
-  import { ArrowLeft, Download } from "@lucide/svelte";
+  import { Download } from "@lucide/svelte";
 
   import type { MissingEpisode, PendingSubtitleAction, SeasonCompleteness, TvSeasonOption, TvSeriesSummary, Video } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
@@ -401,7 +401,7 @@
     {/if}
 
     <div class="relative min-h-0 flex-1 overflow-hidden">
-      <ScrollArea class={cn("h-full", episodesPending && "is-pending")}>
+      <ScrollArea class={cn("h-full", episodesPending && "is-pending")} viewportClass="overscroll-auto">
         <ul class="space-y-1 p-2.5">
           {#each episodeListItems as item (item.key)}
             {#if item.kind === "missing"}
@@ -525,13 +525,13 @@
 
 <div bind:this={workspaceEl} class={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
   {#if !useWideLayout}
-    <div class={cn("shrink-0 border-b border-border/70 px-4", variant === "drawer" ? "py-2" : "py-3")}>
+    <div class="shrink-0 pb-3">
       <Tabs value={activeStep} onValueChange={handleStepChange}>
         <TabsList class={cn("w-full", variant !== "drawer" && "sm:max-w-[360px]")}>
-          <TabsTrigger value="episodes" class="h-7 flex-1">
+          <TabsTrigger value="episodes" class="h-7 min-w-0 flex-1 px-2">
             {i18n.t("tv.stepEpisodes")}
           </TabsTrigger>
-          <TabsTrigger value="subtitles" class="h-7 flex-1">
+          <TabsTrigger value="subtitles" class="h-7 min-w-0 flex-1 px-2">
             {i18n.t("tv.stepSubtitles")}
           </TabsTrigger>
         </TabsList>
@@ -544,7 +544,7 @@
       <div
         class={cn(
           "flex h-full min-h-0 flex-col overflow-hidden",
-          useWideLayout ? "surface-panel w-[296px] shrink-0 xl:w-[324px]" : "flex-1"
+          useWideLayout ? "surface-panel w-[296px] shrink-0 xl:w-[324px]" : "surface-panel flex-1"
         )}
       >
         {@render episodesPane()}
@@ -553,14 +553,6 @@
 
     {#if useWideLayout || activeStep === "subtitles"}
       <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {#if !useWideLayout}
-          <div class="shrink-0 border-b border-border/70 px-3 py-2">
-            <Button type="button" variant="ghost" size="sm" class="h-8 gap-1 px-2" onclick={() => (activeStep = "episodes")}>
-              <ArrowLeft class="h-4 w-4" />
-              {i18n.t("tv.backToEpisodes")}
-            </Button>
-          </div>
-        {/if}
         {@render subtitlesPane()}
       </div>
     {/if}

@@ -57,7 +57,7 @@
 </script>
 
 <div class="flex flex-wrap items-center justify-between gap-2">
-  <div class="min-w-0 space-y-0.5">
+  <div class="min-w-0 flex-1 space-y-0.5 wrap-anywhere">
     <p class="text-sm font-semibold">{t("batch.mappingStepTitle")}</p>
     {#if sourceMode === "provider" && subhdPackName}
       <p class="text-xs text-muted-foreground">{subhdPackName}</p>
@@ -132,14 +132,17 @@
 
 <div class="space-y-4">
   <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-    <div class="flex flex-wrap gap-2">
+    <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
       {#each filterActions as item (item.key)}
         <Button
           type="button"
           size="sm"
           variant="outline"
           aria-pressed={batchFilter === item.key}
-          class={batchFilter === item.key ? "border-primary bg-selection text-selection-foreground hover:bg-selection" : undefined}
+          class={cn(
+            "max-sm:px-2 max-sm:text-xs",
+            batchFilter === item.key && "border-primary bg-selection text-selection-foreground hover:bg-selection"
+          )}
           disabled={batchRows.length === 0}
           onclick={() => setBatchFilter(item.key)}
         >
@@ -156,8 +159,8 @@
         </Button>
       {/each}
     </div>
-    {#if batchSummary.total > 0}
-      <p class="text-sm text-muted-foreground">
+    {#if batchSummary.total > 0 && batchFilter !== "all"}
+      <p class="font-mono text-xs text-muted-foreground tabular-nums">
         {filteredBatchRows.length}/{batchSummary.total}
       </p>
     {/if}

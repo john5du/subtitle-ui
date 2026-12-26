@@ -19,7 +19,7 @@
     {sideOffset}
     {collisionPadding}
     class={cn(
-      "relative z-[120] max-h-[min(22rem,var(--bits-floating-available-height,22rem))] min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-[var(--shadow-menu)] data-[state=open]:animate-fade-in-fast data-[state=closed]:animate-fade-out-fast",
+      "relative z-[120] max-h-[min(22rem,var(--bits-floating-available-height,22rem))] min-w-[8rem] max-w-[min(var(--bits-floating-available-width),max(28rem,var(--bits-floating-anchor-width)))] overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-[var(--shadow-menu)] data-[state=open]:animate-fade-in-fast data-[state=closed]:animate-fade-out-fast",
       className
     )}
     {...rest}

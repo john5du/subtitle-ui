@@ -95,8 +95,8 @@
   />
 
   <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div class="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <div class="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6">
         {#if model.batchPreparing || model.uploading || model.subhdSearching}
           <div class="flex flex-wrap items-center gap-2">
             {#if model.batchPreparing}
@@ -179,15 +179,15 @@
   </div>
 
   {#if model.showSelectStep && model.sourceMode === "provider"}
-    <div class="shrink-0 border-t border-border bg-sidebar px-4 py-3 sm:px-6">
-      <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
-        <p class="min-w-0 truncate text-xs text-muted-foreground">
+    <div class="shrink-0 border-t border-border bg-sidebar">
+      <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+        <p class="min-w-0 truncate text-xs text-muted-foreground" title={selectedPack?.version || selectedPack?.title}>
           {selectedPack ? selectedPack.version || selectedPack.title || selectedPack.sid : model.t("batch.subhd.selectResult")}
         </p>
         <Button
           type="button"
           size="sm"
-          class="h-9 gap-2 px-4 shadow-sm"
+          class="shrink-0 gap-2 px-4"
           disabled={!model.selectedSubhdSid || model.busy || model.batchPreparing || model.uploading || model.subhdSearching}
           onclick={() => void model.prepareSelectedSubHDPack()}
         >

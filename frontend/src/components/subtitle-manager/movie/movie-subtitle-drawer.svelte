@@ -193,10 +193,10 @@
   {:else}
     <ScrollArea class="min-h-0 flex-1">
       <div class="pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <!-- Screening-room header on grained paper-2 well -->
+        <!-- Movie identity and actions -->
         <section class="spore-grained border-b border-border bg-card">
-          <div class="mx-auto w-full max-w-6xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6 sm:px-6 sm:pt-5 sm:pb-8">
-            <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div class="mx-auto w-full max-w-6xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-4 sm:px-6 sm:pt-4 sm:pb-6">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
               {#if onBack}
                 <Button
                   type="button"
@@ -215,19 +215,25 @@
               <MediaExternalLinks imdbId={selectedVideo.imdbId} tmdbId={selectedVideo.tmdbId} mediaType="movie" />
             </div>
 
-            <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
-              <div class="cinema-poster-frame w-28 shrink-0 overflow-hidden rounded-xl bg-surface-subtle sm:w-36">
+            <div class="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-6">
+              <div class="cinema-poster-frame overflow-hidden rounded-card bg-surface-subtle sm:row-span-2">
                 <PosterThumbnail
                   src={selectedVideo.posterUrl}
                   class="aspect-[2/3] w-full rounded-none border-0"
                   imageClass="h-full w-full"
-                  sizes="144px"
+                  sizes="(max-width: 639px) 80px, 128px"
                 />
               </div>
 
-              <div class="min-w-0 flex-1 space-y-3">
+              <div class="min-w-0 space-y-2 sm:self-end">
                 <div class="space-y-1.5">
-                  <div class="flex flex-wrap items-center gap-2">
+                  <h1 class="line-clamp-2 min-w-0 wrap-anywhere font-display text-xl font-semibold text-foreground min-[360px]:text-2xl sm:text-3xl" title={selectedMovieTitle}>
+                    {selectedMovieTitle}
+                  </h1>
+                  {#if selectedVideo.originalTitle && !sameDisplayText(selectedVideo.originalTitle, selectedMovieTitle)}
+                    <p class="truncate text-sm text-muted-foreground" title={selectedVideo.originalTitle}>{selectedVideo.originalTitle}</p>
+                  {/if}
+                  <div class="flex flex-wrap items-center gap-1.5">
                     {#if selectedVideo.year}
                       <Badge variant="secondary" class="font-mono tabular-nums">
                         {selectedVideo.year}
@@ -245,13 +251,6 @@
                       <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled={true} />
                     {/if}
                   </div>
-
-                  <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl">
-                    {selectedMovieTitle}
-                  </h1>
-                  {#if selectedVideo.originalTitle && !sameDisplayText(selectedVideo.originalTitle, selectedMovieTitle)}
-                    <p class="text-sm italic text-muted-foreground">{selectedVideo.originalTitle}</p>
-                  {/if}
                 </div>
 
                 {#if selectedVideo.path && !sameDisplayText(selectedVideo.path, selectedMovieTitle)}
@@ -259,87 +258,87 @@
                     {selectedVideo.path}
                   </p>
                 {/if}
+              </div>
 
-                <!-- Primary & Secondary Action Bar -->
-                <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                  {#if canAutoDownload}
-                    <Button
-                      type="button"
-                      size="sm"
-                      class="h-9 gap-2 px-4"
-                      disabled={busy}
-                      onclick={() => (downloadDialogOpen = true)}
-                    >
-                      {#if downloadPending}
-                        <SpinnerIcon class="h-4 w-4" />
-                      {:else}
-                        <Search class="h-4 w-4" aria-hidden="true" />
-                      {/if}
-                      <span>{downloadPending ? i18n.t("download.downloading") : i18n.t("details.searchSubhd")}</span>
-                    </Button>
-                  {/if}
-
+              <!-- Primary & Secondary Action Bar -->
+              <div class="col-span-2 grid grid-cols-2 items-center gap-2 max-[900px]:[&>button:last-of-type:nth-child(odd)]:col-span-2 sm:col-span-1 min-[900px]:flex min-[900px]:flex-wrap sm:self-start sm:gap-2.5">
+                {#if canAutoDownload}
                   <Button
                     type="button"
                     size="sm"
-                    variant={canAutoDownload ? "outline" : "default"}
-                    class="h-9 gap-2 px-4"
-                    disabled={uploadDisabled}
-                    onclick={workflow.openUploadPicker}
+                    class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                    disabled={busy}
+                    onclick={() => (downloadDialogOpen = true)}
                   >
-                    {#if uploadPending || workflow.zipLoading}
+                    {#if downloadPending}
                       <SpinnerIcon class="h-4 w-4" />
                     {:else}
-                      <CloudUpload class="h-4 w-4" aria-hidden="true" />
+                      <Search class="h-4 w-4" aria-hidden="true" />
                     {/if}
-                    <span>{uploadPending ? uploadingMessage || i18n.t("details.uploading") : i18n.t("details.uploadSubtitle")}</span>
+                    <span>{downloadPending ? i18n.t("download.downloading") : i18n.t("details.searchSubhd")}</span>
                   </Button>
+                {/if}
 
-                  {#if canPlayPreview}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      class="h-9 gap-2 px-4"
-                      disabled={busy || !selectedVideo}
-                      onclick={() => (playPreviewOpen = true)}
-                    >
-                      <Play class="h-4 w-4" aria-hidden="true" />
-                      <span>{i18n.t("common.playPreview")}</span>
-                    </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={canAutoDownload ? "outline" : "default"}
+                  class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                  disabled={uploadDisabled}
+                  onclick={workflow.openUploadPicker}
+                >
+                  {#if uploadPending || workflow.zipLoading}
+                    <SpinnerIcon class="h-4 w-4" />
+                  {:else}
+                    <CloudUpload class="h-4 w-4" aria-hidden="true" />
                   {/if}
+                  <span>{uploadPending ? uploadingMessage || i18n.t("details.uploading") : i18n.t("details.uploadSubtitle")}</span>
+                </Button>
 
+                {#if canPlayPreview}
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    class="h-9 gap-2 px-4"
-                    disabled={busy || !selectedVideo || selectedVideo.subtitles.length === 0}
-                    onclick={() => {
-                      if (!selectedVideo) return;
-                      normalizeScope = { kind: "video", videoId: selectedVideo.id };
-                      normalizeOpen = true;
-                    }}
+                    class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                    disabled={busy || !selectedVideo}
+                    onclick={() => (playPreviewOpen = true)}
                   >
-                    <CaseSensitive class="h-4 w-4" aria-hidden="true" />
-                    <span>{i18n.t("normalize.action")}</span>
+                    <Play class="h-4 w-4" aria-hidden="true" />
+                    <span>{i18n.t("common.playPreview")}</span>
                   </Button>
+                {/if}
 
-                  {#if workflow.zipLoading}
-                    <InlinePending label={i18n.t("details.parsingArchive")} />
-                  {/if}
-                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                  disabled={busy || !selectedVideo || selectedVideo.subtitles.length === 0}
+                  onclick={() => {
+                    if (!selectedVideo) return;
+                    normalizeScope = { kind: "video", videoId: selectedVideo.id };
+                    normalizeOpen = true;
+                  }}
+                >
+                  <CaseSensitive class="h-4 w-4" aria-hidden="true" />
+                  <span>{i18n.t("normalize.action")}</span>
+                </Button>
 
-                {#if workflow.zipPickError}
-                  <p class="text-sm text-destructive-muted">{workflow.zipPickError}</p>
+                {#if workflow.zipLoading}
+                  <InlinePending label={i18n.t("details.parsingArchive")} />
                 {/if}
               </div>
+
+              {#if workflow.zipPickError}
+                <p class="col-span-full wrap-anywhere text-sm text-destructive-muted">{workflow.zipPickError}</p>
+              {/if}
             </div>
           </div>
         </section>
 
         <!-- Subtitle Tracks Body -->
-        <div class="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-6">
+        <div class="mx-auto w-full max-w-6xl space-y-3 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-6">
           <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/80 pb-3">
             <h2 class="min-w-0 break-words text-base font-medium text-foreground">
               {i18n.t("details.externalSubtitles")}
@@ -357,7 +356,7 @@
               {i18n.t("common.noSubtitles")}
             </EmptyPanel>
           {:else}
-            <div class="space-y-3">
+            <div class="@container/tracks space-y-3">
               {#each selectedVideo.subtitles as subtitle (subtitle.id)}
                 {const deletePending = $derived(
                   subtitleAction?.kind === "delete" && subtitleAction.subtitleId === subtitle.id

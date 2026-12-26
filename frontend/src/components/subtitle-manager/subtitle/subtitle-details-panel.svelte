@@ -177,7 +177,7 @@
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="min-w-0 break-words text-base font-medium text-foreground" title={videoDisplayTitle || undefined}>
+                    <h3 class="line-clamp-2 min-w-0 wrap-anywhere text-base font-medium text-foreground" title={videoDisplayTitle || undefined}>
                       {videoDisplayTitle}
                     </h3>
                     {#if selectedVideo.subtitles.length === 0}
@@ -204,7 +204,7 @@
                   <Button
                     type="button"
                     size="sm"
-                    class="h-8 gap-1.5 px-3 text-xs"
+                    class="h-8 gap-1.5 px-2 text-xs max-sm:grow sm:px-3"
                     disabled={busy || workflow.zipLoading || !selectedVideo}
                     onclick={() => (downloadDialogOpen = true)}
                   >
@@ -221,7 +221,7 @@
                     type="button"
                     size="sm"
                     variant={canAutoDownload ? "outline" : "default"}
-                    class="h-8 gap-1.5 px-3 text-xs"
+                    class="h-8 gap-1.5 px-2 text-xs max-sm:grow sm:px-3"
                     disabled={busy || workflow.zipLoading}
                     onclick={workflow.openUploadPicker}
                   >
@@ -238,7 +238,7 @@
                     type="button"
                     size="sm"
                     variant="outline"
-                    class="h-8 gap-1.5 px-3 text-xs"
+                    class="h-8 gap-1.5 px-2 text-xs max-sm:grow sm:px-3"
                     disabled={busy || !selectedVideo}
                     onclick={() => (playPreviewOpen = true)}
                   >
@@ -276,8 +276,8 @@
         {/if}
 
         <div class={cn("min-h-0 flex-1 overflow-hidden", flashSubtitleList && "animate-highlight-flash")}>
-          <ScrollArea class="h-full">
-            <div class="space-y-3 pt-4 pr-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <ScrollArea class="h-full" viewportClass="overscroll-auto">
+            <div class="space-y-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
               {#if selectedVideo.subtitles.length === 0}
                 <EmptyPanel class="min-h-0 px-6 py-10" padded={false}>
                   {i18n.t("common.noSubtitles")}

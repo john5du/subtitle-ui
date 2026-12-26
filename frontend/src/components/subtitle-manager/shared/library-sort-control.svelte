@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+  import { ArrowDown, ArrowUp, ListFilter } from "@lucide/svelte";
   import { useI18n, type MessageKey } from "@/lib/i18n";
   import { cn } from "@/lib/utils";
   import { Button } from "@/components/ui/button";
@@ -32,14 +33,16 @@
     <SelectTrigger
       size="sm"
       class={cn(
-        "shrink-0 px-2.5",
+        "shrink-0 justify-center px-0 text-xs",
         compact
-          ? "h-8 w-[108px] text-xs lg:w-[122px]"
-          : "h-9 w-[96px] text-xs sm:w-[124px] sm:text-sm"
+          ? "h-8 w-8 @max-[33rem]:[&>svg:last-child]:hidden @min-[33rem]:w-36 @min-[33rem]:justify-between @min-[33rem]:px-3"
+          : "w-9 @max-[25rem]:[&>svg:last-child]:hidden @min-[25rem]:w-36 @min-[25rem]:justify-between @min-[25rem]:px-3"
       )}
-      aria-label={i18n.t("common.sortBy")}
+      aria-label={`${i18n.t("common.sortBy")}: ${fieldLabel}`}
+      title={fieldLabel}
     >
-      <span>{fieldLabel}</span>
+      <ListFilter class={cn("size-4", compact ? "@min-[33rem]:hidden" : "@min-[25rem]:hidden")} aria-hidden="true" />
+      <span class={compact ? "@max-[33rem]:hidden" : "@max-[25rem]:hidden"}>{fieldLabel}</span>
     </SelectTrigger>
     <SelectContent>
       {#each options as option (option.value)}
@@ -56,6 +59,10 @@
     title={orderLabel}
     onclick={onToggleOrder}
   >
-    <span class="text-sm" aria-hidden="true">{order === "desc" ? "↓" : "↑"}</span>
+    {#if order === "desc"}
+      <ArrowDown class="size-4" aria-hidden="true" />
+    {:else}
+      <ArrowUp class="size-4" aria-hidden="true" />
+    {/if}
   </Button>
 </div>

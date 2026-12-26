@@ -175,7 +175,7 @@
               disabled={navDisabled}
               onclick={() => void model.shell.switchTab(item.key)}
             >
-              <span class="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
+              <span class="hidden h-4 w-4 shrink-0 items-center justify-center min-[960px]:flex" aria-hidden="true">
                 <Icon class="h-4 w-4" />
               </span>
               <span>{item.label}</span>
@@ -184,7 +184,7 @@
         </div>
       </div>
 
-      <div class="flex min-w-0 flex-1 items-center justify-end gap-2">
+      <div class="@container flex min-w-0 flex-1 items-center justify-end gap-2">
         {#if showTvWall}
           <ClearableSearchInput
             compact
@@ -361,7 +361,7 @@
       {/if}
 
       {#if model.shell.activeTab === "movie"}
-        <div class={cn("min-h-[var(--panel-min-h)] flex-1 lg:h-full", showMovieDetail && "hidden")}>
+        <div class={cn("min-h-0 flex-1 lg:h-full", showMovieDetail && "hidden")}>
           <MovieListPanel
             query={model.movie.query}
             onQueryChange={model.movie.setQuery}
@@ -410,7 +410,7 @@
       {/if}
 
       {#if model.shell.activeTab === "tv"}
-        <div class={cn("min-h-[var(--panel-min-h)] flex-1 lg:h-full", showTvDetail && "hidden")}>
+        <div class={cn("min-h-0 flex-1 lg:h-full", showTvDetail && "hidden")}>
           <TvSeriesListPanel
             query={model.tv.query}
             onQueryChange={model.tv.setQuery}

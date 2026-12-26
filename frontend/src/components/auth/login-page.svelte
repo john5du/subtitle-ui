@@ -62,7 +62,7 @@
   }
 </script>
 
-<div class="flex min-h-full flex-col bg-background text-foreground">
+<div class="flex h-full flex-col overflow-y-auto bg-background text-foreground">
   <header
     class="flex w-full items-center justify-end gap-1.5 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pt-5"
   >
@@ -99,26 +99,26 @@
     </Button>
   </header>
 
-  <div class="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
-    <div class="grid w-full max-w-3xl grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-12">
+  <div class="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+    <div class="grid w-full max-w-sm grid-cols-1 items-center gap-6 md:max-w-3xl md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-12">
       <!-- Editorial screening-room identity -->
-      <div class="flex flex-col items-start gap-4">
+      <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-4">
         <img
           src="/icon.svg"
-          alt="Subtitle UI"
+          alt=""
           width={48}
           height={48}
-          class="h-12 w-12 rounded-xl border border-border bg-card"
+          class="size-10 shrink-0 rounded-xl md:size-12 border border-border bg-card"
         />
 
         <div class="min-w-0 space-y-2">
-          <h1 class="min-w-0 break-words font-display text-3xl font-semibold text-foreground sm:text-4xl">
+          <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground md:text-4xl">
             Subtitle UI
           </h1>
-          <div class="h-px w-14 bg-border" aria-hidden="true"></div>
+          <div class="hidden h-px w-14 bg-border md:block" aria-hidden="true"></div>
         </div>
 
-        <footer class="pt-1">
+        <footer class="ml-auto md:ml-0 md:pt-1">
           <a
             href={APP_REPOSITORY_URL}
             target="_blank"
@@ -157,7 +157,7 @@
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "login-error" : undefined}
               placeholder={i18n.t("auth.tokenPlaceholder")}
-              class="h-11 bg-background pl-10 pr-11 font-mono text-sm placeholder:font-sans"
+              class="h-11 bg-background pl-10 pr-12 font-mono text-sm placeholder:font-sans"
               oninput={(event) => {
                 token = event.currentTarget.value;
                 if (error) {
@@ -181,7 +181,7 @@
             </button>
           </div>
 
-          <div class="min-h-[1.25rem]">
+          <div class="empty:hidden">
             {#if error}
               <div
                 id="login-error"
@@ -198,7 +198,7 @@
         <Button
           type="submit"
           disabled={submitting}
-          class="mt-3 h-11 w-full"
+          class="mt-5 h-11 w-full"
         >
           {#if submitting}
             <SpinnerIcon class="h-4 w-4" />

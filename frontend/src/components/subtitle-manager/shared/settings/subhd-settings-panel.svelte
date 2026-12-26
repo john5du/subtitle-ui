@@ -189,7 +189,7 @@
     />
   </div>
 
-  <div class="space-y-2 rounded-lg border border-border/70 p-3">
+  <div class="space-y-2 border-t border-border pt-3">
     <SettingsLabel help={i18n.t("subhd.wechatHint")}>{i18n.t("subhd.wechatTitle")}</SettingsLabel>
     {#if wechatVerified}
       <p role="status" class="text-xs text-muted-foreground">

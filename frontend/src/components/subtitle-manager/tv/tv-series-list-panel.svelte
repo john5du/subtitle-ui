@@ -102,7 +102,7 @@
 
   <div bind:this={measureEl}>
     {#if rows.length === 0}
-      <EmptyPanel>
+      <EmptyPanel onClearSearch={query.trim() && !pending && !showScanPrompt ? () => onQueryChange("") : undefined}>
         {#if pending}
           {updatingLabel}
         {:else if showScanPrompt}

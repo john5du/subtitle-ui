@@ -62,11 +62,11 @@
   );
 </script>
 
-<div class="shrink-0 border-t border-border bg-sidebar px-4 py-3 sm:px-6">
-  <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+<div class="shrink-0 border-t border-border bg-sidebar">
+  <div class="mx-auto grid w-full max-w-6xl grid-cols-2 items-end gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:flex-wrap sm:gap-3 sm:px-6">
+    <div class="contents">
       {#if showBatchLanguageSelector}
-        <div class="space-y-1.5 sm:w-[170px]">
+        <div class="min-w-0 space-y-1.5 sm:w-[170px]">
           <p class="text-caption font-medium text-muted-foreground">{t("common.language")}</p>
           <Select
             value={batchLanguagePreference === "any" ? batchLanguageOptions[0] : batchLanguagePreference}
@@ -74,7 +74,7 @@
             disabled={Boolean(batchResult) || busy || batchPreparing || batchRawEntries.length === 0}
             items={languageItems}
           >
-            <SelectTrigger size="sm" class="w-full">
+            <SelectTrigger size="sm" aria-label={t("common.language")}>
               <SelectValue placeholder={t("common.language")} />
             </SelectTrigger>
             <SelectContent>
@@ -87,7 +87,7 @@
       {/if}
 
       {#if showBatchFormatSelector}
-        <div class="space-y-1.5 sm:w-[130px]">
+        <div class="min-w-0 space-y-1.5 sm:w-[130px]">
           <p class="text-caption font-medium text-muted-foreground">{t("common.format")}</p>
           <Select
             value={batchFormatPreference === "any" ? batchFormatOptions[0] : batchFormatPreference}
@@ -95,7 +95,7 @@
             disabled={Boolean(batchResult) || busy || batchPreparing || batchRawEntries.length === 0}
             items={formatItems}
           >
-            <SelectTrigger size="sm" class="w-full">
+            <SelectTrigger size="sm" aria-label={t("common.format")}>
               <SelectValue placeholder={t("common.format")} />
             </SelectTrigger>
             <SelectContent>
@@ -107,7 +107,7 @@
         </div>
       {/if}
 
-      <div class="space-y-1.5 sm:w-[140px]">
+      <div class="min-w-0 space-y-1.5 sm:w-[140px]">
         <p class="text-caption font-medium text-muted-foreground">{t("batch.label")}</p>
         <Input
           size="sm"
@@ -122,16 +122,16 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-end gap-2">
+    <div class="flex min-w-0 items-center justify-end gap-2 sm:ml-auto">
       {#if batchResult}
-        <Button type="button" variant="outline" size="sm" class="h-9 px-4" onclick={() => onComplete?.()}>
+        <Button type="button" variant="outline" size="sm" class="px-2 max-sm:w-full sm:px-4" onclick={() => onComplete?.()}>
           {t("tv.workspaceSingle")}
         </Button>
       {:else}
         <Button
           type="button"
           size="sm"
-          class="h-9 px-4 shadow-sm"
+          class="px-2 max-sm:h-auto max-sm:min-h-10 max-sm:w-full max-sm:whitespace-normal sm:px-4"
           disabled={busy || batchPreparing || batchSummary.mapped === 0 || (sourceMode === "provider" && !subhdCacheToken)}
           onclick={() => void submitSeasonBatch()}
         >

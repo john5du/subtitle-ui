@@ -64,7 +64,7 @@
 
   <!-- Mobile-only compact single-row search/sort/refresh bar (desktop controls live in unified top bar) -->
   <div class="shrink-0 border-b border-border/80 bg-sidebar px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
-    <div class="flex w-full items-center gap-1.5">
+    <div class="@container flex w-full items-center gap-1.5">
       <ClearableSearchInput
         value={draftQuery.value}
         onChange={(value) => draftQuery.setValue(value)}

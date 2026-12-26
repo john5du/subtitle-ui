@@ -19,7 +19,7 @@
   label={label ?? value}
   {...rest}
   class={cn(
-    "group/item relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-surface-hover focus:text-foreground [&[data-highlighted]]:bg-surface-hover [&[data-highlighted]]:text-foreground [&[data-selected]]:bg-selection [&[data-selected]]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+    "group/item relative flex w-full cursor-default wrap-anywhere select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-surface-hover focus:text-foreground [&[data-highlighted]]:bg-surface-hover [&[data-highlighted]]:text-foreground [&[data-selected]]:bg-selection [&[data-selected]]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
     className
   )}
 >

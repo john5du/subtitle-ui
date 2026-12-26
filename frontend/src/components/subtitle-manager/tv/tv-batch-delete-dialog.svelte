@@ -255,7 +255,7 @@
             <TableHeader>
               <TableRow>
                 <TableHead class="w-10" />
-                <TableHead class="w-24 sm:w-44">{i18n.t("common.episode")}</TableHead>
+                <TableHead class="w-20 px-1 sm:w-44 sm:px-3">{i18n.t("common.episode")}</TableHead>
                 <TableHead>{i18n.t("tv.batchDeleteFile")}</TableHead>
                 <TableHead class="hidden w-24 sm:table-cell">{i18n.t("common.language")}</TableHead>
                 <TableHead class="hidden w-20 md:table-cell">{i18n.t("common.format")}</TableHead>
@@ -283,16 +283,19 @@
                       aria-label={row.subtitle.fileName}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell class="px-1 sm:px-3">
                     <div class="font-mono text-xs font-semibold text-muted-foreground">{row.episodeCode}</div>
                     <div class="truncate text-sm font-medium text-foreground" title={row.episodeTitle}>
                       {row.episodeTitle}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div class="line-clamp-2 wrap-anywhere font-mono text-xs text-foreground/90" title={row.subtitle.fileName}>
+                    <div class="wrap-anywhere font-mono text-xs text-foreground/90 sm:line-clamp-2" title={row.subtitle.fileName}>
                       {row.subtitle.fileName}
                     </div>
+                    <p class="mt-1 text-xs text-muted-foreground sm:hidden">
+                      {subtitleLanguageDisplayText(row.subtitle.language, i18n.t)}
+                    </p>
                   </TableCell>
                   <TableCell
                     class="hidden wrap-anywhere text-xs text-muted-foreground sm:table-cell"

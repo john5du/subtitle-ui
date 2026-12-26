@@ -6,6 +6,6 @@
   let { class: className, children, ...rest }: AlertDialogDescriptionProps & { class?: string; children?: Snippet } = $props();
 </script>
 
-<AlertDialogPrimitive.Description {...rest} class={cn("text-sm leading-relaxed text-muted-foreground", className)}>
+<AlertDialogPrimitive.Description {...rest} class={cn("wrap-anywhere text-sm leading-relaxed text-muted-foreground", className)}>
   {@render children?.()}
 </AlertDialogPrimitive.Description>

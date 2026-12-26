@@ -35,10 +35,11 @@
     class={cn(
       "w-full pl-8",
       compact ? "h-8 text-xs" : "h-9 text-sm",
-      value || showCount ? "pr-9" : "pr-3"
+      value || showCount ? "pr-9 pointer-coarse:pr-12" : "pr-3"
     )}
     {value}
     aria-label={ariaLabel}
+    title={ariaLabel}
     {placeholder}
     oninput={(event) => onChange(event.currentTarget.value)}
   />

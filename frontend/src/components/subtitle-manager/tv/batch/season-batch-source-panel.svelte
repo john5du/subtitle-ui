@@ -81,7 +81,7 @@
             }
           }}
           class={cn(
-            "surface-transition focus-ring-inset inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55",
+            "surface-transition focus-ring-inset inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs max-sm:grow sm:gap-2 sm:px-4 sm:text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55",
             sourceMode === "provider" && selectedProviderId === provider.id
               ? "bg-primary text-primary-foreground"
               : "border border-border bg-card text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
@@ -94,9 +94,10 @@
       <button
         type="button"
         disabled={busy || batchPreparing || uploading}
+        aria-pressed={sourceMode === "local"}
         onclick={() => switchSourceMode("local")}
         class={cn(
-          "surface-transition focus-ring-inset inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55",
+          "surface-transition focus-ring-inset inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs max-sm:grow sm:gap-2 sm:px-4 sm:text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55",
           sourceMode === "local"
             ? "bg-primary text-primary-foreground"
             : "border border-border bg-card text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
@@ -122,6 +123,7 @@
                 void searchSubHDSeason();
               }
             }}
+            aria-label={t("batch.subhd.queryPlaceholder")}
             placeholder={t("batch.subhd.queryPlaceholder")}
             disabled={busy || batchPreparing || uploading || subhdSearching}
           />
@@ -142,7 +144,7 @@
           </Button>
         </div>
 
-        <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+        <label class="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
           <input
             type="checkbox"
             checked={skipExisting}
@@ -192,7 +194,7 @@
           {#each subhdResults.slice(0, 20) as item (item.sid)}
             {const primaryLabel = $derived((item.title || item.version || item.sid || "").trim())}
             {const secondaryVersion = $derived(secondaryProviderVersion(item.title, item.version, item.sid))}
-            <div class="flex items-stretch gap-1.5">
+            <div class="flex items-center gap-2">
               <button
                 type="button"
                 disabled={!item.installable || busy || batchPreparing || uploading}
@@ -201,7 +203,7 @@
                 class={cn(
                   "surface-transition flex min-w-0 flex-1 flex-col gap-1.5 rounded-card border px-4 py-3 text-left text-sm disabled:cursor-not-allowed",
                   selectedSubhdSid === item.sid
-                    ? "border-border bg-selection text-selection-foreground"
+                    ? "border-input bg-selection text-selection-foreground"
                     : "border-border bg-card hover:bg-surface-subtle",
                   !item.installable && "opacity-55"
                 )}
@@ -212,7 +214,7 @@
                   {:else}
                     <Badge variant="secondary">{t("batch.packCandidateBadge")}</Badge>
                   {/if}
-                  <span class="min-w-0 truncate font-semibold text-foreground">{primaryLabel}</span>
+                  <span class="order-first w-full min-w-0 wrap-anywhere font-semibold text-foreground sm:order-none sm:w-auto">{primaryLabel}</span>
                   {#if item.format}
                     <Badge variant="outline" class="font-mono text-xs">{item.format}</Badge>
                   {/if}
@@ -221,7 +223,7 @@
                   {/if}
                 </div>
                 {#if secondaryVersion}
-                  <p class="line-clamp-2 text-xs text-muted-foreground">{secondaryVersion}</p>
+                  <p class="line-clamp-2 wrap-anywhere text-xs text-muted-foreground">{secondaryVersion}</p>
                 {/if}
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   {#if item.langs && item.langs.length > 0}
@@ -242,7 +244,7 @@
                   href={item.pageUrl}
                   target="_blank"
                   rel="noreferrer"
-                  class={cn(buttonVariants({ variant: "outline", size: "icon" }), "h-auto min-h-9 w-9 shrink-0")}
+                  class={cn(buttonVariants({ variant: "outline", size: "icon" }), "size-9 shrink-0")}
                   title={t("download.openOnProvider")}
                   aria-label={t("download.openOnProvider")}
                 >
@@ -279,9 +281,7 @@
     </div>
   {:else}
     <div class="surface-panel flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-      <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/12 text-primary">
-        <CloudUpload class="h-6 w-6" />
-      </div>
+      <p class="max-w-sm text-sm leading-relaxed text-muted-foreground">{t("batch.selectFilesHint")}</p>
       <Button
         type="button"
         size="sm"

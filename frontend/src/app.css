@@ -285,12 +285,6 @@ button:not(.artplayer-app button):not(:disabled):active,
   transform: translateY(1px);
 }
 
-button:not(.artplayer-app button):focus-visible,
-a:not(.artplayer-app a):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
 /* ArtPlayer paints hover/current labels with --art-theme; ensure crisp dark ink on light chip. */
 .art-video-player.art-video-player .art-contextmenus .art-contextmenu span:hover,
 .art-video-player.art-video-player .art-contextmenus .art-contextmenu span.art-current,

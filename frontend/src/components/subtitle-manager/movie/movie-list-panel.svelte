@@ -93,7 +93,9 @@
 
   <div bind:this={measureEl}>
     {#if videos.length === 0}
-      <EmptyPanel>{pending ? updatingLabel : i18n.t("movie.empty")}</EmptyPanel>
+      <EmptyPanel onClearSearch={query.trim() && !pending ? () => onQueryChange("") : undefined}>
+        {pending ? updatingLabel : i18n.t("movie.empty")}
+      </EmptyPanel>
     {:else}
       <div class={CARD_GRID_CLASS}>
         {#each videos as video (video.id)}

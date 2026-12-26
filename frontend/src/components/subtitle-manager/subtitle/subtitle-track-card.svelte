@@ -108,17 +108,17 @@
 <article
   aria-busy={rowBusy || undefined}
   class={cn(
-    "surface-panel surface-transition p-4 hover:border-input/80",
+    "surface-panel surface-transition p-3 hover:border-input/80 sm:p-4 @min-[60rem]/tracks:flex @min-[60rem]/tracks:items-center @min-[60rem]/tracks:gap-6",
     rowBusy && "is-pending",
     className
   )}
 >
-  <div class="min-w-0 space-y-2">
-    <div class="flex min-w-0 items-start justify-between gap-3">
-      <div class="flex min-w-0 flex-1 items-start gap-2.5">
+  <div class="min-w-0 flex-1 space-y-2">
+    <div class="flex min-w-0 items-start justify-between gap-3 @min-[60rem]/tracks:justify-start">
+      <div class="flex min-w-0 flex-1 items-start gap-2.5 @min-[60rem]/tracks:flex-initial">
         <Captions class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <p
-          class="min-w-0 flex-1 break-all text-sm font-medium leading-snug text-foreground"
+          class="min-w-0 flex-1 wrap-anywhere text-sm font-medium leading-snug text-foreground"
           title={subtitle.fileName || undefined}
         >
           {subtitle.fileName}
@@ -129,7 +129,7 @@
       </Badge>
     </div>
 
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-xs text-muted-foreground">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6 text-xs text-muted-foreground sm:gap-x-4">
       <span class="inline-flex items-center gap-1.5 font-medium text-foreground" title={subtitle.language || undefined}>
         <Languages class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
         {subtitleLanguageDisplayText(subtitle.language, i18n.t)}
@@ -145,7 +145,7 @@
     </div>
   </div>
 
-  <div class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+  <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border/70 pt-2.5 sm:mt-3.5 sm:pt-3 @min-[60rem]/tracks:mt-0 @min-[60rem]/tracks:max-w-[58%] @min-[60rem]/tracks:justify-end @min-[60rem]/tracks:border-t-0 @min-[60rem]/tracks:pt-0">
     <input
       bind:this={replaceInputEl}
       type="file"
@@ -224,7 +224,7 @@
       type="button"
       variant="ghost"
       size="sm"
-      class="ml-auto hidden h-8 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted sm:inline-flex"
+      class="ml-auto hidden h-8 @min-[60rem]/tracks:ml-1 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted sm:inline-flex"
       disabled={busy || rowBusy}
       onclick={onDelete}
     >

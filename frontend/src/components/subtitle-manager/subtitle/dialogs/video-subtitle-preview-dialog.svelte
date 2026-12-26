@@ -191,7 +191,7 @@
     { value: "__none__", label: i18n.t("playback.noSubtitle") },
     ...subtitles.map((sub) => ({
       value: sub.id,
-      label: `${subtitleLanguageDisplayText(sub.language, i18n.t)} · ${sub.fileName}`
+      label: `${subtitleLanguageDisplayText(sub.language, i18n.t)}: ${sub.fileName}`
     }))
   ]);
 </script>
@@ -214,7 +214,12 @@
           <span>{i18n.t("playback.subtitleTrack")}</span>
         </span>
         <Select value={selectedSubtitleId} onValueChange={(value) => (selectedSubtitleId = value)} items={subtitleItems}>
-          <SelectTrigger class="min-w-0 flex-1 sm:max-w-[22rem]" size="sm">
+          <SelectTrigger
+            class="min-w-0 flex-1 sm:max-w-[22rem]"
+            size="sm"
+            aria-label={i18n.t("playback.subtitleTrack")}
+            title={selectedSubtitle?.fileName}
+          >
             <SelectValue placeholder={i18n.t("playback.noSubtitle")} />
           </SelectTrigger>
           <SelectContent>
@@ -245,13 +250,13 @@
 
       <div class="relative min-h-0 flex-1 overflow-hidden bg-black">
         {#if streamStatus === "loading" || streamStatus === "idle"}
-          <div class="flex h-full min-h-[16rem] items-center justify-center">
+          <div class="flex h-full items-center justify-center">
             <InlinePending label={i18n.t("playback.streamLoading")} />
           </div>
         {/if}
         {#if streamStatus === "error"}
-          <div class="flex h-full min-h-[16rem] flex-col items-center justify-center gap-2 p-6 text-center">
-            <div class="surface-status-destructive max-w-lg space-y-1.5 rounded-xl border px-4 py-3 text-sm">
+          <div class="flex h-full flex-col items-center overflow-y-auto p-5 text-center">
+            <div class="surface-status-destructive my-auto max-w-lg space-y-1.5 wrap-anywhere rounded-xl border px-4 py-3 text-sm">
               <p>
                 {isUnplayableStreamError
                   ? i18n.t("playback.streamUnplayable")

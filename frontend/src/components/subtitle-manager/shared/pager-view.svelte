@@ -85,7 +85,7 @@
   <div
     class={cn(
       showFloating
-        ? "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        ? "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:px-4 md:pb-[max(1rem,env(safe-area-inset-bottom))]"
         : "flex shrink-0 justify-center px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     )}
   >
@@ -93,7 +93,7 @@
       <nav
         aria-label={i18n.t("pager.summary", { page: pager.page, totalPages, total: pager.total })}
         class={cn(
-          "pointer-events-auto inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-1.5",
+          "pointer-events-auto inline-flex max-w-full items-center gap-1 rounded-full border border-border px-1.5 py-1.5",
           showFloating ? "bg-card shadow-[var(--shadow-card)]" : "bg-surface-subtle"
         )}
       >
@@ -110,7 +110,7 @@
           <ChevronLeft class="h-4 w-4" aria-hidden="true" />
         </Button>
 
-        <span class="px-2 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
+        <span class="whitespace-nowrap px-1 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
           {pager.page} / {totalPages}
         </span>
 
@@ -177,7 +177,7 @@
 
         {#if shouldShowTotal}
           <span class="mx-0.5 h-4 w-px shrink-0 bg-border" aria-hidden="true"></span>
-          <span class="whitespace-nowrap pl-1.5 pr-2.5 font-mono text-xs text-muted-foreground tabular-nums">
+          <span class="min-w-0 truncate pl-1.5 pr-2.5 font-mono text-xs text-muted-foreground tabular-nums" title={totalLabel}>
             {totalLabel}
           </span>
         {/if}

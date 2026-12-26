@@ -42,7 +42,7 @@
       "surface-transition focus-ring inline-flex items-center justify-center",
       isStatus
         ? "h-7 w-7 rounded-full hover:bg-surface-subtle"
-        : "ui-control h-5 w-5 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground",
+        : "ui-control h-5 w-5 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:focus-visible:-outline-offset-8",
       open && (isStatus ? "bg-surface-subtle" : "bg-muted text-foreground"),
       className
     )}
@@ -60,13 +60,14 @@
       onOpenAutoFocus={(event) => event.preventDefault()}
       class={cn(
         "z-[200] rounded-xl border border-border bg-popover px-3 text-left text-xs font-normal text-popover-foreground shadow-[var(--shadow-menu)]",
-        isStatus ? "w-max max-w-none py-2 leading-none" : "max-w-[min(20rem,calc(100%-1rem))] py-2.5 leading-relaxed"
+        "max-w-[min(20rem,92vw)] max-h-[var(--bits-floating-available-height)] overflow-y-auto wrap-anywhere leading-relaxed",
+        isStatus ? "py-2" : "py-2.5"
       )}
     >
       {#if children}
         {@render children()}
       {:else}
-        <p class={isStatus ? "whitespace-nowrap" : "whitespace-pre-wrap"}>{text}</p>
+        <p class="whitespace-pre-wrap">{text}</p>
       {/if}
     </PopoverPrimitive.Content>
   </PopoverPrimitive.Portal>

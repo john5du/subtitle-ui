@@ -58,8 +58,8 @@
 </script>
 
 <div class={cn("surface-panel p-3 sm:p-4", row.status === "skipped" && "opacity-75")}>
-  <div class="flex flex-col gap-3 xl:flex-row xl:gap-0">
-    <div class="min-w-0 space-y-3 xl:flex-1 xl:pr-3">
+  <div class="flex flex-col gap-3 md:flex-row md:gap-0">
+    <div class="min-w-0 space-y-3 md:flex-1 md:pr-3">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
           <p class="break-all text-sm font-semibold">{source.fileName}</p>
@@ -80,12 +80,12 @@
       </div>
     </div>
 
-    <div class="min-w-0 space-y-2 border-t border-border pt-3 xl:w-[320px] xl:shrink-0 xl:border-l xl:border-t-0 xl:pl-3 xl:pt-0">
+    <div class="min-w-0 space-y-2 border-t border-border pt-3 md:w-[320px] md:shrink-0 md:border-l md:border-t-0 md:pl-3 md:pt-0">
       <p class="text-caption font-semibold text-foreground-muted">
         {t("common.episode")}
       </p>
       <Select value={selectValue} onValueChange={(value) => onSelectionChange(row.id, value)} disabled={disabled} items={selectItems}>
-        <SelectTrigger size="sm" class="w-full min-w-0 [&>span]:min-w-0 [&>span]:whitespace-normal [&>span]:line-clamp-none h-auto min-h-9">
+        <SelectTrigger size="sm" aria-label={t("common.episode")} class="h-auto min-h-9 min-w-0 text-left [&>span]:wrap-anywhere [&>span]:whitespace-normal">
           <SelectValue placeholder={t("batch.chooseEpisode")} />
         </SelectTrigger>
         <SelectContent class="max-h-72">
