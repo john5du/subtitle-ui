@@ -12,7 +12,7 @@
 
 <div
   class={cn(
-    "flex items-center justify-between gap-3 px-4 py-2.5 sm:py-3.5",
+    "flex items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-4 lg:py-3.5",
     settingsRowMinClassName,
     !bare && "surface-panel",
     className

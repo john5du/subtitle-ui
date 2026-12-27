@@ -8,7 +8,7 @@
     {
       variants: {
         size: {
-          default: "h-10 px-3 py-2",
+          default: "h-9 px-3 py-1.5 lg:h-10 lg:py-2",
           sm: "h-9 px-3 py-1.5"
         }
       },

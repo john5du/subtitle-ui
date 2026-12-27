@@ -305,6 +305,7 @@ export const enMessages = {
   "tv.videos": "Videos",
   "tv.noSubtitles": "No Subtitles",
   "tv.batchDeleteAction": "Batch delete",
+  "tv.seasonActions": "Season actions",
   "tv.normalizeAction": "Normalize names",
 
   "normalize.title": "Normalize subtitle filenames",

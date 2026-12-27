@@ -368,7 +368,7 @@
     </DialogHeader>
 
     <DialogBody class="gap-3 overflow-hidden px-0 pb-0 sm:px-0 sm:pb-0 [@media(max-height:30rem)]:overflow-y-auto">
-      <div class="flex shrink-0 flex-wrap items-center gap-2 px-5 sm:px-6">
+      <div class="flex shrink-0 flex-wrap items-center gap-2 px-4 sm:px-6">
         <form class="flex w-full gap-2 [@media(max-height:30rem)]:flex-[1_1_17rem]" onsubmit={handleSearchSubmit}>
           <Input
             size="sm"
@@ -440,7 +440,7 @@
 
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden [@media(max-height:30rem)]:flex-none">
         {#if noProviders}
-          <div class="flex flex-1 flex-col items-center justify-center gap-2 px-5 text-center sm:px-6">
+          <div class="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center sm:px-6">
             <p class="text-sm font-medium text-foreground">{i18n.t("download.noProvidersTitle")}</p>
             <p class="max-w-md text-xs leading-relaxed text-muted-foreground">
               {i18n.t("download.noProvidersHint")}
@@ -451,7 +451,7 @@
             <InlinePending label={i18n.t("download.searching")} />
           </div>
         {:else if error}
-          <div class="surface-status-destructive mx-5 overflow-y-auto wrap-anywhere rounded-xl border px-4 py-3 text-sm sm:mx-6">{error}</div>
+          <div class="surface-status-destructive mx-4 overflow-y-auto wrap-anywhere rounded-xl border px-4 py-3 text-sm sm:mx-6">{error}</div>
         {:else if !page || page.items.length === 0}
           <p class="m-auto text-center text-sm text-muted-foreground">
             {i18n.t("common.noSubtitles")}
@@ -466,7 +466,7 @@
                 {const secondaryVersion = $derived(secondaryProviderVersion(item.title, item.version, item.sid))}
                 <li
                   class={cn(
-                    "surface-transition flex flex-col gap-3 px-5 py-3.5 hover:bg-surface-subtle sm:flex-row sm:items-start sm:justify-between sm:px-6",
+                    "surface-transition flex flex-col gap-2 px-4 py-2.5 hover:bg-surface-subtle sm:flex-row sm:gap-3 sm:py-3.5 sm:items-start sm:justify-between sm:px-6",
                     rowDownloading && "is-pending"
                   )}
                 >
@@ -551,7 +551,7 @@
     </DialogBody>
 
     {#if showFallback}
-      <DialogFooter class="flex-col sm:justify-between">
+      <DialogFooter class="max-sm:flex-col max-sm:items-stretch sm:justify-between">
         <span class="shrink-0 text-xs font-medium text-muted-foreground">
           {i18n.t("download.fallbackSection")}
         </span>

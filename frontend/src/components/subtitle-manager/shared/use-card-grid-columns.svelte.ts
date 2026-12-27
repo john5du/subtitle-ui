@@ -8,7 +8,7 @@ export function createCardGridColumns(
   enabled: () => boolean,
   onColumnsChange?: (columns: number) => void
 ) {
-  let columns = $state(0);
+  let columns = $state(2);
   let lastColumns = 0;
 
   $effect(() => {
@@ -17,7 +17,7 @@ export function createCardGridColumns(
     }
 
     const el = getMeasureEl();
-    if (!el || typeof ResizeObserver === "undefined") {
+    if (!el) {
       return;
     }
 
@@ -32,6 +32,9 @@ export function createCardGridColumns(
       onColumnsChange?.(next);
     };
 
+    publish(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+
     const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width ?? el.clientWidth;
       window.clearTimeout(timer);
@@ -40,7 +43,6 @@ export function createCardGridColumns(
     });
 
     observer.observe(el);
-    publish(el.clientWidth);
 
     return () => {
       window.clearTimeout(timer);

@@ -63,7 +63,7 @@
   {/if}
 
   <!-- Mobile-only compact single-row search/sort/refresh bar (desktop controls live in unified top bar) -->
-  <div class="shrink-0 border-b border-border/80 bg-sidebar px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
+  <div class="shrink-0 border-b border-border/80 bg-sidebar px-2.5 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] md:hidden">
     <div class="@container flex w-full items-center gap-1.5">
       <ClearableSearchInput
         value={draftQuery.value}
@@ -93,7 +93,7 @@
 
   <div class="relative flex min-h-0 flex-1 flex-col">
     <ScrollArea bind:viewport={scrollViewport} class="min-h-0 flex-1">
-      <div class={cn("px-3 pt-3 sm:px-6 md:pt-5", hasFloatingCapsule ? "pb-24" : "pb-6")}>
+      <div class={cn("px-2.5 pt-2.5 sm:px-4 sm:pt-3 lg:px-6 lg:pt-5", hasFloatingCapsule ? "pb-16 lg:pb-24" : "pb-6")}>
         {@render children?.()}
       </div>
     </ScrollArea>

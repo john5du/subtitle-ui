@@ -58,7 +58,7 @@
 
   let measureEl = $state<HTMLDivElement | null>(null);
 
-  createCardGridColumns(
+  const grid = createCardGridColumns(
     () => measureEl,
     () => visible,
     (columns) => onPageSizeChange(cardGridPageSize(columns))
@@ -97,7 +97,7 @@
         {pending ? updatingLabel : i18n.t("movie.empty")}
       </EmptyPanel>
     {:else}
-      <div class={CARD_GRID_CLASS}>
+      <div class={CARD_GRID_CLASS} style:--poster-columns={grid.columns}>
         {#each videos as video (video.id)}
           {const title = $derived(video.title || video.fileName || "-")}
           {const subCount = $derived(video.subtitles.length)}

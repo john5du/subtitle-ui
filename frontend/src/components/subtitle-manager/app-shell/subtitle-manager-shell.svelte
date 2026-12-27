@@ -131,10 +131,10 @@
   const navDisabled = $derived(model.subtitleActions.uploading || model.dashboard.pending.tabSwitch);
 </script>
 
-<div class="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-background">
+<div class="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-background pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:pt-[env(safe-area-inset-top)]">
   <!-- Desktop single fused top bar (hidden on mobile; mobile uses bottom tab bar + compact 1-row toolbar) -->
   <header class="relative z-30 hidden shrink-0 border-b border-border bg-sidebar px-4 md:block lg:px-6">
-    <div class="flex h-14 items-center justify-between gap-3">
+    <div class="flex h-12 items-center justify-between gap-2 xl:h-14 xl:gap-3">
       <div class="flex min-w-0 shrink-0 items-center gap-3">
         <a
           href={APP_REPOSITORY_URL}
@@ -483,7 +483,7 @@
   {#if showMobileBottomNav}
     <nav
       aria-label={i18n.t("sidebar.nav")}
-      class="relative z-30 shrink-0 border-t border-border bg-sidebar px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
+      class="relative z-30 shrink-0 border-t border-border bg-sidebar px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <div role="tablist" aria-label={i18n.t("sidebar.nav")} class="grid grid-cols-4 gap-1">
         {#each model.shell.navItems as item (item.key)}
@@ -497,13 +497,13 @@
             disabled={navDisabled}
             onclick={() => void model.shell.switchTab(item.key)}
             class={cn(
-              "focus-ring-inset surface-transition flex min-h-12 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 py-1.5 text-[11px] font-medium leading-none disabled:cursor-not-allowed disabled:opacity-55",
+              "focus-ring-inset surface-transition flex min-h-11 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-1 py-1 text-[11px] font-medium leading-none min-[380px]:flex-row min-[380px]:gap-1.5 min-[380px]:text-xs disabled:cursor-not-allowed disabled:opacity-55",
               active
                 ? "bg-selection text-selection-foreground"
                 : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
             )}
           >
-            <Icon class="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            <Icon class="size-4 shrink-0" aria-hidden="true" />
             <span class="truncate">{item.label}</span>
           </button>
         {/each}

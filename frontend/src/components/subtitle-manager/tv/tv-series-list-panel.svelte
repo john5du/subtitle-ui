@@ -67,7 +67,7 @@
 
   let measureEl = $state<HTMLDivElement | null>(null);
 
-  createCardGridColumns(
+  const grid = createCardGridColumns(
     () => measureEl,
     () => visible,
     (columns) => onPageSizeChange(cardGridPageSize(columns))
@@ -118,7 +118,7 @@
         {/if}
       </EmptyPanel>
     {:else}
-      <div class={CARD_GRID_CLASS}>
+      <div class={CARD_GRID_CLASS} style:--poster-columns={grid.columns}>
         {#each rows as row (row.key)}
           {const displayTitle = $derived(tvSeriesDisplayTitle(row, i18n.locale) || i18n.t("nav.tv"))}
           {const subtitledVideoCount = $derived(Math.max(row.videoCount - row.noSubtitleCount, 0))}

@@ -157,7 +157,7 @@
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "login-error" : undefined}
               placeholder={i18n.t("auth.tokenPlaceholder")}
-              class="h-11 bg-background pl-10 pr-12 font-mono text-sm placeholder:font-sans"
+              class="h-10 lg:h-11 bg-background pl-10 pr-12 font-mono text-sm placeholder:font-sans"
               oninput={(event) => {
                 token = event.currentTarget.value;
                 if (error) {
@@ -198,7 +198,7 @@
         <Button
           type="submit"
           disabled={submitting}
-          class="mt-5 h-11 w-full"
+          class="mt-5 h-10 w-full lg:h-11"
         >
           {#if submitting}
             <SpinnerIcon class="h-4 w-4" />

@@ -45,7 +45,7 @@
         src={posterUrl}
         class="aspect-[2/3] w-full rounded-none border-0"
         imageClass="h-full w-full"
-        sizes="(max-width: 575px) 50vw, (max-width: 767px) 33vw, 220px"
+        sizes="(max-width: 347px) 50vw, (max-width: 523px) 33vw, (max-width: 739px) 25vw, (max-width: 959px) 20vw, 220px"
       />
       <div
         class="poster-scrim pointer-events-none absolute inset-x-0 bottom-0 h-20"
@@ -55,7 +55,7 @@
       <span
         class={cn(
           badgeClass,
-          "absolute right-2 bottom-2 inline-flex max-w-[calc(100%-1rem)] items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium leading-4 tabular-nums"
+          "absolute right-1.5 bottom-1.5 inline-flex max-w-[calc(100%-0.75rem)] items-center whitespace-nowrap rounded-full px-1.5 py-px sm:right-2 sm:bottom-2 sm:px-2.5 sm:py-0.5 font-mono text-[11px] font-medium leading-4 tabular-nums"
         )}
         aria-hidden="true"
       >
@@ -63,9 +63,9 @@
       </span>
     </div>
 
-    <div class="flex w-full min-w-0 flex-col gap-0.5 px-0.5 pt-2">
+    <div class="flex w-full min-w-0 flex-col px-0.5 pt-1.5 lg:gap-0.5 lg:pt-2">
       <p
-        class="line-clamp-2 min-w-0 wrap-anywhere text-sm font-medium leading-5 text-foreground"
+        class="line-clamp-2 min-w-0 wrap-anywhere text-[13px] font-medium leading-[1.3] sm:text-sm sm:leading-5 text-foreground"
         title={title}
       >
         {title || "-"}

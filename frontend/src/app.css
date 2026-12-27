@@ -132,11 +132,6 @@
     animation-fill-mode: both;
   }
 
-  .touch-target {
-    min-height: 2.5rem;
-    min-width: 2.5rem;
-  }
-
   .animate-highlight-flash {
     animation: highlight-flash 400ms var(--motion-ease-soft);
   }
@@ -319,25 +314,28 @@ button:not(.artplayer-app button):not(:disabled):active,
   contain: paint;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 639px), (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]),
   textarea {
     font-size: 1rem;
   }
 }
 
-/* Grow real boxes instead of overlapping invisible touch hit areas. */
-@media (pointer: coarse) {
-  button:not(.artplayer-app button),
-  .ui-control,
-  [role="option"],
-  [role="menuitem"] {
-    min-width: 44px;
-    min-height: 44px;
-  }
+/* A touch floor, not an override: larger targets such as the tab bar still win. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(button:not(.artplayer-app button), .ui-control) {
+      min-width: 2.25rem;
+    }
 
-  .ui-field {
-    min-height: 44px;
+    :where(button:not(.artplayer-app button), .ui-control, .ui-field) {
+      min-height: 2.25rem;
+    }
+
+    [role="option"],
+    [role="menuitem"] {
+      min-height: 2.5rem;
+    }
   }
 }
 

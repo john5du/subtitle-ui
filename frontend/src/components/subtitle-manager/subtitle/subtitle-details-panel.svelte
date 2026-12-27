@@ -172,11 +172,11 @@
         />
 
         {#if hasActionToolbar}
-          <div class="shrink-0 border-b border-border/80 bg-background pb-4">
-            <div class="flex w-full flex-col gap-3">
+          <div class="shrink-0 border-b border-border/80 bg-background pb-2.5 xl:pb-4">
+            <div class="flex w-full flex-col gap-2 xl:gap-3">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5 xl:gap-2">
                     <h3 class="line-clamp-2 min-w-0 wrap-anywhere text-base font-medium text-foreground" title={videoDisplayTitle || undefined}>
                       {videoDisplayTitle}
                     </h3>
@@ -199,7 +199,7 @@
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 xl:gap-2">
                 {#if canAutoDownload}
                   <Button
                     type="button"
@@ -277,7 +277,7 @@
 
         <div class={cn("min-h-0 flex-1 overflow-hidden", flashSubtitleList && "animate-highlight-flash")}>
           <ScrollArea class="h-full" viewportClass="overscroll-auto">
-            <div class="space-y-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <div class="@container/tracks space-y-2 pt-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] xl:space-y-3 xl:pt-4">
               {#if selectedVideo.subtitles.length === 0}
                 <EmptyPanel class="min-h-0 px-6 py-10" padded={false}>
                   {i18n.t("common.noSubtitles")}

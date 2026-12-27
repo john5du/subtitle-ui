@@ -31,7 +31,7 @@ The locked system. Every Hallmark run reads this first and screens share it. Cha
 Semantic status hues (`--color-success`, `--color-warning`, `--color-error`, `--color-info`), spacing, fixed 1.2 app type scale, easings, durations, and z-layers live in `frontend/src/tokens.css`.
 
 ## Controls
-- Primary: solid `--color-accent` fill with `--color-accent-ink` · `--radius-pill` · `36px` toolbar / `40px` default (`44px` on coarse pointers)
+- Primary: solid `--color-accent` fill with `--color-accent-ink` · `--radius-pill` · `36px` toolbar / `36px` default (`40px` at `lg+`). Touch targets: `36px` minimum for controls, `40px` for menu options, `44px` for bottom navigation.
 - Secondary: `1px` `--color-input-edge` outline or quiet ghost · `--radius-pill` · same height
 - Inputs & selects: `1px` `--color-input-edge` border · `8px` radius (`rounded-lg`) · inset instant `:focus-visible` ring (never fades)
 - Badges: `--radius-pill`, sentence/natural case (never small uppercase), solid high-contrast poster corner chips (no backdrop blur)

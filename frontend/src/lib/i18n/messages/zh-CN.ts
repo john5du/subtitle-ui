@@ -307,6 +307,7 @@ export const zhCNMessages: MessageDictionary = {
   "tv.videos": "视频数",
   "tv.noSubtitles": "无字幕",
   "tv.batchDeleteAction": "批量删除",
+  "tv.seasonActions": "整季操作",
   "tv.normalizeAction": "规范化文件名",
 
   "normalize.title": "规范化字幕文件名",

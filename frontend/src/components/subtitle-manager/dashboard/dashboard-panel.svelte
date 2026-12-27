@@ -149,15 +149,15 @@
 
 <div class="flex h-full min-h-0 flex-col bg-background">
   <div class="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 sm:gap-8 pt-[max(1.25rem,env(safe-area-inset-top))] pb-6 sm:px-6 md:py-8">
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-4 sm:gap-5 sm:px-4 md:py-5 lg:gap-8 lg:px-6 lg:py-8">
       <!-- Screening-room Index Band: Header + Ruled Figures -->
       <section class="surface-panel spore-grained overflow-hidden">
-        <div class="flex flex-col gap-3 border-b border-border p-4 sm:gap-4 sm:py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div class="min-w-0 space-y-1.5">
-            <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-border p-3 sm:flex sm:justify-between sm:gap-4 sm:p-4 lg:px-6 lg:py-5">
+          <div class="min-w-0 max-sm:contents sm:space-y-1.5">
+            <h1 class="min-w-0 break-words font-display text-xl font-semibold text-foreground sm:text-2xl lg:text-3xl">
               {i18n.t("overview.title")}
             </h1>
-            <div role="status" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div role="status" class="col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span class="inline-flex items-center gap-1.5 font-medium text-foreground">
                 {#if scanning}
                   <SpinnerIcon class="h-3.5 w-3.5 text-info" />
@@ -176,14 +176,14 @@
               {/if}
             </div>
             {#if scanError}
-              <p role="alert" class="surface-status-destructive wrap-anywhere rounded-lg border px-3 py-2 text-xs leading-relaxed">{scanError}</p>
+              <p role="alert" class="surface-status-destructive col-span-full wrap-anywhere rounded-lg border px-3 py-2 text-xs leading-relaxed">{scanError}</p>
             {/if}
           </div>
 
           <Button
             type="button"
             size="sm"
-            class="shrink-0 gap-2 px-5"
+            class="col-start-2 row-start-1 shrink-0 gap-1.5 px-3 text-xs sm:gap-2 sm:text-sm lg:px-5"
             onclick={() => void triggerScan()}
             disabled={operationLocked}
           >
@@ -199,11 +199,11 @@
         <!-- Horizontal ruled figure strip (no icon tiles, no nested cards) -->
         <dl class="grid grid-cols-2 sm:grid-cols-4 [&>div:nth-child(even)]:border-l max-sm:[&>div:nth-child(n+3)]:border-t sm:[&>div:not(:first-child)]:border-l">
           {#each statColumns as stat (stat.label)}
-            <div class="@container flex min-w-0 flex-col justify-between gap-2 border-border p-4 sm:py-5 lg:px-6">
+            <div class="@container flex min-w-0 flex-wrap items-center justify-between gap-1.5 border-border px-3 py-2.5 sm:flex-col sm:items-start sm:p-4 lg:gap-2 lg:px-6 lg:py-5">
               <dt class="text-xs font-medium text-muted-foreground">{stat.label}</dt>
               <dd
                 class={cn(
-                  "font-display text-[clamp(1.25rem,19cqw,2.25rem)] font-semibold leading-none tabular-nums",
+                  "font-display text-xl sm:text-[clamp(1.25rem,19cqw,2.25rem)] font-semibold leading-none tabular-nums",
                   stat.tone === "warning"
                     ? "text-warning-muted"
                     : stat.tone === "accent"
@@ -245,8 +245,8 @@
       {/if}
 
       <!-- Operation Ledger -->
-      <section class="flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <section class="flex flex-col gap-2 lg:gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 lg:gap-3">
           <div class="flex min-w-0 items-baseline gap-2.5">
             <h2 class="min-w-0 break-words text-lg font-medium tracking-tight text-foreground">
               {i18n.t("overview.recentLogs")}
@@ -280,7 +280,7 @@
               type="button"
               variant="outline"
               size="sm"
-              class="h-8 gap-1.5 px-3 text-xs max-sm:w-10 max-sm:px-0"
+              class="h-8 gap-1.5 px-3 text-xs max-sm:w-9 max-sm:px-0"
               title={i18n.t("sidebar.refreshTab", { tab: i18n.t("logs.title") })}
               disabled={pending.logs}
               onclick={() => void onRefreshLogs(logsPager.page || 1)}
@@ -296,7 +296,7 @@
               type="button"
               variant="ghost"
               size="sm"
-              class="h-8 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted max-sm:w-10 max-sm:px-0"
+              class="h-8 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted max-sm:w-9 max-sm:px-0"
               title={i18n.t("dashboard.clearLogs")}
               disabled={clearDisabled}
               onclick={() => (clearDialogOpen = true)}
@@ -312,7 +312,7 @@
             <ul class={cn("divide-y divide-border", pending.logs && "is-pending")}>
               {#each logs as log (log.id)}
                 <li
-                  class="surface-transition flex flex-col gap-1.5 px-4 py-3.5 hover:bg-surface-subtle/50 sm:px-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)_auto] lg:items-center lg:gap-x-5"
+                  class="surface-transition flex flex-col gap-1 px-3 py-2.5 hover:bg-surface-subtle/50 sm:px-4 lg:grid lg:gap-y-1.5 lg:px-6 lg:py-3.5 lg:grid-cols-[13rem_minmax(0,1fr)_auto] lg:items-center lg:gap-x-5"
                 >
                   <div class="flex flex-wrap items-center justify-between gap-2 lg:contents">
                     <div class="flex min-w-0 items-center gap-2">
@@ -328,7 +328,7 @@
                       {formatTime(log.timestamp)}
                     </span>
                   </div>
-                  <div class="min-w-0 space-y-1.5 wrap-anywhere text-xs text-muted-foreground">
+                  <div class="min-w-0 space-y-1 wrap-anywhere text-xs lg:space-y-1.5 text-muted-foreground">
                     <p class="font-mono">{log.targetPath || log.videoId || "-"}</p>
                     {#if log.message}
                       <p>{i18n.t("logs.details", { details: log.message })}</p>

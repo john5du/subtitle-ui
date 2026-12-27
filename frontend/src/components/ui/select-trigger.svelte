@@ -17,7 +17,8 @@
   {...rest}
   class={cn(
     "ui-control surface-transition focus-ring-inset flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-foreground-subtle hover:bg-surface-subtle/40 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-55 [&>span]:min-w-0 [&>span]:truncate",
-    size === "sm" ? "h-9 py-1.5" : "h-10 py-2",
+    "h-9 py-1.5",
+    size === "default" && "lg:h-10 lg:py-2",
     className
   )}
 >

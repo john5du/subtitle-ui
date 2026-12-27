@@ -6,10 +6,12 @@ Authoritative implementation contract for shared control density, responsive glo
 
 | Density | Height | Prefer | Use when |
 |---------|--------|--------|----------|
-| **default** | `h-10` | `Button` default / `size="icon"`; `Input` / `SelectTrigger` default | Primary form fields, login, dialog primary CTA row |
+| **default** | `h-9` → `lg:h-10` | `Button` / `Input` / `SelectTrigger` default | Form fields, dialog primary CTA row |
 | **toolbar** | `h-9` (or `h-8` in compact headers) | `Button size="icon-sm"` / `size="sm"`; `Input size="sm"`; `SelectTrigger size="sm"` | Top bar, filter bars, settings rows, detail action bars |
-| **row-action** | `h-10` → `sm:h-8` | `rowActionIconClassName` from `control-sizes.ts`, or `Button size="sm"` with icon + label | Subtitle track cards, touch-friendly row ops |
+| **row-action** | `h-9` → `sm:h-8` | `rowActionIconClassName` from `control-sizes.ts`, or `Button size="sm"` with icon + label | Subtitle track cards, touch-friendly row ops |
 | **micro** | `h-7`–`h-8` | One-off with clear context | Pager jump input, status pills, tertiary ghost |
+
+On coarse pointers use real hit areas: a `36px` floor for compact controls, `40px` for menu items and options, `44px` for bottom navigation. Keep text entry at `16px` on phones and touch devices to avoid focus zoom.
 
 Do **not** sprinkle raw `className="h-9 w-9"` / `className="h-9"` when a size prop exists.
 
@@ -17,18 +19,18 @@ Tokens: `frontend/src/components/ui/control-sizes.ts`
 
 ```ts
 rowActionIconClassName
-settingsRowMinClassName  // min-h-[56px]
+settingsRowMinClassName  // min-h-12 lg:min-h-14
 ```
 
 ## Global navigation
 
 Implemented in `frontend/src/components/subtitle-manager/app-shell/subtitle-manager-shell.svelte`:
 
-- **Desktop (`md+`) — Single 56px fused top bar** (`bg-sidebar border-b border-border`):
+- **Tablet and desktop (`md+`) — Single 48px fused top bar (56px at `xl+`)** (`bg-sidebar border-b border-border`):
   - **Left**: Brand icon + `Subtitle UI vX.Y.Z` (`lg+`) and 4 pill navigation tabs (`tv`, `movie`, `dashboard` overview, `settings`) with labels and no inline counts. Icons appear from `960px` to leave room for search on tablets.
   - **Right**: When viewing a poster wall, hosts compact inline Search (`ClearableSearchInput`), Sort (`LibrarySortControl`), and Refresh beside Theme switcher and Sign out. On detail, Overview, and Settings views, collapses cleanly to Theme switcher + Sign out.
 - **Mobile (`< md`) — Bottom tab bar + 1-row library bar**:
-  - Bottom fixed flex tab bar (`grid-cols-4`, hidden when a full-screen movie or TV detail view is open) carries the 4 primary destinations with `48px` touch targets and safe-area bottom inset.
+  - Bottom fixed flex tab bar (`grid-cols-4`, hidden when a full-screen movie or TV detail view is open) carries the 4 primary destinations with `44px` touch targets and safe-area bottom inset. Labels sit below the icons on narrow phones and beside them from `380px`.
   - Sign out is also exposed inside Settings → General → System so mobile users have a clear sign-out path.
 - Switching top-level tabs automatically closes any open movie or TV detail view.
 
@@ -48,20 +50,20 @@ Movie and TV series libraries render as full-width 2:3 poster walls sharing chro
 
 - Feature panels (`movie-list-panel.svelte`, `tv-series-list-panel.svelte`) share canonical sort options from `shared/library-sort-control.ts` and only supply poster card props and empty states.
 - On `md+`, search/sort/refresh live in the single fused top bar (`LibraryListShell` renders no second desktop header); on `< md`, `LibraryListShell` renders one compact single-row bar (`[Search] [Sort] [Order] [Refresh]`). The sort field collapses to an icon with an accessible label when its toolbar is narrow.
-- The poster grid fits at least two columns, then adds columns at a `176px` minimum with a `12px` gap. Keep `cardGridColumnsFromWidth` in sync with the CSS so page sizes fill complete rows.
+- The poster grid starts at two columns and reaches 3/4/5/6 columns at 328/504/708/924px of **available content width**. Larger grids use a `176px` minimum. `cardGridColumnsFromWidth` drives both `--poster-columns` and page size to keep rows complete.
 - Poster cards display solid high-contrast semantic status pills (`default` / `warning` for missing subtitles / `success` for complete TV series) with a single `-2px` container lift on hover.
-- Pagination and total count float centered over the bottom of the poster wall (`PagerView variant="floating"`, solid elevated `bg-card` capsule: shows pagination controls + hairline divider + total count on multi-page views, a compact total-count pill on single-page views when `total > 0`, and hides when empty; scroll container reserves `pb-24` whenever the capsule is visible).
+- Pagination and total count float centered over the bottom of the poster wall (`PagerView variant="floating"`, solid elevated `bg-card` capsule: shows pagination controls + hairline divider + total count on multi-page views, a compact total-count pill on single-page views when `total > 0`, and hides when empty; scroll container reserves `pb-16 lg:pb-24` whenever the capsule is visible). Above seven pages, the current page is editable on phones as well.
 
 ## Full-workspace detail views
 
 Movie and TV details render directly inside the main workspace (keeping the underlying poster wall mounted with `hidden` so scroll and pagination state are preserved on return):
 
-- **Shared alignment**: Both detail views open with a solid elevated `bg-card` header band (`border-b border-border`) whose inner content aligns to `mx-auto w-full max-w-6xl px-4 sm:px-6`.
+- **Shared alignment**: Both detail views open with a solid elevated `bg-card` header band (`border-b border-border`) whose inner content aligns to `mx-auto w-full max-w-6xl px-3 sm:px-4 xl:px-6`. From `sm` to below `xl`, the back arrow and external links flank the media identity.
 - **Keyboard return**: Both detail views support `Esc` to return to the library, safely guarded so it never triggers while uploading, typing in an input, or when a modal/listbox/menu is open.
-- **Movie detail** (`movie/movie-subtitle-drawer.svelte`): Header band with back button, poster, metadata, external IMDb/TMDb links, labeled action bar (`SubHD 搜索`, `上传字幕`, `播放预览`, `规范化文件名`), and `SubtitleTrackCard` list. Use two action columns on narrow screens; move track actions alongside file metadata when the track container reaches `60rem`.
+- **Movie detail** (`movie/movie-subtitle-drawer.svelte`): Header band with back button, poster, metadata, external IMDb/TMDb links, labeled action bar (`SubHD 搜索`, `上传字幕`, `播放预览`, `规范化文件名`), and `SubtitleTrackCard` list. Use two action columns on narrow screens. In both movie and TV track lists, keep preview and replace visible; show the other actions in the overflow menu below `34rem` of **track container width**, inline from `34rem`, and alongside file metadata from `60rem`.
 - **TV detail** (`tv/tv-subtitle-drawer.svelte` + `tv/tv-subtitle-management-panel.svelte` + `tv/batch/`):
-  - Unified header + Season Control Bar (scrolls when height is limited; use `<Select>` for multiple seasons on phones and for more than six seasons elsewhere, pills otherwise, `单集管理 / 整季匹配` segmented toggle, `规范化文件名` & `批量删除` actions).
-  - **Single-episode mode**: Two-column desktop split (`@container (min-width: 900px)`) with an elevated `surface-panel` episode rail (`w-[296px] xl:w-[324px]`, Sonarr completeness badge at top) and embedded `SubtitleDetailsPanel` on the right.
+  - Unified header + Season Control Bar (scrolls when height is limited; use `<Select>` for multiple seasons below `xl` and for more than six seasons elsewhere, pills otherwise). Keep `单集管理 / 整季匹配` visible. Below `md`, move `规范化文件名` and `批量删除` to the header’s `整季操作` menu.
+  - **Single-episode mode**: Use tabs below `700px` of measured workspace width. At `700px` and above, show two columns with a `surface-panel` episode rail (`w-60 lg:w-[296px] xl:w-[324px]`, Sonarr completeness badge at top) and embedded `SubtitleDetailsPanel` on the right.
   - **Season-batch mode**: Full-workspace `TvSeasonBatchUploadWorkspace` with sticky bottom action bar (no modal wrapper).
 
 ## Overview & Settings
@@ -78,13 +80,13 @@ Movie and TV details render directly inside the main workspace (keeping the unde
 ## Empty & settings rows
 
 - **`EmptyPanel`** (`shared/empty-panel.svelte`) — centered muted empty state; `padded` caps the minimum height at `45dvh`. Pass `onClearSearch` for an empty filtered library.
-- **`SettingsActionRow`** (`shared/settings-action-row.svelte`) — label + trailing controls (`px-4 py-2.5 sm:py-3.5`); pass `bare` inside a divided `surface-panel`.
+- **`SettingsActionRow`** (`shared/settings-action-row.svelte`) — label + trailing controls (`px-3 py-1.5 sm:px-4 lg:py-3.5`); pass `bare` inside a divided `surface-panel`.
 
 ## Checklist (new UI)
 
 1. Use `size="sm"` / `size="icon-sm"` props instead of raw `h-9` classes.
 2. Prefer tonal surface contrast and whitespace over extra divider lines; use `--border` (translucent hairline) sparingly.
-3. Align full-page workspace views to `mx-auto w-full max-w-6xl px-4 sm:px-6` and apply `[scrollbar-gutter:stable]` on scrollable pages with dynamic content height.
+3. Align full-page workspace views to `mx-auto w-full max-w-6xl` with `px-3 sm:px-4` compact gutters and `px-6` on desktop. Apply `[scrollbar-gutter:stable]` on scrollable pages with dynamic content height.
 4. Compose `LibraryListShell` for any media poster wall; do not fork toolbar or floating pager.
 5. Use `DialogContent size="sm|md|lg|xl"` + `DialogTitleWithHelp` for modal dialogs (`frontend-dialogs.md`).
 6. Use `EmptyPanel` for empty states where the pattern fits.

@@ -42,7 +42,7 @@
       "surface-transition focus-ring inline-flex items-center justify-center",
       isStatus
         ? "h-7 w-7 rounded-full hover:bg-surface-subtle"
-        : "ui-control h-5 w-5 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:focus-visible:-outline-offset-8",
+        : "ui-control h-5 w-5 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:focus-visible:-outline-offset-2",
       open && (isStatus ? "bg-surface-subtle" : "bg-muted text-foreground"),
       className
     )}

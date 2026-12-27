@@ -77,7 +77,7 @@
     className
   }: TvSubtitleManagementPanelProps = $props();
 
-  const WIDE_WORKSPACE_MIN_WIDTH = 900;
+  const WIDE_WORKSPACE_MIN_WIDTH = 700;
 
   const i18n = useI18n();
   let workspaceEl = $state<HTMLDivElement | null>(null);
@@ -354,7 +354,7 @@
 {#snippet episodesPane()}
   <div class="flex h-full min-h-0 flex-col">
     <!-- Compact episode list header + Sonarr completeness -->
-    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 px-4 py-3">
+    <div class="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border/80 px-3 py-1.5 xl:px-4 xl:py-3">
       <div class="flex items-center gap-2">
         <span class="text-xs font-semibold text-foreground">{i18n.t("tv.episodesHeading")}</span>
         <span class="font-mono text-xs text-muted-foreground tabular-nums">
@@ -402,12 +402,12 @@
 
     <div class="relative min-h-0 flex-1 overflow-hidden">
       <ScrollArea class={cn("h-full", episodesPending && "is-pending")} viewportClass="overscroll-auto">
-        <ul class="space-y-1 p-2.5">
+        <ul class="space-y-0.5 p-1.5 xl:space-y-1 xl:p-2.5">
           {#each episodeListItems as item (item.key)}
             {#if item.kind === "missing"}
               <li>
                 <div
-                  class="flex w-full items-center gap-2.5 rounded-lg border border-dashed border-border/70 px-3 py-2.5 text-left opacity-75"
+                  class="flex w-full items-center gap-2.5 rounded-lg border border-dashed border-border/70 px-2 py-1.5 text-left xl:px-3 xl:py-2.5 opacity-75"
                   aria-disabled="true"
                 >
                   <div class="min-w-0 flex-1 space-y-0.5">
@@ -440,7 +440,7 @@
                   onclick={() => handleEpisodeSelect(item.video)}
                   disabled={busy || episodesPending}
                   class={cn(
-                    "focus-ring-inset surface-transition relative w-full rounded-xl px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-55",
+                    "focus-ring-inset surface-transition relative w-full rounded-xl px-2 py-1.5 text-left xl:px-3 xl:py-2.5 disabled:cursor-not-allowed disabled:opacity-55",
                     item.active
                       ? "bg-selection text-selection-foreground"
                       : "bg-transparent hover:bg-surface-subtle",
@@ -525,9 +525,9 @@
 
 <div bind:this={workspaceEl} class={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
   {#if !useWideLayout}
-    <div class="shrink-0 pb-3">
+    <div class="shrink-0 pb-2">
       <Tabs value={activeStep} onValueChange={handleStepChange}>
-        <TabsList class={cn("w-full", variant !== "drawer" && "sm:max-w-[360px]")}>
+        <TabsList class={cn("w-full p-0.5", variant !== "drawer" && "sm:max-w-[360px]")}>
           <TabsTrigger value="episodes" class="h-7 min-w-0 flex-1 px-2">
             {i18n.t("tv.stepEpisodes")}
           </TabsTrigger>
@@ -539,12 +539,12 @@
     </div>
   {/if}
 
-  <div class={cn("flex min-h-0 flex-1 overflow-hidden", useWideLayout ? "flex-row gap-6" : "flex-col")}>
+  <div class={cn("flex min-h-0 flex-1 overflow-hidden", useWideLayout ? "flex-row gap-3 xl:gap-6" : "flex-col")}>
     {#if useWideLayout || activeStep === "episodes"}
       <div
         class={cn(
           "flex h-full min-h-0 flex-col overflow-hidden",
-          useWideLayout ? "surface-panel w-[296px] shrink-0 xl:w-[324px]" : "surface-panel flex-1"
+          useWideLayout ? "surface-panel w-60 shrink-0 lg:w-[296px] xl:w-[324px]" : "surface-panel flex-1"
         )}
       >
         {@render episodesPane()}

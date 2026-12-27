@@ -72,8 +72,7 @@ Tokens live in `dialog-content.svelte` / `alert-dialog-content.svelte` (`dialogS
 - **Body** (`DialogBody`): Required for **md / lg / xl** so content scrolls inside the fixed modal height. Optional for short **sm** forms. Use one scroll viewport: the body for plain text, or a `ScrollArea` for lists with a fixed toolbar. Tables inside that viewport use `containerClass="overflow-visible rounded-none border-0"` so their headers stick to the viewport.
 - **Footer** (`DialogFooter` / `AlertDialogFooter`): Fixed at the bottom of the dialog frame.
   - Order: **Cancel / Close (outline) → primary action**.
-  - Mobile: stacked with primary on top (`flex-col-reverse`).
-  - Desktop: right-aligned row.
+  - Use a right-aligned row, including on mobile. Allow wrapping for longer translated labels and reserve the bottom safe area. The download fallback section keeps its custom layout.
 
 ## Functional help: exclamation + bubble
 

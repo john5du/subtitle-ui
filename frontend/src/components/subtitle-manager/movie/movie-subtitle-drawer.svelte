@@ -69,6 +69,7 @@
   }: MovieSubtitleDrawerProps = $props();
 
   const i18n = useI18n();
+  const movieActionClass = "min-w-0 gap-1.5 px-2 text-xs max-sm:h-auto max-sm:min-h-9 max-sm:whitespace-normal sm:max-md:[&>svg[aria-hidden]]:hidden sm:px-2.5 xl:gap-2 xl:px-4 xl:text-sm";
   const jellyfin = useJellyfinEnabled();
   let downloadDialogOpen = $state(false);
   let normalizeOpen = $state(false);
@@ -193,41 +194,44 @@
   {:else}
     <ScrollArea class="min-h-0 flex-1">
       <div class="pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <!-- Movie identity and actions -->
+        <!-- On tablets the back button, poster, identity and links share the first grid row. -->
         <section class="spore-grained border-b border-border bg-card">
-          <div class="mx-auto w-full max-w-6xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-4 sm:px-6 sm:pt-4 sm:pb-6">
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+          <div class="mx-auto w-full max-w-6xl px-3 pt-[max(0.25rem,env(safe-area-inset-top))] pb-3 sm:px-4 sm:pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3 sm:max-xl:grid sm:max-xl:items-start sm:max-xl:gap-x-3 sm:max-xl:grid-cols-[auto_5rem_minmax(0,1fr)_auto] sm:max-xl:gap-y-2 xl:px-6 xl:pt-4 xl:pb-6">
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-1.5 sm:max-xl:contents xl:mb-4">
               {#if onBack}
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  class="-ml-2 h-8 gap-1.5 px-3 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                  class="-ml-2 h-8 gap-1.5 px-3 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground sm:max-xl:size-9 sm:max-xl:px-0"
+                  title={i18n.t("movie.backToLibrary")}
                   onclick={() => onBack?.()}
                   disabled={uploading}
                 >
                   <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{i18n.t("movie.backToLibrary")}</span>
+                  <span class="sm:max-xl:sr-only">{i18n.t("movie.backToLibrary")}</span>
                 </Button>
               {:else}
                 <div></div>
               {/if}
-              <MediaExternalLinks imdbId={selectedVideo.imdbId} tmdbId={selectedVideo.tmdbId} mediaType="movie" />
+              <div class="sm:max-xl:col-start-4 sm:max-xl:row-start-1">
+                <MediaExternalLinks imdbId={selectedVideo.imdbId} tmdbId={selectedVideo.tmdbId} mediaType="movie" />
+              </div>
             </div>
 
-            <div class="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-6">
-              <div class="cinema-poster-frame overflow-hidden rounded-card bg-surface-subtle sm:row-span-2">
+            <div class="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:max-xl:contents xl:grid-cols-[8rem_minmax(0,1fr)] xl:gap-x-6 xl:gap-y-3">
+              <div class="cinema-poster-frame overflow-hidden rounded-card bg-surface-subtle sm:row-span-2 sm:max-xl:col-start-2 sm:max-xl:row-start-1">
                 <PosterThumbnail
                   src={selectedVideo.posterUrl}
                   class="aspect-[2/3] w-full rounded-none border-0"
                   imageClass="h-full w-full"
-                  sizes="(max-width: 639px) 80px, 128px"
+                  sizes="(max-width: 639px) 64px, (max-width: 1279px) 80px, 128px"
                 />
               </div>
 
-              <div class="min-w-0 space-y-2 sm:self-end">
-                <div class="space-y-1.5">
-                  <h1 class="line-clamp-2 min-w-0 wrap-anywhere font-display text-xl font-semibold text-foreground min-[360px]:text-2xl sm:text-3xl" title={selectedMovieTitle}>
+              <div class="min-w-0 space-y-1 sm:max-xl:col-start-3 sm:max-xl:row-start-1 xl:self-end xl:space-y-2">
+                <div class="space-y-1 xl:space-y-1.5">
+                  <h1 class="line-clamp-2 min-w-0 wrap-anywhere font-display text-xl font-semibold text-foreground sm:text-2xl xl:text-3xl" title={selectedMovieTitle}>
                     {selectedMovieTitle}
                   </h1>
                   {#if selectedVideo.originalTitle && !sameDisplayText(selectedVideo.originalTitle, selectedMovieTitle)}
@@ -261,12 +265,12 @@
               </div>
 
               <!-- Primary & Secondary Action Bar -->
-              <div class="col-span-2 grid grid-cols-2 items-center gap-2 max-[900px]:[&>button:last-of-type:nth-child(odd)]:col-span-2 sm:col-span-1 min-[900px]:flex min-[900px]:flex-wrap sm:self-start sm:gap-2.5">
+              <div class="col-span-2 grid grid-cols-2 items-center gap-1.5 max-sm:[&>button:last-of-type:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:self-start sm:max-xl:col-start-3 xl:col-span-1 xl:gap-2.5">
                 {#if canAutoDownload}
                   <Button
                     type="button"
                     size="sm"
-                    class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                    class={movieActionClass}
                     disabled={busy}
                     onclick={() => (downloadDialogOpen = true)}
                   >
@@ -283,7 +287,7 @@
                   type="button"
                   size="sm"
                   variant={canAutoDownload ? "outline" : "default"}
-                  class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                  class={movieActionClass}
                   disabled={uploadDisabled}
                   onclick={workflow.openUploadPicker}
                 >
@@ -300,7 +304,7 @@
                     type="button"
                     size="sm"
                     variant="outline"
-                    class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                    class={movieActionClass}
                     disabled={busy || !selectedVideo}
                     onclick={() => (playPreviewOpen = true)}
                   >
@@ -313,7 +317,7 @@
                   type="button"
                   size="sm"
                   variant="outline"
-                  class="min-w-0 gap-1.5 px-1.5 text-xs max-sm:whitespace-normal sm:gap-2 sm:px-4 sm:text-sm"
+                  class={movieActionClass}
                   disabled={busy || !selectedVideo || selectedVideo.subtitles.length === 0}
                   onclick={() => {
                     if (!selectedVideo) return;
@@ -338,8 +342,8 @@
         </section>
 
         <!-- Subtitle Tracks Body -->
-        <div class="mx-auto w-full max-w-6xl space-y-3 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-6">
-          <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/80 pb-3">
+        <div class="mx-auto w-full max-w-6xl space-y-2.5 px-3 py-3 sm:px-4 xl:space-y-4 xl:px-6 xl:py-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-border/80 pb-2 xl:pb-3">
             <h2 class="min-w-0 break-words text-base font-medium text-foreground">
               {i18n.t("details.externalSubtitles")}
               <span class="ml-2 font-mono text-xs font-normal text-muted-foreground tabular-nums">
@@ -356,7 +360,7 @@
               {i18n.t("common.noSubtitles")}
             </EmptyPanel>
           {:else}
-            <div class="@container/tracks space-y-3">
+            <div class="@container/tracks space-y-2 xl:space-y-3">
               {#each selectedVideo.subtitles as subtitle (subtitle.id)}
                 {const deletePending = $derived(
                   subtitleAction?.kind === "delete" && subtitleAction.subtitleId === subtitle.id

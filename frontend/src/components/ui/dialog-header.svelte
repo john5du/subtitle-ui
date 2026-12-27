@@ -8,7 +8,7 @@
 <div
   {...rest}
   class={cn(
-    "relative flex min-h-14 shrink-0 flex-col justify-center space-y-1 border-b border-border bg-sidebar px-5 py-2 text-left sm:px-6 sm:py-3",
+    "relative flex min-h-12 shrink-0 flex-col justify-center space-y-1 border-b border-border bg-sidebar px-4 py-1.5 text-left sm:min-h-14 sm:px-6 sm:py-3",
     className
   )}
 >

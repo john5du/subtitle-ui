@@ -79,10 +79,10 @@
 
 <div class="flex h-full min-h-0 flex-col bg-background">
   <div bind:this={scroller} class="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 sm:gap-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-6 sm:px-6 md:py-8">
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-4 sm:gap-4 sm:px-4 md:py-5 lg:gap-6 lg:px-6 lg:py-8">
       <!-- Page Header -->
       <div class="lg:border-b lg:border-border/80 lg:pb-4">
-        <h1 class="min-w-0 break-words font-display text-2xl font-semibold text-foreground sm:text-3xl">
+        <h1 class="min-w-0 break-words font-display text-xl font-semibold text-foreground sm:text-2xl lg:text-3xl">
           {i18n.t("nav.settings")}
         </h1>
       </div>
@@ -142,7 +142,7 @@
           {/each}
         </div>
 
-        <div class="min-w-0 max-w-3xl flex-1 animate-fade-in-fast space-y-6 sm:space-y-8 sm:pb-10">
+        <div class="min-w-0 max-w-3xl flex-1 animate-fade-in-fast space-y-4 sm:space-y-5 lg:space-y-8 lg:pb-10">
           {#if activeTab === "general"}
             <section class="space-y-3">
               <div class="space-y-1">

@@ -5,6 +5,6 @@
   let { class: className, children, ...rest }: HTMLAttributes<HTMLDivElement> & { children?: Snippet } = $props();
 </script>
 
-<div {...rest} class={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5", className)}>
+<div {...rest} class={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 sm:px-6 sm:py-5", className)}>
   {@render children?.()}
 </div>

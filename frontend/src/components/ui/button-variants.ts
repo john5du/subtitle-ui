@@ -13,7 +13,7 @@ export const buttonVariants = cva(
         link: "rounded-sm border-transparent text-foreground underline-offset-4 hover:underline"
       },
       size: {
-        default: "min-h-10 px-4 py-2",
+        default: "min-h-9 px-3 py-1.5 lg:min-h-10 lg:px-4 lg:py-2",
         sm: "h-9 px-4",
         lg: "h-11 px-7",
         icon: "h-10 w-10",

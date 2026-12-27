@@ -63,7 +63,7 @@
 </script>
 
 <div class="shrink-0 border-t border-border bg-sidebar">
-  <div class="mx-auto grid w-full max-w-6xl grid-cols-2 items-end gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:flex-wrap sm:gap-3 sm:px-6">
+  <div class="mx-auto grid w-full max-w-6xl grid-cols-2 items-end gap-2 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:flex sm:flex-wrap sm:px-4 xl:gap-3 xl:px-6 xl:py-3">
     <div class="contents">
       {#if showBatchLanguageSelector}
         <div class="min-w-0 space-y-1.5 sm:w-[170px]">
@@ -131,7 +131,7 @@
         <Button
           type="button"
           size="sm"
-          class="px-2 max-sm:h-auto max-sm:min-h-10 max-sm:w-full max-sm:whitespace-normal sm:px-4"
+          class="px-2 max-sm:h-auto max-sm:min-h-9 max-sm:w-full max-sm:whitespace-normal sm:px-4"
           disabled={busy || batchPreparing || batchSummary.mapped === 0 || (sourceMode === "provider" && !subhdCacheToken)}
           onclick={() => void submitSeasonBatch()}
         >

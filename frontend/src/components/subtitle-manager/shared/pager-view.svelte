@@ -73,10 +73,10 @@
     }
   }
 
-  function onKeyDown(event: KeyboardEvent) {
+  function onKeyDown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
     if (event.key === "Enter") {
       event.preventDefault();
-      commitJump();
+      event.currentTarget.blur(); // Commit via onblur and dismiss the numeric keyboard.
     }
   }
 </script>
@@ -85,15 +85,15 @@
   <div
     class={cn(
       showFloating
-        ? "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:px-4 md:pb-[max(1rem,env(safe-area-inset-bottom))]"
-        : "flex shrink-0 justify-center px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        ? "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-1.5 sm:px-4 md:pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-[max(1rem,env(safe-area-inset-bottom))]"
+        : "flex shrink-0 justify-center px-2 py-2 lg:px-3 lg:py-3"
     )}
   >
     {#if showPagination}
       <nav
         aria-label={i18n.t("pager.summary", { page: pager.page, totalPages, total: pager.total })}
         class={cn(
-          "pointer-events-auto inline-flex max-w-full items-center gap-1 rounded-full border border-border px-1.5 py-1.5",
+          "pointer-events-auto inline-flex max-w-full items-center gap-1 rounded-full border border-border p-0.5 lg:p-1.5",
           showFloating ? "bg-card shadow-[var(--shadow-card)]" : "bg-surface-subtle"
         )}
       >
@@ -110,9 +110,11 @@
           <ChevronLeft class="h-4 w-4" aria-hidden="true" />
         </Button>
 
-        <span class="whitespace-nowrap px-1 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
-          {pager.page} / {totalPages}
-        </span>
+        {#if totalPages <= 7}
+          <span class="whitespace-nowrap px-1 font-mono text-xs font-medium tabular-nums text-foreground sm:hidden">
+            {pager.page} / {totalPages}
+          </span>
+        {/if}
 
         <div class="hidden items-center gap-0.5 sm:flex">
           {#each pageTokens as token (token)}
@@ -139,13 +141,16 @@
         </div>
 
         {#if totalPages > 7}
-          <div class="hidden items-center gap-1 border-l border-border pl-2 pr-1 md:flex">
+          <div class="flex items-center gap-1 pr-1 sm:border-l sm:border-border sm:pl-2">
             <label class="sr-only" for={jumpInputId}>{jumpAria}</label>
             <Input
               id={jumpInputId}
+              size="sm"
               inputmode="numeric"
+              enterkeyhint="go"
+              onfocus={(event) => event.currentTarget.select()}
               pattern="[0-9]*"
-              class="h-7 w-12 rounded-full border-border bg-background px-1.5 text-center font-mono text-xs"
+              class="h-7 w-12 rounded-full border-border bg-background px-0.5 py-0 text-center font-mono text-xs"
               value={jumpDraft}
               {disabled}
               aria-label={jumpAria}
@@ -159,6 +164,7 @@
               onblur={commitJump}
               onkeydown={onKeyDown}
             />
+            <span class="whitespace-nowrap font-mono text-xs tabular-nums sm:hidden">/ {totalPages}</span>
           </div>
         {/if}
 
@@ -187,7 +193,7 @@
         role="status"
         aria-live="polite"
         class={cn(
-          "pointer-events-auto inline-flex h-9 items-center whitespace-nowrap rounded-full border border-border px-3.5 font-mono text-xs text-muted-foreground tabular-nums",
+          "inline-flex h-7 items-center whitespace-nowrap rounded-full border border-border px-3 lg:h-9 lg:px-3.5 font-mono text-xs text-muted-foreground tabular-nums",
           showFloating ? "bg-card shadow-[var(--shadow-card)]" : "bg-surface-subtle"
         )}
       >
