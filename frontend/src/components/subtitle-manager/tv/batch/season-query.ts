@@ -7,7 +7,7 @@ export function parseSeasonNumber(value: string | undefined) {
   if (!value) {
     return -1;
   }
-  const match = value.match(/(\d{1,2})/);
+  const match = value.match(/(\d{1,4})/);
   if (!match) {
     return -1;
   }
@@ -19,7 +19,7 @@ export function filterVideosForSeason(videos: Video[], season: number) {
     return videos;
   }
   return videos.filter((video) => {
-    const parsed = parseVideoSeasonEpisode(video, season);
+    const parsed = parseVideoSeasonEpisode(video);
     return parsed?.season === season;
   });
 }

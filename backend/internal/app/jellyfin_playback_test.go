@@ -63,7 +63,15 @@ func TestAttachJellyfinPlaybackMatchesLocalAndMappedPath(t *testing.T) {
 	}
 	items := []domain.Video{video}
 	svc.AttachJellyfinPlayback(context.Background(), items)
-	if items[0].Playback == nil || !items[0].Playback.Played || items[0].Playback.InProgress {
+	if !items[0].PlaybackPending || items[0].Playback != nil {
+		t.Fatal("cold cache should return immediately with pending badge")
+	}
+	badges, err := svc.VideoPlayback(t.Context(), []string{videoID})
+	if err != nil || badges[videoID] == nil {
+		t.Fatalf("badge refresh: %v %v", badges, err)
+	}
+	svc.AttachJellyfinPlayback(context.Background(), items)
+	if items[0].PlaybackPending || items[0].Playback == nil || !items[0].Playback.Played || items[0].Playback.InProgress {
 		t.Fatalf("playback=%+v", items[0].Playback)
 	}
 }
@@ -102,7 +110,15 @@ func TestAttachJellyfinPlaybackInProgress(t *testing.T) {
 	video := mustGetVideo(t, svc, videoID)
 	items := []domain.Video{video}
 	svc.AttachJellyfinPlayback(context.Background(), items)
-	if items[0].Playback == nil || items[0].Playback.Played || !items[0].Playback.InProgress {
+	if !items[0].PlaybackPending || items[0].Playback != nil {
+		t.Fatal("cold cache should return immediately with pending badge")
+	}
+	badges, err := svc.VideoPlayback(t.Context(), []string{videoID})
+	if err != nil || badges[videoID] == nil {
+		t.Fatalf("badge refresh: %v %v", badges, err)
+	}
+	svc.AttachJellyfinPlayback(context.Background(), items)
+	if items[0].PlaybackPending || items[0].Playback == nil || items[0].Playback.Played || !items[0].Playback.InProgress {
 		t.Fatalf("playback=%+v", items[0].Playback)
 	}
 }

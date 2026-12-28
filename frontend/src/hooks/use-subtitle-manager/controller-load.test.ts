@@ -112,6 +112,7 @@ describe("library request ordering", () => {
   test("episodes: returning to cached series cancels the other series", async () => {
     const h = harness(); const requests = deferredFetch();
     const first = h.load.requestTvVideosForPath("/tv/A");
+    expect(new URL(requests[0].url, "http://localhost").searchParams.get("seriesKey")).toBe("/tv/A");
     requests[0].reply({ ...page("A"), totalPages: 1 }); await first;
     const stale = h.load.requestTvVideosForPath("/tv/B");
     await h.load.requestTvVideosForPath("/tv/A");
@@ -408,4 +409,32 @@ describe("subtitle provider routing", () => {
     expect(installBody.providerId).toBeUndefined();
     expect(installBody.cacheToken).toBe("cache");
   });
+});
+
+test("playback refresh updates only badges after the list is usable, ignoring superseded responses", async () => {
+  const h = harness();
+  const requests = deferredFetch();
+  const load = h.load.loadMovieVideos();
+  const items = [{ id: "a", playbackPending: true }, { id: "b", playbackPending: true, playback: { played: true } }];
+  requests[0].reply({ items });
+  await load;
+  expect(h.state.pending.movieList).toBe(false);
+  expect(requests[1].url).toContain("/api/videos/playback");
+  h.setters.setMovieVideos((videos) => videos.map((video) => ({ ...video, subtitles: [{ id: "edited" } as Subtitle] })));
+  requests[1].reply({ a: { inProgress: true }, b: null });
+  await Bun.sleep(0);
+  expect(h.state.movieVideos[0].playback?.inProgress).toBe(true);
+  expect(h.state.movieVideos[0].subtitles[0].id).toBe("edited");
+  expect(h.state.movieVideos[1].playback).toBeUndefined();
+
+  const old = h.load.loadMovieVideos({ force: true });
+  requests[2].reply({ items });
+  await old;
+  const newer = h.load.loadMovieVideos({ force: true });
+  requests[4].reply({ items: [{ id: "a" }] });
+  await newer;
+  expect(requests[3].signal?.aborted).toBe(true);
+  requests[3].reply({ a: { played: true } });
+  await Bun.sleep(0);
+  expect(h.state.movieVideos[0].playback).toBeUndefined();
 });

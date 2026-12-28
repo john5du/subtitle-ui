@@ -31,6 +31,8 @@ type Video struct {
 	SeriesOriginalTitle string         `json:"seriesOriginalTitle,omitempty"`
 	SeriesImdbID        string         `json:"seriesImdbId,omitempty"`
 	SeriesTmdbID        string         `json:"seriesTmdbId,omitempty"`
+	Season              *int           `json:"season,omitempty"`
+	Episode             *int           `json:"episode,omitempty"`
 	SeriesKey           string         `json:"-"`
 	SeriesPath          string         `json:"-"`
 	SeriesTitleSortKey  string         `json:"-"`
@@ -41,6 +43,7 @@ type Video struct {
 	ScanFingerprint     string         `json:"-"`
 	Subtitles           []Subtitle     `json:"subtitles"`
 	UpdatedAt           time.Time      `json:"updatedAt"`
+	PlaybackPending     bool           `json:"playbackPending,omitempty"`
 	Playback            *VideoPlayback `json:"playback,omitempty"`
 }
 
@@ -325,6 +328,7 @@ type TVSeriesSummary struct {
 	VideoCount        int    `json:"videoCount"`
 	NoSubtitleCount   int    `json:"noSubtitleCount"`
 	PosterVideoID     string `json:"-"`
+	PosterFingerprint string `json:"-"`
 	PosterURL         string `json:"posterUrl,omitempty"`
 }
 

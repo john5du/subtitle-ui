@@ -465,7 +465,7 @@
                         <PlaybackStatusMark playback={item.video.playback} variant="pill" />
                       </div>
                       <div class={cn("line-clamp-2 break-words text-sm font-medium leading-snug", item.active ? "text-foreground" : "text-foreground/90")}>
-                        {item.video.title || "-"}
+                        {Number.isFinite(item.episode) ? item.video.title || item.video.fileName : item.video.fileName}
                       </div>
                     </div>
                     <div class="shrink-0 pt-0.5 text-right">

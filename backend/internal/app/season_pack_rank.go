@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"subtitle-ui/backend/internal/episode"
 	"subtitle-ui/backend/internal/provider"
 )
 
@@ -117,7 +118,7 @@ func ScoreSubHDSeasonPack(item provider.SearchResult, season int) int {
 			score += 5
 		}
 		// Penalize clear single-episode markers for other episodes.
-		if reSE.MatchString(text) && !strings.Contains(text, "合集") && !strings.Contains(text, "pack") {
+		if episode.HasSeasonEpisodeToken(text) && !strings.Contains(text, "合集") && !strings.Contains(text, "pack") {
 			score -= 2
 		}
 	}

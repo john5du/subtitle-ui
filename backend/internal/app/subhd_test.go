@@ -6,6 +6,7 @@ import (
 
 	"subtitle-ui/backend/internal/archive"
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/episode"
 	"subtitle-ui/backend/internal/provider/subhd"
 )
 
@@ -64,37 +65,37 @@ func TestBuildSubHDSourceDetail(t *testing.T) {
 }
 
 func TestParseSeasonEpisodeNumbers(t *testing.T) {
-	se := parseSeasonEpisodeNumbers("Show.S01E05.chs.srt")
+	se := episode.Parse("Show.S01E05.chs.srt", 0)
 	if se == nil || se.Season != 1 || se.Episode != 5 {
 		t.Fatalf("got %+v", se)
 	}
-	se = parseSeasonEpisodeNumbers("Show.1x02.ass")
+	se = episode.Parse("Show.1x02.ass", 0)
 	if se == nil || se.Season != 1 || se.Episode != 2 {
 		t.Fatalf("got %+v", se)
 	}
 
 	// Episode-only needs default season.
-	if se = parseSeasonEpisodeNumbersWithDefault("01.srt", 1); se == nil || se.Season != 1 || se.Episode != 1 {
+	if se = episode.Parse("01.srt", 1); se == nil || se.Season != 1 || se.Episode != 1 {
 		t.Fatalf("bare 01.srt: got %+v", se)
 	}
-	if se = parseSeasonEpisodeNumbersWithDefault("E02.ass", 2); se == nil || se.Season != 2 || se.Episode != 2 {
+	if se = episode.Parse("E02.ass", 2); se == nil || se.Season != 2 || se.Episode != 2 {
 		t.Fatalf("E02: got %+v", se)
 	}
-	if se = parseSeasonEpisodeNumbersWithDefault("第03集.srt", 1); se == nil || se.Season != 1 || se.Episode != 3 {
+	if se = episode.Parse("第03集.srt", 1); se == nil || se.Season != 1 || se.Episode != 3 {
 		t.Fatalf("chinese ep: got %+v", se)
 	}
-	if se = parseSeasonEpisodeNumbersWithDefault("01.chs.srt", 1); se == nil || se.Season != 1 || se.Episode != 1 {
+	if se = episode.Parse("01.chs.srt", 1); se == nil || se.Season != 1 || se.Episode != 1 {
 		t.Fatalf("01.chs: got %+v", se)
 	}
-	if se = parseSeasonEpisodeNumbersWithDefault("S01/02/xxx.srt", 0); se == nil || se.Season != 1 || se.Episode != 2 {
+	if se = episode.Parse("S01/02/xxx.srt", 0); se == nil || se.Season != 1 || se.Episode != 2 {
 		t.Fatalf("path season+bare ep: got %+v", se)
 	}
 	// Explicit other season must not be rewritten by defaultSeason.
-	if se = parseSeasonEpisodeNumbersWithDefault("Show.S02E01.srt", 1); se == nil || se.Season != 2 || se.Episode != 1 {
+	if se = episode.Parse("Show.S02E01.srt", 1); se == nil || se.Season != 2 || se.Episode != 1 {
 		t.Fatalf("explicit S02: got %+v", se)
 	}
 	// Without default season, bare numbers do not match.
-	if se = parseSeasonEpisodeNumbers("01.srt"); se != nil {
+	if se = episode.Parse("01.srt", 0); se != nil {
 		t.Fatalf("bare without default should be nil, got %+v", se)
 	}
 }
@@ -288,5 +289,19 @@ func TestInferLabelFromSubHD(t *testing.T) {
 	}
 	if got := inferLabelFromSubHD(nil); got != "zh" {
 		t.Fatalf("nil got %q", got)
+	}
+}
+
+func TestPackMappingsUseVideoSeasonNotRequestedSeason(t *testing.T) {
+	season, episodeNumber := 2, 3
+	videos := []domain.Video{
+		{ID: "first", FileName: "02.mkv", Directory: "/Show/Season 1"},
+		{ID: "unknown", FileName: "02.mkv", Directory: "/Show"},
+		{ID: "from-nfo", FileName: "S01E02.mkv", Season: &season, Episode: &episodeNumber},
+	}
+	entries := []archive.Entry{{Path: "02.srt", FileName: "02.srt"}, {Path: "03.srt", FileName: "03.srt"}}
+	mappings, _ := suggestSeasonPackMappings(videos, entries, "any", "any", "", false, 2)
+	if len(mappings) != 1 || mappings[0].VideoID != "from-nfo" || mappings[0].ArchiveEntry != "03.srt" {
+		t.Fatalf("wrong scope: %+v", mappings)
 	}
 }

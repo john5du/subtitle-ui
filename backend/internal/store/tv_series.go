@@ -78,7 +78,8 @@ func (s *Store) ListTVSeriesPage(query string, page int, pageSize int, sortBy st
 	}
 
 	offset := (page - 1) * pageSize
-	listQuery := `SELECT series_key, path, title, original_title, imdb_id, tmdb_id, latest_year, latest_air_date, updated_at, video_count, no_subtitle_count, poster_video_id FROM tv_series` +
+	listQuery := `SELECT series_key, path, title, original_title, imdb_id, tmdb_id, latest_year, latest_air_date, updated_at, video_count, no_subtitle_count, poster_video_id,
+		coalesce((SELECT scan_fingerprint FROM videos WHERE id = tv_series.poster_video_id), '') FROM tv_series` +
 		filterSQL + " " + tvSeriesOrderBy(sortBy, sortOrder) + ` LIMIT ? OFFSET ?`
 	listArgs := append(append([]any{}, filterArgs...), pageSize, offset)
 
@@ -111,6 +112,7 @@ func (s *Store) ListTVSeriesPage(query string, page int, pageSize int, sortBy st
 			&item.VideoCount,
 			&noSubtitle,
 			&posterVideoID,
+			&item.PosterFingerprint,
 		); err != nil {
 			return nil, 0, err
 		}

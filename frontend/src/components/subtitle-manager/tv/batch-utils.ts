@@ -179,7 +179,7 @@ export function formatSeasonEpisodeText(season: number | null, episode: number |
 export function buildSeasonBatchRows(videos: Video[], entries: ZipSubtitleEntry[], defaultSeason = 0) {
   const byEpisode = new Map<string, Video[]>();
   for (const video of videos) {
-    const parsed = parseVideoSeasonEpisode(video, defaultSeason);
+    const parsed = parseVideoSeasonEpisode(video);
     if (!parsed) {
       continue;
     }
@@ -268,7 +268,7 @@ export function buildSeasonBatchRowsFromSubHDSuggestions(
     const videosBySE = new Map<string, Video[]>();
     for (const video of preferences.videos) {
       videosById.set(video.id, video);
-      const parsed = parseVideoSeasonEpisode(video, defaultSeason);
+      const parsed = parseVideoSeasonEpisode(video);
       if (!parsed) {
         continue;
       }

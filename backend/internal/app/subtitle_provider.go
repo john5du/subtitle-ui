@@ -248,7 +248,7 @@ func buildProviderQuery(video domain.Video) string {
 			parts = append(parts, y)
 		}
 	}
-	if episode := parseSeasonEpisodeNumbers(video.FileName); episode != nil {
+	if episode := videoSeasonEpisode(video); episode != nil {
 		parts = append(parts, fmt.Sprintf("S%02dE%02d", episode.Season, episode.Episode))
 	}
 	if len(parts) == 0 {

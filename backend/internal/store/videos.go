@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"strings"
@@ -11,6 +12,14 @@ import (
 )
 
 func (s *Store) ListVideos(query string, mediaType string, directory string, page int, pageSize int, sortBy string, sortOrder string) ([]domain.Video, int, error) {
+	return s.ListFilteredVideos(VideoFilter{Query: query, MediaType: mediaType, Directory: directory}, page, pageSize, sortBy, sortOrder)
+}
+
+type VideoFilter struct {
+	Query, MediaType, Directory, SeriesKey string
+}
+
+func (s *Store) ListFilteredVideos(filter VideoFilter, page, pageSize int, sortBy, sortOrder string) ([]domain.Video, int, error) {
 	if page <= 0 {
 		page = 1
 	}
@@ -21,7 +30,7 @@ func (s *Store) ListVideos(query string, mediaType string, directory string, pag
 		pageSize = 200
 	}
 
-	baseQuery, args, conditions := s.videosSelectQuery(query, mediaType, directory)
+	baseQuery, args, conditions := s.videosSelectQuery(filter)
 
 	countQuery := `SELECT COUNT(1) FROM videos`
 	if len(conditions) > 0 {
@@ -55,32 +64,47 @@ func (s *Store) ListAllVideosMeta(mediaType string) ([]domain.Video, error) {
 }
 
 func (s *Store) listAllVideos(mediaType string, withSubtitles bool) ([]domain.Video, error) {
-	baseQuery, args, _ := s.videosSelectQuery("", mediaType, "")
+	baseQuery, args, _ := s.videosSelectQuery(VideoFilter{MediaType: mediaType})
 	baseQuery += " " + s.buildVideoOrderBy("", "")
 	return s.queryVideosOpt(baseQuery, args, withSubtitles)
 }
 
-func (s *Store) videosSelectQuery(query string, mediaType string, directory string) (string, []any, []string) {
-	baseQuery := `SELECT id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key FROM videos`
+// ListSeriesVideos uses the same key as the paged TV library, without a page limit.
+func (s *Store) ListSeriesVideos(key string, withSubtitles bool) ([]domain.Video, error) {
+	if key == "" {
+		return nil, nil
+	}
+	query, args, _ := s.videosSelectQuery(VideoFilter{MediaType: domain.MediaTypeTV, SeriesKey: key})
+	return s.queryVideosOpt(query+" ORDER BY path", args, withSubtitles)
+}
+
+const selectVideo = `SELECT id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key, season, episode FROM videos`
+
+func (s *Store) videosSelectQuery(filter VideoFilter) (string, []any, []string) {
+	baseQuery := selectVideo
 	args := []any{}
 	conditions := make([]string, 0, 2)
 
-	needle := strings.TrimSpace(strings.ToLower(query))
+	needle := strings.TrimSpace(strings.ToLower(filter.Query))
 	if needle != "" {
 		conditions = append(conditions, `(lower(title) LIKE ? OR lower(original_title) LIKE ? OR lower(series_title) LIKE ? OR lower(series_original_title) LIKE ? OR lower(path) LIKE ?)`)
 		like := "%" + needle + "%"
 		args = append(args, like, like, like, like, like)
 	}
-	typeFilter := normalizeMediaType(mediaType)
+	typeFilter := normalizeMediaType(filter.MediaType)
 	if typeFilter != "" {
 		conditions = append(conditions, `media_type = ?`)
 		args = append(args, typeFilter)
 	}
-	dirFilter := strings.TrimSpace(directory)
-	if dirFilter != "" {
-		normalized := strings.ToLower(strings.ReplaceAll(strings.TrimRight(dirFilter, "/\\"), "\\", "/"))
-		conditions = append(conditions, `(lower(path) LIKE ? OR lower(replace(path, '\', '/')) LIKE ?)`)
-		args = append(args, strings.ToLower(strings.TrimRight(dirFilter, "/\\"))+"%", normalized+"%")
+	if filter.SeriesKey != "" {
+		conditions = append(conditions, "series_key = ?")
+		args = append(args, filter.SeriesKey)
+	}
+	if dir := strings.TrimSpace(filter.Directory); dir != "" {
+		// Match whole directory components. '%' and '_' in titles are literal.
+		prefix := strings.TrimRight(strings.ReplaceAll(dir, "\\", "/"), "/") + "/"
+		conditions = append(conditions, `starts_with(lower(replace(path, '\', '/')), lower(?))`)
+		args = append(args, prefix)
 	}
 	if len(conditions) > 0 {
 		baseQuery += ` WHERE ` + strings.Join(conditions, " AND ")
@@ -119,58 +143,46 @@ func (s *Store) queryVideosOpt(baseQuery string, args []any, withSubtitles bool)
 	return out, nil
 }
 
-func (s *Store) GetVideo(videoID string) (domain.Video, bool, error) {
-	row := s.queryRow(
-		`SELECT id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key FROM videos WHERE id = ?`,
-		videoID,
-	)
+// VideoPaths looks up only the local paths needed for playback badges.
+func (s *Store) VideoPaths(ctx context.Context, ids []string) (map[string]string, error) {
+	paths := make(map[string]string, len(ids))
+	if len(ids) == 0 {
+		return paths, nil
+	}
+	rows, err := s.queryContext(ctx, "SELECT id, path FROM videos WHERE id = ANY(?)", ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, path string
+		if err := rows.Scan(&id, &path); err != nil {
+			return nil, err
+		}
+		paths[id] = path
+	}
+	return paths, rows.Err()
+}
 
-	var (
-		video       domain.Video
-		posterPath  string
-		fileModRaw  string
-		fingerprint string
-		updatedRaw  string
-	)
-	err := row.Scan(
-		&video.ID,
-		&video.Path,
-		&video.Directory,
-		&video.FileName,
-		&video.Title,
-		&video.OriginalTitle,
-		&video.Year,
-		&video.ReleaseDate,
-		&video.ImdbID,
-		&video.TmdbID,
-		&video.MediaType,
-		&video.MetadataSource,
-		&video.SeriesTitle,
-		&video.SeriesOriginalTitle,
-		&video.SeriesImdbID,
-		&video.SeriesTmdbID,
-		&posterPath,
-		&video.FileSize,
-		&fileModRaw,
-		&fingerprint,
-		&updatedRaw,
-		&video.SeriesKey,
-		&video.SeriesPath,
-		&video.SeriesTitleSortKey,
-	)
+// GetPosterSource only loads the fields required for path validation.
+func (s *Store) GetPosterSource(videoID string) (domain.Video, bool, error) {
+	var v domain.Video
+	err := s.queryRow(`SELECT path, directory, file_name, media_type, poster_path FROM videos WHERE id = ?`, videoID).
+		Scan(&v.Path, &v.Directory, &v.FileName, &v.MediaType, &v.PosterPath)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.Video{}, false, nil
+	}
+	return v, err == nil, err
+}
+
+func (s *Store) GetVideo(videoID string) (domain.Video, bool, error) {
+	video, err := scanVideoRow(s.queryRow(selectVideo+" WHERE id = ?", videoID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.Video{}, false, nil
 	}
 	if err != nil {
 		return domain.Video{}, false, err
 	}
-	video.PosterPath = posterPath
-	video.ScanFingerprint = fingerprint
-	if strings.TrimSpace(fileModRaw) != "" {
-		video.FileModTime = parseStoredTime(fileModRaw)
-	}
-	video.UpdatedAt = parseStoredTime(updatedRaw)
-
 	subs, err := s.listSubtitlesByVideoID(video.ID)
 	if err != nil {
 		return domain.Video{}, false, err
@@ -554,7 +566,7 @@ func defaultMediaType(mediaType string) string {
 	return normalized
 }
 
-func scanVideoRow(rows *sql.Rows) (domain.Video, error) {
+func scanVideoRow(rows interface{ Scan(...any) error }) (domain.Video, error) {
 	var (
 		video       domain.Video
 		posterPath  string
@@ -587,6 +599,7 @@ func scanVideoRow(rows *sql.Rows) (domain.Video, error) {
 		&video.SeriesKey,
 		&video.SeriesPath,
 		&video.SeriesTitleSortKey,
+		&video.Season, &video.Episode,
 	); err != nil {
 		return domain.Video{}, err
 	}

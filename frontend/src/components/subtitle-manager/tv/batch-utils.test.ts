@@ -251,3 +251,14 @@ describe("buildSeasonBatchRowsFromSubHDSuggestions", () => {
     ]);
   });
 });
+
+test("season pack defaults only apply to subtitles without a season", () => {
+  const videos = [
+    makeVideo({ id: "first", fileName: "02.mkv", directory: "/tv/Show/Season 1" }),
+    makeVideo({ id: "unknown", fileName: "02.mkv" }),
+    makeVideo({ id: "nfo", fileName: "S01E02.mkv", season: 2, episode: 3 })
+  ];
+  const entries = ["02.srt", "03.srt"].map((name) => makeEntry({ id: name, path: name, fileName: name }));
+  const rows = buildSeasonBatchRows(videos, entries, 2);
+  expect(rows.map((row) => row.autoVideoId)).toEqual(["", "nfo"]);
+});

@@ -2,6 +2,7 @@
   import { LogOut, Monitor, Moon, RefreshCw, Sun, Tv, Film, Activity, Settings } from "@lucide/svelte";
 
   import { APP_REPOSITORY_URL, APP_VERSION } from "@/lib/app-version";
+  import PanelPending from "../shared/panel-pending.svelte";
   import { useI18n } from "@/lib/i18n";
   import { useTheme, type ThemePreference } from "@/lib/theme";
   import type { TvSeriesSummary } from "@/lib/types";
@@ -21,10 +22,7 @@
   import { Button } from "@/components/ui/button";
 
   import type { SubtitleManagerScreenModel } from "../hooks/use-subtitle-manager-screen-model.svelte.ts";
-  import DashboardPanel from "../dashboard/dashboard-panel.svelte";
-  import SettingsPanel from "../settings/settings-panel.svelte";
   import MovieListPanel from "../movie/movie-list-panel.svelte";
-  import MovieSubtitleDrawer from "../movie/movie-subtitle-drawer.svelte";
   import ClearableSearchInput from "../shared/clearable-search-input.svelte";
   import {
     LibrarySortControl,
@@ -34,7 +32,6 @@
   import { SpinnerIcon } from "../shared/pending-state";
   import UploadBlockingOverlay from "../shared/upload-blocking-overlay.svelte";
   import { createDebouncedDraftQuery } from "../shared/use-debounced-draft-query.svelte.ts";
-  import TvSubtitleDrawer from "../tv/tv-subtitle-drawer.svelte";
   import TvSeriesListPanel from "../tv/tv-series-list-panel.svelte";
 
   const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark"];
@@ -329,34 +326,42 @@
     <div class={cn("flex min-h-0 flex-1 flex-col bg-background", showPosterWall && "h-full")}>
       {#if model.shell.activeTab === "dashboard"}
         <div class="min-h-0 flex-1 lg:h-full">
-          <DashboardPanel
-            scanStatus={model.dashboard.scanStatus}
-            directoryScan={model.dashboard.directoryScan}
-            pending={model.dashboard.pending}
-            operationLocked={model.shell.operationLocked}
-            scanPending={model.dashboard.pending.scan}
-            triggerScan={model.shell.triggerScan}
-            logs={model.dashboard.logs}
-            logsPager={model.dashboard.logsPager}
-            logsAction={model.dashboard.logsAction}
-            logActions={model.dashboard.logActions}
-            onSetLogsPage={model.dashboard.setLogsPage}
-            onSetLogsAction={model.dashboard.setLogsAction}
-            onRefreshLogs={model.dashboard.refreshLogs}
-            onClearLogs={model.dashboard.clearLogs}
-            onLogsDialogOpenChange={model.dashboard.setLogsDialogOpen}
-            formatTime={model.dashboard.formatTime}
-          />
+          {#await import("../dashboard/dashboard-panel.svelte")}
+            <PanelPending />
+          {:then { default: DashboardPanel }}
+            <DashboardPanel
+              scanStatus={model.dashboard.scanStatus}
+              directoryScan={model.dashboard.directoryScan}
+              pending={model.dashboard.pending}
+              operationLocked={model.shell.operationLocked}
+              scanPending={model.dashboard.pending.scan}
+              triggerScan={model.shell.triggerScan}
+              logs={model.dashboard.logs}
+              logsPager={model.dashboard.logsPager}
+              logsAction={model.dashboard.logsAction}
+              logActions={model.dashboard.logActions}
+              onSetLogsPage={model.dashboard.setLogsPage}
+              onSetLogsAction={model.dashboard.setLogsAction}
+              onRefreshLogs={model.dashboard.refreshLogs}
+              onClearLogs={model.dashboard.clearLogs}
+              onLogsDialogOpenChange={model.dashboard.setLogsDialogOpen}
+              formatTime={model.dashboard.formatTime}
+            />
+          {/await}
         </div>
       {/if}
 
       {#if model.shell.activeTab === "settings"}
         <div class="min-h-0 flex-1 lg:h-full">
-          <SettingsPanel
-            versionInfo={model.dashboard.versionInfo}
-            {showSignOut}
-            onRequestSignOut={showSignOut && onSignOut ? () => (signOutConfirmOpen = true) : undefined}
-          />
+          {#await import("../settings/settings-panel.svelte")}
+            <PanelPending />
+          {:then { default: SettingsPanel }}
+            <SettingsPanel
+              versionInfo={model.dashboard.versionInfo}
+              {showSignOut}
+              onRequestSignOut={showSignOut && onSignOut ? () => (signOutConfirmOpen = true) : undefined}
+            />
+          {/await}
         </div>
       {/if}
 
@@ -385,26 +390,30 @@
         </div>
         {#if showMovieDetail}
           <div class="flex min-h-0 flex-1 flex-col animate-fade-in-fast lg:h-full">
-            <MovieSubtitleDrawer
-              bind:this={movieDrawer}
-              selectedVideo={model.movie.selectedVideo}
-              emptyText={i18n.t("details.movieEmpty")}
-              onBack={closeMovieDetail}
-              onUpload={model.subtitleActions.uploadSubtitle}
-              onReplace={model.subtitleActions.replaceSubtitle}
-              onConvertSubtitle={model.subtitleActions.convertSubtitleToAss}
-              onOffsetSubtitle={model.subtitleActions.offsetSubtitleTiming}
-              onRemove={model.subtitleActions.removeSubtitle}
-              onPreviewSubtitle={model.subtitleActions.previewSubtitle}
-              onSearchSubHD={model.subtitleActions.searchSubHDSubtitles}
-              onDownloadSubHD={model.subtitleActions.downloadSubHDSubtitle}
-              onRefreshVideo={model.subtitleActions.refreshVideoAfterMutation}
-              formatTime={model.subtitleActions.formatTime}
-              busy={model.subtitleActions.operationLocked}
-              uploading={model.subtitleActions.uploading}
-              uploadingMessage={model.subtitleActions.uploadingMessage}
-              subtitleAction={model.subtitleActions.subtitleAction}
-            />
+            {#await import("../movie/movie-subtitle-drawer.svelte")}
+              <PanelPending />
+            {:then { default: MovieSubtitleDrawer }}
+              <MovieSubtitleDrawer
+                bind:this={movieDrawer}
+                selectedVideo={model.movie.selectedVideo}
+                emptyText={i18n.t("details.movieEmpty")}
+                onBack={closeMovieDetail}
+                onUpload={model.subtitleActions.uploadSubtitle}
+                onReplace={model.subtitleActions.replaceSubtitle}
+                onConvertSubtitle={model.subtitleActions.convertSubtitleToAss}
+                onOffsetSubtitle={model.subtitleActions.offsetSubtitleTiming}
+                onRemove={model.subtitleActions.removeSubtitle}
+                onPreviewSubtitle={model.subtitleActions.previewSubtitle}
+                onSearchSubHD={model.subtitleActions.searchSubHDSubtitles}
+                onDownloadSubHD={model.subtitleActions.downloadSubHDSubtitle}
+                onRefreshVideo={model.subtitleActions.refreshVideoAfterMutation}
+                formatTime={model.subtitleActions.formatTime}
+                busy={model.subtitleActions.operationLocked}
+                uploading={model.subtitleActions.uploading}
+                uploadingMessage={model.subtitleActions.uploadingMessage}
+                subtitleAction={model.subtitleActions.subtitleAction}
+              />
+            {/await}
           </div>
         {/if}
       {/if}
@@ -437,42 +446,46 @@
         </div>
         {#if showTvDetail}
           <div class="flex min-h-0 flex-1 flex-col animate-fade-in-fast lg:h-full">
-            <TvSubtitleDrawer
-              selectedSeries={model.tv.selectedSeries}
-              selectedSeason={model.tv.selectedSeason}
-              seasonOptions={model.tv.seasonOptions}
-              videos={model.tv.videos}
-              seriesVideos={model.tv.seriesVideos}
-              selectedVideo={model.tv.selectedVideo}
-              selectedVideoId={model.tv.selectedVideoId}
-              onSelectVideo={model.tv.selectVideo}
-              onSeasonChange={model.tv.setSelectedSeason}
-              onBack={closeTvDetail}
-              onUpload={model.subtitleActions.uploadSubtitle}
-              onReplace={model.subtitleActions.replaceSubtitle}
-              onConvertSubtitle={model.subtitleActions.convertSubtitleToAss}
-              onOffsetSubtitle={model.subtitleActions.offsetSubtitleTiming}
-              onRemove={model.subtitleActions.removeSubtitle}
-              onPreviewSubtitle={model.subtitleActions.previewSubtitle}
-              onSearchSubHD={model.subtitleActions.searchSubHDSubtitles}
-              onDownloadSubHD={model.subtitleActions.downloadSubHDSubtitle}
-              formatTime={model.subtitleActions.formatTime}
-              busy={model.subtitleActions.operationLocked}
-              uploading={model.subtitleActions.uploading}
-              uploadingMessage={model.subtitleActions.uploadingMessage}
-              episodesPending={model.tv.episodesPending}
-              subtitleAction={model.subtitleActions.subtitleAction}
-              drawerMode={model.dialogs.tvDrawerMode}
-              onModeChange={handleTvDrawerModeChange}
-              onLoadBatchCandidates={model.dialogs.loadTvBatchCandidates}
-              onUploadBatch={model.dialogs.uploadBatchSubtitles}
-              onDeleteBatch={model.dialogs.removeSubtitlesBatch}
-              onSearchSubHDSeasonPacks={model.dialogs.searchSubHDSeasonPacks}
-              onPrepareSubHDSeason={model.dialogs.prepareSubHDSeasonPack}
-              onInstallSubHDSeason={model.dialogs.installSubHDSeasonPack}
-              onRefreshVideo={model.subtitleActions.refreshVideoAfterMutation}
-              onRefreshSeriesVideos={model.subtitleActions.refreshSeriesVideos}
-            />
+            {#await import("../tv/tv-subtitle-drawer.svelte")}
+              <PanelPending />
+            {:then { default: TvSubtitleDrawer }}
+              <TvSubtitleDrawer
+                selectedSeries={model.tv.selectedSeries}
+                selectedSeason={model.tv.selectedSeason}
+                seasonOptions={model.tv.seasonOptions}
+                videos={model.tv.videos}
+                seriesVideos={model.tv.seriesVideos}
+                selectedVideo={model.tv.selectedVideo}
+                selectedVideoId={model.tv.selectedVideoId}
+                onSelectVideo={model.tv.selectVideo}
+                onSeasonChange={model.tv.setSelectedSeason}
+                onBack={closeTvDetail}
+                onUpload={model.subtitleActions.uploadSubtitle}
+                onReplace={model.subtitleActions.replaceSubtitle}
+                onConvertSubtitle={model.subtitleActions.convertSubtitleToAss}
+                onOffsetSubtitle={model.subtitleActions.offsetSubtitleTiming}
+                onRemove={model.subtitleActions.removeSubtitle}
+                onPreviewSubtitle={model.subtitleActions.previewSubtitle}
+                onSearchSubHD={model.subtitleActions.searchSubHDSubtitles}
+                onDownloadSubHD={model.subtitleActions.downloadSubHDSubtitle}
+                formatTime={model.subtitleActions.formatTime}
+                busy={model.subtitleActions.operationLocked}
+                uploading={model.subtitleActions.uploading}
+                uploadingMessage={model.subtitleActions.uploadingMessage}
+                episodesPending={model.tv.episodesPending}
+                subtitleAction={model.subtitleActions.subtitleAction}
+                drawerMode={model.dialogs.tvDrawerMode}
+                onModeChange={handleTvDrawerModeChange}
+                onLoadBatchCandidates={model.dialogs.loadTvBatchCandidates}
+                onUploadBatch={model.dialogs.uploadBatchSubtitles}
+                onDeleteBatch={model.dialogs.removeSubtitlesBatch}
+                onSearchSubHDSeasonPacks={model.dialogs.searchSubHDSeasonPacks}
+                onPrepareSubHDSeason={model.dialogs.prepareSubHDSeasonPack}
+                onInstallSubHDSeason={model.dialogs.installSubHDSeasonPack}
+                onRefreshVideo={model.subtitleActions.refreshVideoAfterMutation}
+                onRefreshSeriesVideos={model.subtitleActions.refreshSeriesVideos}
+              />
+            {/await}
           </div>
         {/if}
       {/if}

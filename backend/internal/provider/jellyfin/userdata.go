@@ -51,16 +51,37 @@ func (c *Client) PlaybackByPath(ctx context.Context) (map[string]ItemPlayback, e
 		c.playbackMu.Unlock()
 		return m, err
 	}
+	inf := c.refreshPlaybackLocked()
+	c.playbackMu.Unlock()
+	return waitPlaybackInflight(ctx, inf)
+}
+
+// CachedPlayback returns the last successful snapshot immediately. Callers must
+// treat it as read-only. A miss or expiry starts one shared background refresh.
+func (c *Client) CachedPlayback() (byPath map[string]ItemPlayback, pending bool) {
+	if !c.Enabled() {
+		return nil, false
+	}
+	c.playbackMu.Lock()
+	defer c.playbackMu.Unlock()
+	if m, _, ok := c.lookupPlaybackCacheLocked(); ok {
+		return m, false
+	}
+	c.refreshPlaybackLocked()
+	if c.playbackCache != nil {
+		byPath = c.playbackCache.byPath
+	}
+	return byPath, true
+}
+
+func (c *Client) refreshPlaybackLocked() *playbackInflight {
 	if inf := c.playbackInflight; inf != nil {
-		c.playbackMu.Unlock()
-		return waitPlaybackInflight(ctx, inf)
+		return inf
 	}
 	inf := &playbackInflight{done: make(chan struct{})}
 	c.playbackInflight = inf
-	c.playbackMu.Unlock()
-
 	go c.runPlaybackFetch(inf)
-	return waitPlaybackInflight(ctx, inf)
+	return inf
 }
 
 func (c *Client) lookupPlaybackCacheLocked() (map[string]ItemPlayback, error, bool) {
@@ -73,7 +94,6 @@ func (c *Client) lookupPlaybackCacheLocked() (map[string]ItemPlayback, error, bo
 		ttl = playbackCacheMissTTL
 	}
 	if time.Since(cache.at) >= ttl {
-		c.playbackCache = nil
 		return nil, nil, false
 	}
 	return cache.byPath, cache.err, true
@@ -94,6 +114,11 @@ func (c *Client) runPlaybackFetch(inf *playbackInflight) {
 	byPath, err := c.fetchPlaybackByPath(fetchCtx)
 
 	c.playbackMu.Lock()
+	// Keep the previous snapshot through transient outages, with the shorter
+	// miss TTL controlling when another request can retry.
+	if err != nil && c.playbackCache != nil {
+		byPath = c.playbackCache.byPath
+	}
 	inf.byPath, inf.err = byPath, err
 	c.playbackCache = &playbackCache{byPath: byPath, err: err, at: time.Now()}
 	c.playbackInflight = nil

@@ -348,7 +348,8 @@ export function setupSubtitleManagerEffects(
     untrack(() => {
       void (async () => {
         try {
-          const results = await Promise.all([
+          const [tvResult, ...results] = await Promise.all([
+            controller.loadTvSeriesPage({ page: 1 }),
             controller.loadScanStatus(),
             controller.loadDirectoryScanResult(),
             controller.loadVersionInfo()
@@ -357,8 +358,7 @@ export function setupSubtitleManagerEffects(
           if (results.every((result) => result.status === "success")) {
             setLoadedTabs((prev) => ({ ...prev, dashboard: true }));
           }
-          const tvResult = await controller.loadTvSeriesPage({ page: 1 });
-          if (active && tvResult.status === "success") setLoadedTabs((prev) => ({ ...prev, tv: true }));
+          if (tvResult.status === "success") setLoadedTabs((prev) => ({ ...prev, tv: true }));
         } finally {
           if (active) controller.finishBootstrapping();
         }

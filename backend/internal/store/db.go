@@ -151,7 +151,9 @@ func (s *Store) videoUpsertSuffix() string {
   title_sort_key = excluded.title_sort_key,
   series_key = excluded.series_key,
   series_path = excluded.series_path,
-  series_title_sort_key = excluded.series_title_sort_key`
+  series_title_sort_key = excluded.series_title_sort_key,
+  season = excluded.season,
+  episode = excluded.episode`
 }
 
 func (s *Store) subtitleUpsertSuffix() string {

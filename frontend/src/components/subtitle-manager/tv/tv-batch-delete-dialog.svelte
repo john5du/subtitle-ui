@@ -71,7 +71,7 @@
           subtitle,
           season: parsed?.season ?? null,
           episodeCode,
-          episodeTitle: video.title || video.fileName || "-"
+          episodeTitle: (parsed ? video.title : video.fileName) || video.fileName || "-"
         });
       }
     }
@@ -228,7 +228,7 @@
         >
           {allSelected ? i18n.t("tv.batchDeleteClearSelection") : i18n.t("tv.batchDeleteSelectAll")}
         </Button>
-        {#each seasonOptions as option (option.value)}
+        {#each seasonOptions.filter((item) => item.season != null) as option (option.value)}
           <Button
             type="button"
             variant="outline"

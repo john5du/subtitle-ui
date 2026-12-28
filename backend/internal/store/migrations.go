@@ -577,6 +577,19 @@ CREATE TABLE IF NOT EXISTS mcp_confirm_nonces (
 		}
 	}
 
+	applied, err = s.isMigrationApplied(16)
+	if err != nil {
+		return err
+	}
+	if !applied {
+		if _, err := s.exec(`ALTER TABLE videos ADD COLUMN IF NOT EXISTS season INTEGER, ADD COLUMN IF NOT EXISTS episode INTEGER`); err != nil {
+			return fmt.Errorf("apply migration v16 episode numbers: %w", err)
+		}
+		if _, err := s.exec(`INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)`, 16, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 

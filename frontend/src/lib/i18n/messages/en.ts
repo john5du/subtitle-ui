@@ -3,6 +3,7 @@ export const enMessages = {
   "locale.english": "English",
   "locale.zh-CN": "Simplified Chinese",
 
+  "common.loading": "Loading…",
   "common.actions": "Actions",
   "common.preview": "Preview",
   "common.playPreview": "Play preview",
@@ -354,6 +355,7 @@ export const enMessages = {
   "tv.selectEpisodeEmpty": "Select an episode from the list.",
   "tv.stepEpisodes": "Episodes",
   "tv.stepSubtitles": "Subtitles",
+  "tv.unidentified": "Unidentified",
   "tv.seasonOption": "Season {season}",
   "tv.drawerEmptySeries": "Select a series to manage subtitles or batch uploads.",
   "tv.completeness.loading": "Checking missing episodes…",

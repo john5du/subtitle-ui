@@ -19,6 +19,7 @@
     }
   });
 
+  const widthURL = $derived(src + (src.includes("?") ? "&" : "?") + "w=");
   const frameClassName = $derived(className ?? "h-[72px] w-[48px]");
   const resolvedImageClass = $derived(imageClass ?? "h-full w-full");
 </script>
@@ -33,7 +34,10 @@
 {:else}
   <div class={cn("overflow-hidden border border-border bg-surface-subtle", frameClassName)}>
     <img
-      {src}
+      src={widthURL + "320"}
+      srcset={widthURL + "320 320w, " + widthURL + "640 640w"}
+      loading="lazy"
+      decoding="async"
       alt=""
       {sizes}
       class={cn("object-cover align-middle", resolvedImageClass)}

@@ -3,12 +3,14 @@ import { requestPayload } from "@/lib/subtitle-manager/api-client";
 import { normalizePagedVideosResponse, normalizeTvSeriesPage } from "@/lib/subtitle-manager/normalizers";
 import { normalizeForCompare } from "@/lib/subtitle-manager/path-utils";
 
+import { createPlaybackRefresh } from "./load-playback";
 import { DEFAULT_PAGE_SIZE } from "./state";
 import { buildRequestSignature, type ControllerRuntime } from "./controller-runtime";
 import { createLatestLoad, loaded } from "./latest-load";
 
 export function createTvLoadActions(runtime: ControllerRuntime) {
   const { setters, beginLoadChannel, endLoadChannel, reportRequestError } = runtime;
+  const playback = createPlaybackRefresh(setters.setTvEpisodes);
 
   const seriesRequests = createLatestLoad<ReturnType<typeof normalizeTvSeriesPage>>();
   const episodeRequests = createLatestLoad<Video[]>();
@@ -56,6 +58,8 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
 
   async function listAllTvVideos(directoryPath = "", signal?: AbortSignal) {
     const directory = directoryPath.trim();
+    const normalized = normalizeForCompare(directory);
+    const seriesKey = runtime.state.tvSeriesRows.find((row) => normalizeForCompare(row.path) === normalized)?.key || directory;
     const videos: Video[] = [];
     let page = 1;
     let totalPages = 1;
@@ -72,6 +76,7 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
       params.set("pageSize", String(pageSize));
       if (directory) {
         params.set("dir", directory);
+        params.set("seriesKey", seriesKey);
       }
 
       const payload = await requestPayload<unknown>(`/api/videos?${params.toString()}`, { signal });
@@ -90,6 +95,7 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
     setters.setTvVideosRequestedPath(directory);
     if (!directory) {
       episodeRequests.invalidate();
+      playback.cancel();
       setters.setTvEpisodes([]);
       setters.setTvEpisodesPath("");
       setters.setSelectedVideoIdByType((prev) => ({ ...prev, tv: "" }));
@@ -106,6 +112,7 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
       fetch: (signal) => listAllTvVideos(directory, signal),
       commit: (videos) => {
         setters.setTvEpisodes(videos);
+        void playback.refresh(videos);
         setters.setTvEpisodesPath(directory);
         setters.setSelectedVideoIdByType((prev) => ({
           ...prev,
@@ -136,6 +143,6 @@ export function createTvLoadActions(runtime: ControllerRuntime) {
     requestTvVideosForPath,
     refreshTvVideosForPath,
     invalidateTvEpisodesCache: () => { episodeRequests.invalidateCache(); },
-    cancelTvLoads: () => { seriesRequests.invalidate(); episodeRequests.invalidate(); }
+    cancelTvLoads: () => { seriesRequests.invalidate(); episodeRequests.invalidate(); playback.cancel(); }
   };
 }

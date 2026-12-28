@@ -50,8 +50,20 @@ describe("selector helpers", () => {
     expect(input.map((item) => item.id)).toEqual(["e2", "e1"]);
   });
 
-  test("season options reuse a shared empty array when nothing is detected", () => {
-    expect(buildTvSeasonOptions([], t)).toBe(buildTvSeasonOptions([video("raw", "episode.mkv")], t));
+  test("unidentified episodes have a separate group, distinct from specials", () => {
+    const raw = video("raw", "episode.mkv");
+    expect(buildTvSeasonOptions([raw], t).map((item) => item.value)).toEqual(["unknown"]);
+    const items = [
+      raw,
+      { ...video("special", "S02E01.mkv"), season: 0, episode: 3 },
+      { ...video("first", "02.mkv"), directory: "/tv/Show/Season 1" },
+      { ...video("second", "第03集.mkv"), directory: "/tv/Show/Season 2" }
+    ];
+    const options = buildTvSeasonOptions(items, t);
+    expect(options.map((item) => item.value)).toEqual(["unknown", "s00", "s01", "s02"]);
+    for (const [index, option] of options.entries()) {
+      expect(filterTvVideosBySeason(items, options, option.value)).toEqual([items[index]]);
+    }
   });
 
   test("season filtering falls back to the latest season and keeps the input reference when no seasons exist", () => {

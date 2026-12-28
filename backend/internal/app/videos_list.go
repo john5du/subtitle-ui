@@ -1,13 +1,43 @@
 package app
 
 import (
+	"fmt"
+	"path/filepath"
 	"strings"
 
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/store"
 	"subtitle-ui/backend/internal/version"
 )
 
 func (s *Service) ListVideosPage(query string, mediaType string, directory string, page int, pageSize int, sortBy string, sortOrder string) (domain.VideoPage, error) {
+	filter := store.VideoFilter{Query: query, MediaType: mediaType, Directory: directory}
+	// Only a direct child of the TV root identifies a series. Keep generic
+	// directory filtering for the root and for narrower season directories.
+	if strings.EqualFold(strings.TrimSpace(mediaType), domain.MediaTypeTV) && strings.TrimSpace(directory) != "" {
+		dir := filepath.Clean(strings.ReplaceAll(strings.TrimSpace(directory), "\\", "/"))
+		if sameFilePath(filepath.Dir(dir), s.cfg.TVMediaRoot) {
+			filter.SeriesKey = tvSeriesKeyFromPath(dir, "")
+			filter.Directory = ""
+		}
+	}
+	return s.listVideosPage(filter, page, pageSize, sortBy, sortOrder)
+}
+
+// ListSeriesVideosPage is also exact for the series representing files directly
+// inside the TV root, where a recursive directory filter would include all shows.
+func (s *Service) ListSeriesVideosPage(query, directory, key string, page, pageSize int, sortBy, sortOrder string) (domain.VideoPage, error) {
+	seriesKey, err := requestedSeriesKey(directory, key)
+	if err != nil {
+		return domain.VideoPage{}, err
+	}
+	if seriesKey == "" {
+		return domain.VideoPage{}, fmt.Errorf("%w: series key required", ErrBadRequest)
+	}
+	return s.listVideosPage(store.VideoFilter{MediaType: domain.MediaTypeTV, Query: query, SeriesKey: seriesKey}, page, pageSize, sortBy, sortOrder)
+}
+
+func (s *Service) listVideosPage(filter store.VideoFilter, page, pageSize int, sortBy, sortOrder string) (domain.VideoPage, error) {
 	if page <= 0 {
 		page = 1
 	}
@@ -18,7 +48,7 @@ func (s *Service) ListVideosPage(query string, mediaType string, directory strin
 		pageSize = 200
 	}
 
-	videos, total, err := s.store.ListVideos(query, mediaType, directory, page, pageSize, sortBy, sortOrder)
+	videos, total, err := s.store.ListFilteredVideos(filter, page, pageSize, sortBy, sortOrder)
 	if err != nil {
 		return domain.VideoPage{}, err
 	}
@@ -53,18 +83,6 @@ func (s *Service) GetVideo(videoID string) (domain.Video, error) {
 		return domain.Video{}, ErrNotFound
 	}
 	return video, nil
-}
-
-func (s *Service) listAllTVVideos() ([]domain.Video, error) {
-	return s.listAllVideosByType(domain.MediaTypeTV)
-}
-
-func (s *Service) listAllVideosMeta() ([]domain.Video, error) {
-	return s.store.ListAllVideosMeta("")
-}
-
-func (s *Service) listAllVideosByType(mediaType string) ([]domain.Video, error) {
-	return s.store.ListAllVideos(mediaType)
 }
 
 type videoChanges struct {

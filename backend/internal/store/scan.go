@@ -48,22 +48,27 @@ func (s *Store) SaveScanReconcileCtx(ctx context.Context, found []domain.Video, 
 		}
 	}()
 
-	_, err = s.execTx(
-		tx,
-		`INSERT INTO scan_runs(started_at, finished_at, video_count, error) VALUES(?, ?, ?, ?)`,
-		startedAt.UTC().Format(time.RFC3339Nano),
-		finishedAt.UTC().Format(time.RFC3339Nano),
-		len(found),
-		scanErr,
-	)
-	if err != nil {
-		return err
+	recordRun := func() error {
+		// A partial result contains only the scanned directories. The status
+		// must still report the size of the entire committed library.
+		count := len(found)
+		if len(replaceScopes) > 0 || scanErr != "" {
+			if err := s.queryRowTx(tx, "SELECT COUNT(*) FROM videos").Scan(&count); err != nil {
+				return err
+			}
+		}
+		_, err := s.execTx(tx,
+			`INSERT INTO scan_runs(started_at, finished_at, video_count, error) VALUES(?, ?, ?, ?)`,
+			startedAt.UTC().Format(time.RFC3339Nano), finishedAt.UTC().Format(time.RFC3339Nano), count, scanErr)
+		if err != nil {
+			return err
+		}
+		return tx.Commit()
 	}
 
-	// Never mutate the library when the scan reported an error: found/rebuilt may be incomplete.
+	// Never reconcile an incomplete result from a failed scan.
 	if strings.TrimSpace(scanErr) != "" {
-		err = tx.Commit()
-		return err
+		return recordRun()
 	}
 
 	foundPaths := make(map[string]struct{}, len(found))
@@ -114,8 +119,8 @@ func (s *Store) SaveScanReconcileCtx(ctx context.Context, found []domain.Video, 
 
 		_, err = s.execTx(
 			tx,
-			`INSERT INTO videos(id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, title_sort_key, series_key, series_path, series_title_sort_key)
-VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`+s.videoUpsertSuffix(),
+			`INSERT INTO videos(id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, title_sort_key, series_key, series_path, series_title_sort_key, season, episode)
+VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`+s.videoUpsertSuffix(),
 			video.ID,
 			video.Path,
 			video.Directory,
@@ -141,6 +146,7 @@ VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 			strings.TrimSpace(video.SeriesKey),
 			strings.TrimSpace(video.SeriesPath),
 			strings.TrimSpace(video.SeriesTitleSortKey),
+			video.Season, video.Episode,
 		)
 		if err != nil {
 			return err
@@ -181,12 +187,12 @@ VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`+s.subtitleUpsertSuffix(),
 		return err
 	}
 
-	err = tx.Commit()
-	return err
+	return recordRun()
 }
 
 func (s *Store) deleteMissingVideosForScanScopesTx(tx *sql.Tx, replaceScopes []string, foundPaths map[string]struct{}) ([]string, error) {
-	rows, err := s.queryTx(tx, `SELECT id, path, series_key FROM videos`)
+	clause, args := scanScopeFilter(replaceScopes)
+	rows, err := s.queryTx(tx, `SELECT id, path, series_key FROM videos`+clause, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -198,9 +204,6 @@ func (s *Store) deleteMissingVideosForScanScopesTx(tx *sql.Tx, replaceScopes []s
 		var id, path, seriesKey string
 		if err := rows.Scan(&id, &path, &seriesKey); err != nil {
 			return nil, err
-		}
-		if len(replaceScopes) > 0 && !pathUnderAnyScope(path, replaceScopes) {
-			continue
 		}
 		if _, ok := foundPaths[normalizeScanPath(path)]; ok {
 			continue
@@ -220,21 +223,30 @@ func (s *Store) deleteMissingVideosForScanScopesTx(tx *sql.Tx, replaceScopes []s
 	return seriesKeys, nil
 }
 
-func pathUnderAnyScope(path string, scopes []string) bool {
-	normalizedPath := normalizeScanPath(path)
+// ListScanVideosMeta reads only the previous rows that this scan can reconcile.
+func (s *Store) ListScanVideosMeta(scopes []string) ([]domain.Video, error) {
+	clause, args := scanScopeFilter(scopes)
+	return s.queryVideosOpt(selectVideo+clause, args, false)
+}
+
+func scanScopeFilter(scopes []string) (string, []any) {
+	if len(scopes) == 0 {
+		return "", nil
+	}
+	terms := make([]string, 0, len(scopes))
+	args := make([]any, 0, len(scopes))
 	for _, scope := range scopes {
-		normalizedScope := normalizeScanPath(scope)
-		if normalizedScope == "" {
+		prefix := normalizeScanPath(scope)
+		if prefix == "" || prefix == "." {
 			continue
 		}
-		if normalizedPath == normalizedScope {
-			return true
-		}
-		if strings.HasPrefix(normalizedPath, normalizedScope+"/") {
-			return true
-		}
+		terms = append(terms, `starts_with(replace(path, '\', '/'), ?)`)
+		args = append(args, prefix+"/")
 	}
-	return false
+	if len(terms) == 0 {
+		return " WHERE FALSE", nil
+	}
+	return " WHERE " + strings.Join(terms, " OR "), args
 }
 
 func normalizeScanPath(path string) string {

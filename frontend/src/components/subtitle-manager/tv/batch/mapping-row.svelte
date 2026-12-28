@@ -24,7 +24,8 @@
 
   function formatBatchEpisodeOptionLabel(video: Video) {
     const parsed = parseVideoSeasonEpisode(video);
-    const code = parsed ? formatSeasonEpisodeText(parsed.season, parsed.episode) : "";
+    if (!parsed) return video.fileName || video.title || video.id;
+    const code = formatSeasonEpisodeText(parsed.season, parsed.episode);
     const title = (video.title || video.fileName || "").trim();
     if (code && title) {
       return `${code} · ${title}`;

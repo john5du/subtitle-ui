@@ -2,10 +2,7 @@ package api
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
-	"os"
-	"path"
 	"strings"
 
 	"subtitle-ui/backend/internal/app"
@@ -33,7 +30,17 @@ func (s *Server) handleVideos(w http.ResponseWriter, r *http.Request) {
 	pageSize := parsePositiveIntOrDefault(r.URL.Query().Get("pageSize"), 30)
 	sortBy := r.URL.Query().Get("sortBy")
 	sortOrder := r.URL.Query().Get("sortOrder")
-	pageData, err := s.service.ListVideosPage(query, mediaType, directory, page, pageSize, sortBy, sortOrder)
+	var pageData appdomain.VideoPage
+	var err error
+	if seriesKey := r.URL.Query().Get("seriesKey"); seriesKey != "" {
+		if mediaType != "" && mediaType != appdomain.MediaTypeTV {
+			writeError(w, http.StatusBadRequest, "seriesKey requires TV media")
+			return
+		}
+		pageData, err = s.service.ListSeriesVideosPage(query, directory, seriesKey, page, pageSize, sortBy, sortOrder)
+	} else {
+		pageData, err = s.service.ListVideosPage(query, mediaType, directory, page, pageSize, sortBy, sortOrder)
+	}
 	if err != nil {
 		s.writeAppError(w, err)
 		return
@@ -139,47 +146,6 @@ func (s *Server) handleVideoRoute(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "route not found")
 		return
 	}
-}
-
-func (s *Server) handleVideoPoster(w http.ResponseWriter, r *http.Request, videoID string) {
-	posterPath, err := s.service.ResolveVideoPosterPath(videoID)
-	if err != nil {
-		s.writeAppError(w, err)
-		return
-	}
-
-	file, err := os.Open(posterPath)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			writeError(w, http.StatusNotFound, "poster not found")
-			return
-		}
-		writeError(w, http.StatusInternalServerError, "failed to open poster")
-		return
-	}
-	defer file.Close()
-
-	info, err := file.Stat()
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to stat poster")
-		return
-	}
-
-	w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
-	if !info.ModTime().IsZero() {
-		w.Header().Set("Last-Modified", info.ModTime().UTC().Format(http.TimeFormat))
-	}
-
-	etag := makePosterETag(info)
-	if etag != "" {
-		w.Header().Set("ETag", etag)
-		if headerMatchesETag(r.Header.Get("If-None-Match"), etag) {
-			w.WriteHeader(http.StatusNotModified)
-			return
-		}
-	}
-
-	http.ServeContent(w, r, path.Base(posterPath), info.ModTime(), file)
 }
 
 func (s *Server) handleUploadSubtitle(w http.ResponseWriter, r *http.Request, videoID string) {
@@ -323,4 +289,28 @@ func (s *Server) handleSubtitleContent(w http.ResponseWriter, _ *http.Request, v
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(content)
+}
+
+func (s *Server) handlePlayback(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	var req struct {
+		VideoIDs []string `json:"videoIds"`
+	}
+	if !decodeJSONBody(w, r, &req) {
+		return
+	}
+	if len(req.VideoIDs) == 0 || len(req.VideoIDs) > 200 {
+		writeError(w, http.StatusBadRequest, "expected 1 to 200 videoIds")
+		return
+	}
+	status, err := s.service.VideoPlayback(r.Context(), req.VideoIDs)
+	if err != nil {
+		s.writeAppError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, status)
 }

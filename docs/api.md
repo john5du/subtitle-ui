@@ -60,7 +60,7 @@ The same rollback is available over REST at `POST /api/logs/{id}/rollback`. It r
 - `GET /api/version`
 - `POST /api/scan/directories` — discover media subdirectories containing video/metadata files
 - `GET /api/scan/directories` — last discovered directory result
-- `POST /api/scan/files` — body: `movieDirs[]`, `tvDirs[]` (empty body scans all)
+- `POST /api/scan/files` accepts `movieDirs[]` and `tvDirs[]`. When both lists are empty the scan covers the entire library. Otherwise it scans only the supplied directories. The returned `videoCount` is the library total.
 - `GET /api/scan/status`
 - `GET /api/logs` — query: optional `page`, `pageSize` (`limit` is accepted when `pageSize` is omitted), `action`, `videoId`, `source`, `tool`
 - `GET /api/logs/{id}`
@@ -82,12 +82,19 @@ The same rollback is available over REST at `POST /api/logs/{id}/rollback`. It r
 
 ## Library
 
-- `GET /api/videos` — query: `mediaType=movie|tv`, optional `q`, `dir`, `page`, `pageSize`, `sortBy` (`year`, `releaseDate`, `title`, `updatedAt`, `subtitleCount`), `sortOrder`
+- `GET /api/videos` — query: `mediaType=movie|tv`, optional `q`, `dir`, `seriesKey`, `page`, `pageSize`, `sortBy` (`year`, `releaseDate`, `title`, `updatedAt`, `subtitleCount`), `sortOrder`
 - `GET /api/videos/{videoId}`
-- `GET /api/videos/{videoId}/poster`
+- `POST /api/videos/playback` accepts `{"videoIds":["…"]}` with 1–200 IDs. The response maps each ID to a playback badge or `null` to clear it. Keep the current badge for omitted IDs.
+- `GET /api/videos/{videoId}/poster` serves the original by default. Append `w=320` or `w=640` to the returned `posterUrl` for an aspect-preserving JPEG thumbnail. Retain its `v` parameter for immutable caching. An unversioned or stale URL requires revalidation.
 - `GET /api/tv/series` — optional `q`, `page`, `pageSize`, `sortBy` (`year`, `airDate`, `title`, `updatedAt`, `videoCount`, `noSubtitleCount`), `sortOrder`
 - `GET /api/tv/series/completeness` — query: `path` or `key`, required `season` (Sonarr)
 - `POST /api/tv/series/sonarr/search` — body: `path`/`key`, `season`, optional `episodes[]` or `allMissing`
+
+For TV episodes, pass the `key` from `GET /api/tv/series` as `seriesKey` to select exactly one show. If supplied together, `dir` and `seriesKey` must identify the same series. A directory filter alone matches complete directory components.
+
+Scans store TV `season` and `episode` numbers using the episode NFO first, then filename, directory and title hints. Season 0 represents specials. Unidentified episodes omit both numbers and remain available for manual matching. The first scan following migration 16 reprocesses existing TV episodes.
+
+When Jellyfin is enabled, video responses use cached `playback` data. If `playbackPending` is true, the UI can request the updated badges through `POST /api/videos/playback` while showing the list. Refreshes share a single upstream request sequence. Failures preserve the last successful snapshot and allow a retry after 30 seconds.
 
 ## Subtitles
 

@@ -41,6 +41,8 @@ export function normalizeVideo(payload: unknown, hint?: Partial<Video>): Video {
     tmdbId: typeof body.tmdbId === "string" ? body.tmdbId : hint?.tmdbId,
     mediaType: normalizeMediaType(body.mediaType, hint?.mediaType),
     metadataSource: typeof body.metadataSource === "string" ? body.metadataSource : hint?.metadataSource || "",
+    season: typeof body.season === "number" ? body.season : hint?.season,
+    episode: typeof body.episode === "number" ? body.episode : hint?.episode,
     seriesTitle: typeof body.seriesTitle === "string" ? body.seriesTitle : hint?.seriesTitle,
     seriesOriginalTitle:
       typeof body.seriesOriginalTitle === "string" ? body.seriesOriginalTitle : hint?.seriesOriginalTitle,
@@ -49,7 +51,8 @@ export function normalizeVideo(payload: unknown, hint?: Partial<Video>): Video {
     posterUrl: typeof body.posterUrl === "string" ? body.posterUrl : hint?.posterUrl,
     subtitles,
     updatedAt: typeof body.updatedAt === "string" ? body.updatedAt : hint?.updatedAt || "",
-    playback: normalizePlayback(body.playback) ?? hint?.playback
+    playbackPending: body.playbackPending === true,
+    playback: normalizePlayback(body.playback) ?? (body.playbackPending ? hint?.playback : undefined)
   };
 }
 

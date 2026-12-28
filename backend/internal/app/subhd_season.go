@@ -18,7 +18,7 @@ func BuildSubHDSeasonQuery(video domain.Video, season int) string {
 		return ""
 	}
 	if season < 0 {
-		if se := parseSeasonEpisodeNumbers(video.FileName); se != nil {
+		if se := videoSeasonEpisode(video); se != nil {
 			season = se.Season
 		}
 	}

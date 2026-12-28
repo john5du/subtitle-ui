@@ -288,6 +288,10 @@ func TestRunFileScanErrorDoesNotWipeOtherMediaType(t *testing.T) {
 		t.Fatalf("remove tv root: %v", err)
 	}
 
+	if partial := svc.RunFileScan(t.Context(), []string{movieDir}, nil); partial.Error != "" {
+		t.Fatalf("movie-only scan must not access missing TV root: %s", partial.Error)
+	}
+
 	status := svc.RunFileScan(context.Background(), nil, nil)
 	if status.Error == "" {
 		t.Fatal("expected scan error after tv root removed")
@@ -352,6 +356,8 @@ func TestRunFileScanPartialScopeDoesNotWipeOtherVideos(t *testing.T) {
 
 	if status := svc.RunFileScan(context.Background(), []string{replaceDir}, nil); status.Error != "" {
 		t.Fatalf("partial scan: %s", status.Error)
+	} else if status.VideoCount != 2 {
+		t.Fatalf("partial scan must keep the library count: %+v", status)
 	}
 	page := mustListVideosPage(t, svc, domain.MediaTypeMovie, 20)
 	if page.Total != 2 {

@@ -1,12 +1,14 @@
 import { requestPayload } from "@/lib/subtitle-manager/api-client";
 import { normalizePagedVideosResponse } from "@/lib/subtitle-manager/normalizers";
 
+import { createPlaybackRefresh } from "./load-playback";
 import { DEFAULT_PAGE_SIZE } from "./state";
 import { buildRequestSignature, type ControllerRuntime } from "./controller-runtime";
 import { createLatestLoad } from "./latest-load";
 
 export function createMovieLoadActions(runtime: ControllerRuntime) {
   const { setters, beginLoadChannel, endLoadChannel, reportRequestError } = runtime;
+  const playback = createPlaybackRefresh(setters.setMovieVideos);
 
   const requests = createLatestLoad<ReturnType<typeof normalizePagedVideosResponse>>();
 
@@ -41,6 +43,7 @@ export function createMovieLoadActions(runtime: ControllerRuntime) {
       },
       commit: (pageData) => {
         setters.setMovieVideos(pageData.items);
+        void playback.refresh(pageData.items);
         setters.setMoviePager({
           page: pageData.page,
           pageSize: pageData.pageSize,
@@ -51,5 +54,5 @@ export function createMovieLoadActions(runtime: ControllerRuntime) {
     });
   }
 
-  return { loadMovieVideos, cancelMovieLoads: requests.invalidate };
+  return { loadMovieVideos, cancelMovieLoads: () => { requests.invalidate(); playback.cancel(); } };
 }

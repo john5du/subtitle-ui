@@ -11,6 +11,7 @@ import (
 
 type Server struct {
 	service               *app.Service
+	thumbnails            *thumbnailCache
 	uiDist                string
 	mux                   *http.ServeMux
 	allowedOrigins        []string
@@ -25,6 +26,7 @@ func NewServer(service *app.Service, uiDist string) *Server {
 func NewServerWithConfig(service *app.Service, cfg config.Config) *Server {
 	s := &Server{
 		service:               service,
+		thumbnails:            newThumbnailCache(),
 		uiDist:                cfg.UIDist,
 		mux:                   http.NewServeMux(),
 		allowedOrigins:        normalizeAllowedOrigins(cfg.CORSAllowedOrigins),
@@ -48,6 +50,7 @@ func NewServerWithConfig(service *app.Service, cfg config.Config) *Server {
 	s.mux.HandleFunc("/api/config/mcp", s.handleMCPConfig)
 	s.mux.HandleFunc("/api/config/scan", s.handleScanConfig)
 	s.mux.HandleFunc("/api/videos", s.handleVideos)
+	s.mux.HandleFunc("/api/videos/playback", s.handlePlayback)
 	s.mux.HandleFunc("/api/tv/series", s.handleTVSeries)
 	s.mux.HandleFunc("/api/tv/series/completeness", s.handleTVSeriesCompleteness)
 	s.mux.HandleFunc("/api/tv/series/sonarr/search", s.handleTVSeriesSonarrSearch)

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -181,4 +182,26 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+func requestedSeriesKey(path, key string) (string, error) {
+	normalize := func(value string) string {
+		if strings.TrimSpace(value) == "" {
+			return ""
+		}
+		return tvSeriesKeyFromPath(strings.ReplaceAll(strings.TrimSpace(value), "\\", "/"), "")
+	}
+	pathKey, key := normalize(path), normalize(key)
+	if key != "" && pathKey != "" && key != pathKey {
+		return "", fmt.Errorf("%w: series path and key disagree", ErrBadRequest)
+	}
+	return firstNonEmpty(key, pathKey), nil
+}
+
+func (s *Service) seriesVideos(path, key string, withSubtitles bool) ([]domain.Video, error) {
+	seriesKey, err := requestedSeriesKey(path, key)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.ListSeriesVideos(seriesKey, withSubtitles)
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/episode"
 	"subtitle-ui/backend/internal/idhash"
 	"subtitle-ui/backend/internal/subtitle"
 )
@@ -325,7 +326,7 @@ func (s *Scanner) buildVideo(path string, mediaType string, index *DirIndex) (do
 	fileName := filepath.Base(absPath)
 	base := strings.TrimSuffix(fileName, filepath.Ext(fileName))
 
-	videoMetadata, source := readVideoMetadata(dir, base)
+	videoMetadata, source := readVideoMetadata(dir, base, mediaType == domain.MediaTypeTV)
 	seriesMetadata := nfoMetadata{}
 	seriesSource := ""
 	if mediaType == domain.MediaTypeTV {
@@ -348,8 +349,12 @@ func (s *Scanner) buildVideo(path string, mediaType string, index *DirIndex) (do
 	if year == "" && mediaType == domain.MediaTypeTV {
 		year = seriesMetadata.Year
 	}
+	var season, number *int
 	releaseDate := firstNFODate(videoMetadata.Premiered, videoMetadata.ReleaseDate, videoMetadata.Aired)
 	if mediaType == domain.MediaTypeTV {
+		if match := episode.Resolve(fileName, dir, videoMetadata.Title, videoMetadata.Season, videoMetadata.Episode); match != nil {
+			season, number = &match.Season, &match.Episode
+		}
 		releaseDate = firstNFODate(videoMetadata.Aired, videoMetadata.Premiered, videoMetadata.ReleaseDate)
 	}
 
@@ -378,6 +383,8 @@ func (s *Scanner) buildVideo(path string, mediaType string, index *DirIndex) (do
 		TmdbID:              videoMetadata.TmdbID,
 		MediaType:           mediaType,
 		MetadataSource:      source,
+		Season:              season,
+		Episode:             number,
 		SeriesTitle:         seriesMetadata.Title,
 		SeriesOriginalTitle: seriesMetadata.OriginalTitle,
 		SeriesImdbID:        seriesMetadata.ImdbID,

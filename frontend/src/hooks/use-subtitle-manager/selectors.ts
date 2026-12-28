@@ -1,5 +1,5 @@
 import type { TranslateFn } from "@/lib/i18n";
-import { collectDetectedSeasons, compareTvVideosByEpisode, parseVideoSeasonEpisodeForSort } from "@/lib/subtitle-manager/tv-episode";
+import { collectDetectedSeasons, compareTvVideosByEpisode, parseVideoSeasonEpisode } from "@/lib/subtitle-manager/tv-episode";
 import { deriveTreeRootPath, normalizeForCompare } from "@/lib/subtitle-manager/path-utils";
 import type { DirectoryScanResult, TvSeasonOption, TvSeriesSummary, Video } from "@/lib/types";
 
@@ -39,14 +39,19 @@ export function selectTvSeriesVideos(
 
 export function buildTvSeasonOptions(videos: Video[], t: TranslateFn): TvSeasonOption[] {
   const detectedSeasons = collectDetectedSeasons(videos);
-  if (detectedSeasons.length === 0) {
+  if (videos.length === 0) {
     return EMPTY_SEASON_OPTIONS;
   }
-  return detectedSeasons.map((season) => ({
+  const options: TvSeasonOption[] = detectedSeasons.map((season) => ({
     value: `s${String(season).padStart(2, "0")}`,
     label: t("tv.seasonOption", { season: String(season).padStart(2, "0") }),
     season
   }));
+  if (videos.some((video) => !parseVideoSeasonEpisode(video))) {
+    // The last option remains the latest numbered season by default.
+    options.unshift({ value: "unknown", label: t("tv.unidentified") });
+  }
+  return options;
 }
 
 export function filterTvVideosBySeason(
@@ -60,10 +65,10 @@ export function filterTvVideosBySeason(
   const selectedOption =
     seasonOptions.find((item) => item.value === selectedTvSeason) ??
     seasonOptions[seasonOptions.length - 1];
-  if (selectedOption?.season == null) {
-    return videos;
+  if (selectedOption.value === "unknown") {
+    return videos.filter((video) => !parseVideoSeasonEpisode(video));
   }
-  return videos.filter((video) => parseVideoSeasonEpisodeForSort(video).season === selectedOption.season);
+  return videos.filter((video) => parseVideoSeasonEpisode(video)?.season === selectedOption.season);
 }
 
 export function selectVideo(videos: Video[], videoId: string): Video | null {

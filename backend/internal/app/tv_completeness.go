@@ -183,27 +183,12 @@ type tvSeriesLocalMeta struct {
 }
 
 func (s *Service) resolveTVSeriesLocal(path string, key string) (tvSeriesLocalMeta, []domain.Video, error) {
-	videos, err := s.listAllTVVideos()
+	videos, err := s.seriesVideos(path, key, false)
 	if err != nil {
 		return tvSeriesLocalMeta{}, nil, err
 	}
-	path = strings.TrimSpace(path)
-	key = strings.TrimSpace(key)
-
-	seriesVideos := make([]domain.Video, 0)
 	var meta tvSeriesLocalMeta
 	for i := range videos {
-		annotateVideoSeriesFields(&videos[i], s.cfg.TVMediaRoot)
-		matched := false
-		if key != "" && strings.EqualFold(videos[i].SeriesKey, key) {
-			matched = true
-		} else if path != "" && pathsEqualLoose(videos[i].SeriesPath, path) {
-			matched = true
-		}
-		if !matched {
-			continue
-		}
-		seriesVideos = append(seriesVideos, videos[i])
 		if st := strings.TrimSpace(videos[i].SeriesTitle); st != "" {
 			meta.Title = st
 		} else if meta.Title == "" {
@@ -220,16 +205,13 @@ func (s *Service) resolveTVSeriesLocal(path string, key string) (tvSeriesLocalMe
 			meta.Path = videos[i].SeriesPath
 		}
 	}
-	if len(seriesVideos) == 0 {
-		return tvSeriesLocalMeta{}, nil, nil
-	}
-	return meta, seriesVideos, nil
+	return meta, videos, nil
 }
 
 func localEpisodeNumbers(videos []domain.Video, season int) map[int]struct{} {
 	out := make(map[int]struct{})
 	for _, v := range videos {
-		parsed := parseSeasonEpisodeNumbersWithDefault(strings.TrimSpace(v.FileName+" "+v.Title), season)
+		parsed := videoSeasonEpisode(v)
 		if parsed == nil || parsed.Season != season {
 			continue
 		}
@@ -256,12 +238,6 @@ func episodeHasAired(ep sonarr.Episode, now time.Time) bool {
 	}
 	// No air date: treat as not yet aired (exclude from missing).
 	return false
-}
-
-func pathsEqualLoose(a, b string) bool {
-	na := strings.ToLower(strings.TrimRight(strings.ReplaceAll(strings.TrimSpace(a), "\\", "/"), "/"))
-	nb := strings.ToLower(strings.TrimRight(strings.ReplaceAll(strings.TrimSpace(b), "\\", "/"), "/"))
-	return na != "" && na == nb
 }
 
 func (s *Service) sonarrClient() *sonarr.Client {

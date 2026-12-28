@@ -91,4 +91,96 @@ func TestTVSeriesSummariesUseSeriesNFOForSearchAndExternalIDs(t *testing.T) {
 	}
 }
 
-
+func TestTVSeriesScopeAndScannedEpisodes(t *testing.T) {
+	base := t.TempDir()
+	svc, movie := newMovieServiceFixture(t, base, "")
+	defer svc.Close()
+	root := filepath.Join(base, "tv")
+	show := filepath.Join(root, "庆余年_%")
+	write := func(path, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, dir := range []string{show, show + " 第二季", filepath.Join(root, "庆余年AB")} {
+		write(filepath.Join(dir, "tvshow.nfo"), "<tvshow><title>Show</title></tvshow>")
+		write(filepath.Join(dir, "Season 1", "02.mkv"), "v")
+		write(filepath.Join(dir, "Season 1", "02.en.srt"), "s")
+	}
+	for _, file := range []string{"Season 1/S01E01.mkv", "Season 1/第03集.mkv", "Season 2/04.mkv", "Season 10/01.mkv", "Season 1/S01E06.mkv", "extras/05.mkv"} {
+		write(filepath.Join(show, file), "v")
+	}
+	nfo := filepath.Join(show, "Season 1/S01E06.nfo")
+	write(filepath.Join(root, "S01E01.mkv"), "v")
+	write(filepath.Join(root, "S01E01.nfo"), sampleNFO("Root show", "2025"))
+	write(nfo, "<episodedetails><season>0</season><episode>7</episode></episodedetails>")
+	// A TV-only scan must not discover changes in the movie library.
+	if err := os.Remove(movie.Path); err != nil {
+		t.Fatal(err)
+	}
+	if status := svc.RunFileScan(t.Context(), nil, []string{root}); status.Error != "" {
+		t.Fatal(status.Error)
+	}
+	mustGetVideo(t, svc, movie.ID)
+	rootPage, err := svc.ListSeriesVideosPage("", root, root, 1, 20, "", "")
+	if err != nil || rootPage.Total != 1 || len(rootPage.Items) != 1 || rootPage.Items[0].Directory != root {
+		t.Fatalf("root-level series escaped its scope: %+v %v", rootPage, err)
+	}
+	page, err := svc.ListVideosPage("", "tv", show+"/", 1, 2, "", "")
+	if err != nil || len(page.Items) != 2 || page.Total != 7 {
+		t.Fatalf("page=%+v err=%v", page, err)
+	}
+	narrow, err := svc.ListVideosPage("", "tv", filepath.Join(show, "Season 1"), 1, 20, "", "")
+	if err != nil || narrow.Total != 4 {
+		t.Fatalf("directory filter: %+v %v", narrow, err)
+	}
+	meta, videos, err := svc.resolveTVSeriesLocal(show, "")
+	if err != nil || len(videos) != 7 {
+		t.Fatalf("show=%+v err=%v", videos, err)
+	}
+	for season, want := range map[int][]int{0: {7}, 1: {1, 2, 3}, 2: {4}, 10: {1}} {
+		got := localEpisodeNumbers(videos, season)
+		if len(got) != len(want) {
+			t.Fatalf("season %d got %v want %v", season, got, want)
+		}
+		for _, ep := range want {
+			if _, ok := got[ep]; !ok {
+				t.Fatalf("season %d missing %d", season, ep)
+			}
+		}
+	}
+	if _, _, err := svc.resolveTVSeriesLocal(show+" 第二季", meta.Key); err == nil {
+		t.Fatal("mismatched series selectors should fail")
+	}
+	matches, err := svc.listSeasonVideos("", meta.Key, 1)
+	if err != nil || len(matches) != 3 {
+		t.Fatalf("normalize scope=%+v err=%v", matches, err)
+	}
+	var subtitles int
+	for _, v := range matches {
+		subtitles += len(v.Subtitles)
+	}
+	if subtitles != 1 {
+		t.Fatalf("unexpected matching subtitles: %d", subtitles)
+	}
+	special, err := svc.listSeasonVideos(show, meta.Key, 0)
+	if err != nil || len(special) != 1 {
+		t.Fatalf("specials: %+v %v", special, err)
+	}
+	v := mustGetVideo(t, svc, special[0].ID)
+	if v.Season == nil || *v.Season != 0 || v.Episode == nil || *v.Episode != 7 {
+		t.Fatalf("persisted special: %+v", v)
+	}
+	write(nfo, "<episodedetails><season>2</season><episode>12</episode></episodedetails>")
+	if status := svc.RunFileScan(t.Context(), nil, []string{show}); status.Error != "" {
+		t.Fatal(status.Error)
+	}
+	v = mustGetVideo(t, svc, v.ID)
+	if v.Season == nil || *v.Season != 2 || v.Episode == nil || *v.Episode != 12 {
+		t.Fatalf("updated NFO: %+v", v)
+	}
+}

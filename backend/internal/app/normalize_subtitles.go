@@ -77,13 +77,13 @@ func (s *Service) listSeasonVideos(path string, key string, season int) ([]domai
 	if season < 0 {
 		return nil, fmt.Errorf("%w: season required", ErrBadRequest)
 	}
-	_, videos, err := s.resolveTVSeriesLocal(path, key)
+	videos, err := s.seriesVideos(path, key, true)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]domain.Video, 0, len(videos))
 	for _, video := range videos {
-		parsed := parseSeasonEpisodeNumbersWithDefault(strings.TrimSpace(video.FileName+" "+video.Title), season)
+		parsed := videoSeasonEpisode(video)
 		if parsed == nil || parsed.Season != season {
 			continue
 		}

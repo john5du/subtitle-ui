@@ -15,7 +15,7 @@ const EPISODE_PATTERNS = [
 
 const EPISODE_ONLY_PATTERN = /\b(?:ep|e|episode)[\s._-]*(\d{1,3})\b/i;
 const CHINESE_EPISODE_PATTERN = /第\s*(\d{1,3})\s*[集话話]/;
-const SEASON_ONLY_PATTERN = /\b(?:season[\s._-]*(\d{1,2})|s(\d{1,2}))\b/i;
+const SEASON_ONLY_PATTERN = /\b(?:season[\s._-]*(\d{1,2})|s(\d{1,2}))\b|第\s*(\d{1,2})\s*季/i;
 const BARE_EPISODE_PATTERN = /^0*(\d{1,3})(?:$|[._\-\s\[(].*)/i;
 const SUBTITLE_EXT_PATTERN = /\.(ass|ssa|srt|vtt|sub|sup|idx)$/i;
 
@@ -31,14 +31,9 @@ function stripKnownExt(name: string) {
   return name.replace(SUBTITLE_EXT_PATTERN, "");
 }
 
-function extractSeasonHint(text: string): number {
+function extractSeasonHint(text: string) {
   const match = text.match(SEASON_ONLY_PATTERN);
-  if (!match) {
-    return 0;
-  }
-  const raw = match[1] || match[2];
-  const season = parseNumber(raw);
-  return Number.isFinite(season) && season >= 0 ? season : 0;
+  return match ? parseNumber(match[1] || match[2] || match[3]) : undefined;
 }
 
 function extractEpisodeOnly(text: string): number {
@@ -109,8 +104,8 @@ export function parseSeasonEpisode(text: string, defaultSeason = 0): SeasonEpiso
     return { season, episode };
   }
 
-  const season = extractSeasonHint(text) || defaultSeason;
-  if (season > 0) {
+  const season = extractSeasonHint(text) ?? (defaultSeason > 0 ? defaultSeason : undefined);
+  if (season !== undefined) {
     const episode = extractEpisodeOnly(text) || extractBareEpisodeNumber(text);
     if (episode > 0) {
       return { season, episode };
@@ -120,27 +115,25 @@ export function parseSeasonEpisode(text: string, defaultSeason = 0): SeasonEpiso
   return null;
 }
 
-function parseSeasonEpisodeForSort(text: string): SeasonEpisodeMatch {
-  const exact = parseSeasonEpisode(text);
-  if (exact) {
-    return exact;
+export function parseVideoSeasonEpisode(video: Video): SeasonEpisodeMatch | null {
+  if (video.season != null && video.episode != null) {
+    return { season: video.season, episode: video.episode };
   }
 
-  const seasonOnly = text.match(/\bseason[\s._-]*(\d{1,2})\b/i) ?? text.match(/\bs(\d{1,2})\b/i);
-  const episodeOnly = text.match(/\bepisode[\s._-]*(\d{1,3})\b/i) ?? text.match(/\be(\d{1,3})\b/i);
-
-  return {
-    season: seasonOnly ? parseNumber(seasonOnly[1]) : Number.MAX_SAFE_INTEGER,
-    episode: episodeOnly ? parseNumber(episodeOnly[1]) : Number.MAX_SAFE_INTEGER
-  };
-}
-
-export function parseVideoSeasonEpisode(video: Video, defaultSeason = 0) {
-  return parseSeasonEpisode(`${video.fileName ?? ""} ${video.title ?? ""}`, defaultSeason);
+  // Legacy rows: use only hints from this video, never the selected season.
+  const file = video.fileName ?? "";
+  const dir = video.directory?.split(/[/\\]/).filter(Boolean).at(-1) ?? "";
+  const title = video.title === video.seriesTitle ? "" : video.title ?? "";
+  const exact = parseSeasonEpisode(file);
+  if (exact) return exact;
+  const titleMatch = parseSeasonEpisode(title);
+  const season = extractSeasonHint(file) ?? extractSeasonHint(dir) ?? titleMatch?.season;
+  const episode = extractEpisodeOnly(file) || extractBareEpisodeNumber(file) || titleMatch?.episode || extractEpisodeOnly(title);
+  return season != null && episode > 0 ? { season, episode } : null;
 }
 
 export function parseVideoSeasonEpisodeForSort(video: Video) {
-  return parseSeasonEpisodeForSort(`${video.fileName ?? ""} ${video.title ?? ""}`);
+  return parseVideoSeasonEpisode(video) ?? { season: Number.MAX_SAFE_INTEGER, episode: Number.MAX_SAFE_INTEGER };
 }
 
 export function compareTvVideosByEpisode(a: Video, b: Video) {
@@ -164,8 +157,8 @@ export function compareTvVideosByEpisode(a: Video, b: Video) {
 export function collectDetectedSeasons(videos: Video[]) {
   const seasons = new Set<number>();
   for (const video of videos) {
-    const parsed = parseVideoSeasonEpisodeForSort(video);
-    if (Number.isFinite(parsed.season) && parsed.season !== Number.MAX_SAFE_INTEGER) {
+    const parsed = parseVideoSeasonEpisode(video);
+    if (parsed) {
       seasons.add(parsed.season);
     }
   }

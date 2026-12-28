@@ -7,6 +7,7 @@ import (
 
 	"subtitle-ui/backend/internal/archive"
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/episode"
 	"subtitle-ui/backend/internal/subtitle"
 )
 
@@ -92,7 +93,7 @@ func suggestSeasonPackMappings(
 	bySE := map[string][]archive.Entry{}
 	unparsed := 0
 	for _, e := range entries {
-		se := parseSeasonEpisodeNumbersWithDefault(e.Path+" "+e.FileName, defaultSeason)
+		se := episode.Parse(e.Path+" "+e.FileName, defaultSeason)
 		if se == nil {
 			unparsed++
 			continue
@@ -111,7 +112,7 @@ func suggestSeasonPackMappings(
 	// Index videos by SxxExx; optionally keep only the selected season.
 	videosBySE := map[string][]domain.Video{}
 	for _, v := range videos {
-		se := parseSeasonEpisodeNumbersWithDefault(v.FileName+" "+v.Title, defaultSeason)
+		se := videoSeasonEpisode(v)
 		if se == nil {
 			continue
 		}

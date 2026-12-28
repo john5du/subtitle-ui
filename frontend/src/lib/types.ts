@@ -93,6 +93,8 @@ export interface Video {
   tmdbId?: string;
   mediaType: MediaType;
   metadataSource: string;
+  season?: number;
+  episode?: number;
   seriesTitle?: string;
   seriesOriginalTitle?: string;
   seriesImdbId?: string;
@@ -101,6 +103,7 @@ export interface Video {
   subtitles: Subtitle[];
   updatedAt: string;
   playback?: VideoPlayback;
+  playbackPending?: boolean;
 }
 
 export interface VideoPage {

@@ -40,46 +40,51 @@ func (s *Service) assignPosterPaths(videos []domain.Video, movieCache map[string
 }
 
 func (s *Service) ResolveVideoPosterPath(videoID string) (string, error) {
-	video, found, err := s.store.GetVideo(videoID)
+	path, _, err := s.ResolveVideoPoster(videoID)
+	return path, err
+}
+
+func (s *Service) ResolveVideoPoster(videoID string) (string, os.FileInfo, error) {
+	video, found, err := s.store.GetPosterSource(videoID)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if !found {
-		return "", ErrNotFound
+		return "", nil, ErrNotFound
 	}
 
 	posterPath := strings.TrimSpace(video.PosterPath)
 	if posterPath == "" {
-		return "", ErrNotFound
+		return "", nil, ErrNotFound
 	}
 
 	cleanPosterPath := filepath.Clean(posterPath)
 	if !isAllowedPosterExtension(cleanPosterPath) {
-		return "", ErrNotFound
+		return "", nil, ErrNotFound
 	}
 	if !isAllowedPosterCandidate(video, cleanPosterPath, s.cfg.TVMediaRoot) {
-		return "", ErrUnsafePath
+		return "", nil, ErrUnsafePath
 	}
 	// Public poster endpoint: never follow symlinks out of media roots.
 	if subtitle.IsSymlink(cleanPosterPath) {
-		return "", ErrUnsafePath
+		return "", nil, ErrUnsafePath
 	}
 	if !s.isWithinMediaRoots(cleanPosterPath) {
-		return "", ErrUnsafePath
+		return "", nil, ErrUnsafePath
 	}
 
 	info, err := os.Lstat(cleanPosterPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", ErrNotFound
+			return "", nil, ErrNotFound
 		}
-		return "", err
+		return "", nil, err
 	}
-	if info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return "", ErrUnsafePath
+	if !info.Mode().IsRegular() {
+		return "", nil, ErrUnsafePath
 	}
 
-	return cleanPosterPath, nil
+	return cleanPosterPath, info, nil
 }
 
 func (s *Service) findMoviePosterPath(video domain.Video, cache map[string]string) string {

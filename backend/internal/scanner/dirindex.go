@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"subtitle-ui/backend/internal/domain"
 )
 
 // DirIndex caches directory listings and stats for one scan. It is not safe
@@ -73,6 +75,10 @@ func (d *DirIndex) ComputeMediaFingerprint(videoPath string, mediaType string, p
 	var b strings.Builder
 	b.Grow(256)
 	b.WriteString(fingerprintVersion)
+	// Rebuild old TV rows once to populate the scanned season and episode.
+	if mediaType == domain.MediaTypeTV {
+		b.WriteString("|episode1")
+	}
 	b.WriteString("|v:")
 	b.WriteString(strconv.FormatInt(info.Size(), 10))
 	b.WriteString(":")
@@ -179,11 +185,7 @@ func (d *DirIndex) appendFileFingerprint(b *strings.Builder, kind string, path s
 	b.WriteString("|")
 	b.WriteString(kind)
 	b.WriteString(":")
-	b.WriteString(clean)
-	b.WriteString(":")
-	b.WriteString(strconv.FormatInt(info.Size(), 10))
-	b.WriteString(":")
-	b.WriteString(strconv.FormatInt(info.ModTime().UTC().UnixNano(), 10))
+	b.WriteString(fileFingerprint(clean, info))
 }
 
 func (d *DirIndex) stat(path string) (os.FileInfo, error) {

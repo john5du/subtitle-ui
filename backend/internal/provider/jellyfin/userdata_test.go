@@ -2,6 +2,9 @@ package jellyfin
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -102,5 +105,46 @@ func TestLookupPlaybackCacheMissTTL(t *testing.T) {
 	c.playbackMu.Unlock()
 	if ok {
 		t.Fatal("expired hit should not be served")
+	}
+}
+
+func TestCachedPlaybackReturnsStaleDuringSingleRefreshAndFailure(t *testing.T) {
+	var calls atomic.Int32
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		<-release
+		http.Error(w, "offline", http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+	c := New(Options{Enabled: true, BaseURL: srv.URL, APIKey: "k", UserID: "user"})
+	c.playbackCache = &playbackCache{byPath: map[string]ItemPlayback{"/a": {Played: true}}, at: time.Now().Add(-playbackCacheTTL)}
+	done := make(chan bool, 1)
+	go func() {
+		for range 10 {
+			m, pending := c.CachedPlayback()
+			if !pending || !m["/a"].Played {
+				done <- false
+				return
+			}
+		}
+		done <- true
+	}()
+	select {
+	case ok := <-done:
+		close(release)
+		if !ok {
+			t.Fatal("refresh did not return the previous snapshot")
+		}
+	case <-time.After(time.Second):
+		close(release)
+		t.Fatal("library requests blocked on Jellyfin")
+	}
+	if _, err := c.PlaybackByPath(t.Context()); err == nil {
+		t.Fatal("expected upstream failure")
+	}
+	m, pending := c.CachedPlayback()
+	if !m["/a"].Played || pending || calls.Load() != 1 {
+		t.Fatalf("retry backoff: %v pending=%t requests=%d", m, pending, calls.Load())
 	}
 }

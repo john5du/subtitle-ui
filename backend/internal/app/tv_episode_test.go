@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"subtitle-ui/backend/internal/episode"
 	"subtitle-ui/backend/internal/provider/sonarr"
 )
 
@@ -17,14 +18,14 @@ func TestSeasonEpisodeContract(t *testing.T) {
 	var cases []struct {
 		Input         string
 		DefaultSeason int
-		Want          *seasonEpisode
+		Want          *episode.Match
 	}
 	if err = json.Unmarshal(data, &cases); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range cases {
 		t.Run(tc.Input, func(t *testing.T) {
-			got := parseSeasonEpisodeNumbersWithDefault(tc.Input, tc.DefaultSeason)
+			got := episode.Parse(tc.Input, tc.DefaultSeason)
 			if (got == nil) != (tc.Want == nil) || got != nil && *got != *tc.Want {
 				t.Fatalf("got %+v, want %+v", got, tc.Want)
 			}

@@ -5,6 +5,7 @@ export const zhCNMessages: MessageDictionary = {
   "locale.english": "English",
   "locale.zh-CN": "简体中文",
 
+  "common.loading": "加载中…",
   "common.actions": "操作",
   "common.preview": "预览",
   "common.playPreview": "播放预览",
@@ -356,6 +357,7 @@ export const zhCNMessages: MessageDictionary = {
   "tv.selectEpisodeEmpty": "请先从列表中选择一集。",
   "tv.stepEpisodes": "分集",
   "tv.stepSubtitles": "字幕管理",
+  "tv.unidentified": "未识别",
   "tv.seasonOption": "第 {season} 季",
   "tv.drawerEmptySeries": "请选择一个剧集来管理字幕或执行批量上传。",
   "tv.completeness.loading": "正在检查缺集…",

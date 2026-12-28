@@ -4,11 +4,14 @@ import (
 	"encoding/xml"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
 
 type nfoMetadata struct {
+	Season        string `xml:"season"`
+	Episode       string `xml:"episode"`
 	Title         string `xml:"title"`
 	OriginalTitle string `xml:"originaltitle"`
 	Year          string `xml:"year"`
@@ -19,13 +22,24 @@ type nfoMetadata struct {
 	ReleaseDate   string `xml:"releasedate"`
 }
 
-func readVideoMetadata(dir string, base string) (nfoMetadata, string) {
+func readVideoMetadata(dir string, base string, tv bool) (nfoMetadata, string) {
 	directCandidates := []string{
 		filepath.Join(dir, base+".nfo"),
 		filepath.Join(dir, "movie.nfo"),
 	}
-	for _, path := range directCandidates {
-		if metadata, ok := parseNFO(path); ok {
+	for i, path := range directCandidates {
+		metadata, ok := parseNFO(path)
+		if !tv || i != 0 {
+			metadata.Season, metadata.Episode = "", ""
+		}
+		if ok {
+			return metadata, "nfo"
+		}
+		// A per-episode sidecar can supply just one of the two numbers.
+		// Preserve that hint even when the series NFO supplies the title.
+		season, seasonErr := strconv.Atoi(strings.TrimSpace(metadata.Season))
+		episode, episodeErr := strconv.Atoi(strings.TrimSpace(metadata.Episode))
+		if (seasonErr == nil && season >= 0) || (episodeErr == nil && episode > 0) {
 			return metadata, "nfo"
 		}
 	}
@@ -68,7 +82,7 @@ func parseNFO(path string) (nfoMetadata, bool) {
 		parsed.Title = parsed.OriginalTitle
 	}
 	if parsed.Title == "" && parsed.OriginalTitle == "" && parsed.Year == "" && parsed.ImdbID == "" && parsed.TmdbID == "" {
-		return nfoMetadata{}, false
+		return parsed, false
 	}
 	return parsed, true
 }

@@ -28,40 +28,54 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 	}
 	defer s.scanRunMu.Unlock()
 
-	beforeVideos, beforeErr := s.listAllVideosMeta()
-	if beforeErr != nil {
-		return domain.ScanStatus{Error: beforeErr.Error()}
-	}
-	previousByPath := make(map[string]domain.Video, len(beforeVideos))
-	for _, video := range beforeVideos {
-		previousByPath[video.Path] = video
-	}
-
 	started := time.Now().UTC()
 	s.scan.mu.Lock()
 	s.scan.running = true
 	s.scan.startedAt = &started
 	s.scan.mu.Unlock()
 
+	defer func() {
+		s.scan.mu.Lock()
+		s.scan.running = false
+		s.scan.mu.Unlock()
+	}()
+
+	fullLibrary := len(movieDirs) == 0 && len(tvDirs) == 0
+	var movieTargets, tvTargets []string
+	var movieResolveErr, tvResolveErr error
+	if fullLibrary || len(movieDirs) > 0 {
+		movieTargets, movieResolveErr = s.resolveDirectoriesForType(domain.MediaTypeMovie, movieDirs)
+	}
+	if fullLibrary || len(tvDirs) > 0 {
+		tvTargets, tvResolveErr = s.resolveDirectoriesForType(domain.MediaTypeTV, tvDirs)
+	}
+	replaceScopes := mergeScanScopes(movieTargets, tvTargets)
+	if fullLibrary {
+		// Empty scopes means full-library replace in the store.
+		replaceScopes = nil
+	}
+
+	var beforeVideos []domain.Video
+	if fullLibrary || len(replaceScopes) > 0 {
+		var err error
+		beforeVideos, err = s.store.ListScanVideosMeta(replaceScopes)
+		if err != nil {
+			return domain.ScanStatus{Error: err.Error()}
+		}
+	}
+	previousByPath := make(map[string]domain.Video, len(beforeVideos))
+	for _, video := range beforeVideos {
+		previousByPath[video.Path] = video
+	}
+
 	type scanResult struct {
-		found         []domain.Video
-		rebuilt       []domain.Video
-		skipped       int
-		replaceScopes []string
-		fullLibrary   bool
-		err           error
+		found   []domain.Video
+		rebuilt []domain.Video
+		skipped int
+		err     error
 	}
 	done := make(chan scanResult, 1)
 	go func() {
-		movieTargets, movieResolveErr := s.resolveDirectoriesForType(domain.MediaTypeMovie, movieDirs)
-		tvTargets, tvResolveErr := s.resolveDirectoriesForType(domain.MediaTypeTV, tvDirs)
-		fullLibrary := len(movieDirs) == 0 && len(tvDirs) == 0
-		replaceScopes := mergeScanScopes(movieTargets, tvTargets)
-		if fullLibrary {
-			// Empty scopes means full-library replace in the store.
-			replaceScopes = nil
-		}
-
 		found := make([]domain.Video, 0, 256)
 		rebuilt := make([]domain.Video, 0, 64)
 		skipped := 0
@@ -120,11 +134,9 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 		}
 
 		done <- scanResult{
-			found:         found,
-			rebuilt:       rebuilt,
-			skipped:       skipped,
-			replaceScopes: replaceScopes,
-			fullLibrary:   fullLibrary,
+			found:   found,
+			rebuilt: rebuilt,
+			skipped: skipped,
 			err: errors.Join(
 				prefixedError("movie directory resolve", movieResolveErr),
 				prefixedError("tv directory resolve", tvResolveErr),
@@ -143,7 +155,7 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 	wipeGuardTripped := false
 	// Only refuse empty full-library scans. Partial scans may legitimately find
 	// zero videos under the selected directories without wiping the rest of the DB.
-	if result.err == nil && result.fullLibrary && len(result.found) == 0 && len(beforeVideos) > 0 {
+	if result.err == nil && fullLibrary && len(result.found) == 0 && len(beforeVideos) > 0 {
 		wipeGuardTripped = true
 		result.err = fmt.Errorf(
 			"scan returned no videos but previous scan had %d; refusing to overwrite database (check media root access)",
@@ -156,7 +168,7 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 		for i := range result.rebuilt {
 			annotateVideoSeriesFields(&result.rebuilt[i], s.cfg.TVMediaRoot)
 		}
-		if err := s.store.SaveScanReconcileCtx(ctx, result.found, result.rebuilt, started, finished, "", result.replaceScopes); err != nil {
+		if err := s.store.SaveScanReconcileCtx(ctx, result.found, result.rebuilt, started, finished, "", replaceScopes); err != nil {
 			result.err = prefixedError("persist scan result", err)
 		} else {
 			persisted = true
@@ -177,16 +189,19 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 		}
 	}
 
-	currentVideos, currentErr := s.listAllVideosMeta()
-	if currentErr != nil {
-		result.err = errors.Join(result.err, prefixedError("load current videos", currentErr))
-		currentVideos = result.found
+	// The committed result already contains every fingerprint in scope.
+	// No second library read is needed to produce the audit diff.
+	changes := videoChanges{}
+	if persisted {
+		changes = calculateVideoChanges(beforeVideos, result.found)
 	}
-
-	changes := calculateVideoChanges(beforeVideos, currentVideos)
+	status, statusErr := s.store.GetLatestScanStatus()
+	if statusErr != nil {
+		result.err = errors.Join(result.err, prefixedError("load scan status", statusErr))
+	}
 	scanMessage := fmt.Sprintf(
 		"videos=%d added=%d removed=%d updated=%d skipped=%d",
-		len(currentVideos),
+		status.VideoCount,
 		changes.Added,
 		changes.Removed,
 		changes.Updated,
@@ -212,11 +227,6 @@ func (s *Service) RunFileScan(ctx context.Context, movieDirs []string, tvDirs []
 		s.recordOpCtx(ctx, "scan", systemOperationVideoID, "", "", scanStatus, scanMessage)
 	}
 
-	s.scan.mu.Lock()
-	s.scan.running = false
-	s.scan.mu.Unlock()
-
-	status := s.ScanStatus()
 	if result.err != nil {
 		status.Error = result.err.Error()
 	}

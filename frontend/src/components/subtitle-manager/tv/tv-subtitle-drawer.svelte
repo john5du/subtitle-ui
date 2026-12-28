@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowLeft, CaseSensitive, Layers, ListVideo, ListX } from "@lucide/svelte";
 
+  import PanelPending from "../shared/panel-pending.svelte";
   import { useI18n } from "@/lib/i18n";
   import { cn } from "@/lib/utils";
   import { Badge } from "@/components/ui/badge";
@@ -28,7 +29,6 @@
   import { tvSeriesDisplayTitleParts } from "@/lib/subtitle-manager/media-metadata";
   import NormalizeSubtitlesDialog from "../subtitle/dialogs/normalize-subtitles-dialog.svelte";
   import TvBatchDeleteDialog from "./tv-batch-delete-dialog.svelte";
-  import { TvSeasonBatchUploadWorkspace } from "./tv-season-batch-upload-dialog.svelte";
   import TvSubtitleManagementPanel from "./tv-subtitle-management-panel.svelte";
 
   type NormalizeDialogScope =
@@ -132,25 +132,18 @@
     Boolean(selectedSeries && selectedSeries.noSubtitleCount === 0 && selectedSeries.videoCount > 0)
   );
   const seasonActionsDisabled = $derived(busy || episodesPending || uploading);
-  const normalizeDisabled = $derived(seasonActionsDisabled || videos.length === 0);
+  const currentSeason = $derived(seasonOptions.find((item) => item.value === selectedSeason)?.season);
+  const normalizeDisabled = $derived(seasonActionsDisabled || videos.length === 0 || currentSeason == null);
   const useSeasonPills = $derived(seasonOptions.length > 0 && seasonOptions.length <= 6);
   const seasonSelectItems = $derived(seasonOptions.map((option) => ({ value: option.value, label: option.label })));
 
   function openNormalizeSeason() {
-    if (!selectedSeries) return;
-    const option = seasonOptions.find((item) => item.value === selectedSeason);
-    const match = String(selectedSeason || "").match(/(\d{1,2})/);
-    const seasonNumber =
-      typeof option?.season === "number" && Number.isFinite(option.season)
-        ? option.season
-        : match
-          ? Number(match[1])
-          : 0;
+    if (!selectedSeries || currentSeason == null) return;
     normalizeScope = {
       kind: "season",
       path: selectedSeries.path,
       key: selectedSeries.key,
-      season: seasonNumber
+      season: currentSeason
     };
     normalizeOpen = true;
   }
@@ -379,22 +372,26 @@
   {:else if drawerMode === "batch"}
     <div class="flex min-h-[max(22rem,65dvh)] flex-1 flex-col bg-background lg:min-h-[22rem] lg:overflow-hidden">
       {#key `${selectedSeries.path}:${selectedSeason}`}
-        <TvSeasonBatchUploadWorkspace
-          className="min-h-0 flex-1"
-          {busy}
-          {uploading}
-          {uploadingMessage}
-          {onLoadBatchCandidates}
-          {onUploadBatch}
-          {selectedSeries}
-          {selectedSeason}
-          seasonVideos={videos}
-          {onSearchSubHDSeasonPacks}
-          {onPrepareSubHDSeason}
-          {onInstallSubHDSeason}
-          onComplete={() => onModeChange("manage")}
-          autoSearchOnMount
-        />
+        {#await import("./tv-season-batch-upload-dialog.svelte")}
+          <PanelPending />
+        {:then { TvSeasonBatchUploadWorkspace }}
+          <TvSeasonBatchUploadWorkspace
+            className="min-h-0 flex-1"
+            {busy}
+            {uploading}
+            {uploadingMessage}
+            onLoadBatchCandidates={currentSeason == null ? async () => videos : onLoadBatchCandidates}
+            {onUploadBatch}
+            {selectedSeries}
+            {selectedSeason}
+            seasonVideos={videos}
+            {onSearchSubHDSeasonPacks}
+            {onPrepareSubHDSeason}
+            {onInstallSubHDSeason}
+            onComplete={() => onModeChange("manage")}
+            autoSearchOnMount={currentSeason != null}
+          />
+        {/await}
       {/key}
     </div>
   {:else}

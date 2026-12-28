@@ -165,7 +165,7 @@ func TestListResponsesIncludePosterURLs(t *testing.T) {
 		}
 	}
 	expectedMoviePosterURL := "http://example.com/api/videos/" + fixture.movieID + "/poster"
-	if moviePosterURL != expectedMoviePosterURL {
+	if !strings.HasPrefix(moviePosterURL, expectedMoviePosterURL+"?v=") {
 		t.Fatalf("expected movie poster url %q, got %q", expectedMoviePosterURL, moviePosterURL)
 	}
 	if missingPosterURL != "" {
@@ -192,7 +192,7 @@ func TestListResponsesIncludePosterURLs(t *testing.T) {
 		t.Fatalf("expected 1 tv series row, got %d", len(tvPage.Items))
 	}
 	expectedTVPosterURL := "http://example.com/api/videos/" + fixture.tvID + "/poster"
-	if tvPage.Items[0].PosterURL != expectedTVPosterURL {
+	if !strings.HasPrefix(tvPage.Items[0].PosterURL, expectedTVPosterURL+"?v=") {
 		t.Fatalf("expected tv poster url %q, got %q", expectedTVPosterURL, tvPage.Items[0].PosterURL)
 	}
 }
@@ -1037,4 +1037,41 @@ func TestVideoStreamTicketDisabledWithoutJellyfin(t *testing.T) {
 	if ticketRec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503 without jellyfin, got %d body=%s", ticketRec.Code, ticketRec.Body.String())
 	}
+}
+
+func TestListSeriesKeyAndPlaybackAPI(t *testing.T) {
+	fixture := newPosterTestFixture(t)
+	defer fixture.cleanup()
+	svc := fixture.server.service
+	episode, err := svc.GetVideo(fixture.tvID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := NewServerWithConfig(svc, config.Config{AdminToken: "local-test"})
+	check := func(method, path, body string, auth bool, code int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		if auth {
+			r.Header.Set("Authorization", "Bearer local-test")
+		}
+		w := httptest.NewRecorder()
+		server.Handler().ServeHTTP(w, r)
+		if w.Code != code {
+			t.Fatalf("%s: status %d, body %s", path, w.Code, w.Body)
+		}
+		return w
+	}
+	keyPath := "/api/videos?mediaType=tv&seriesKey=" + url.QueryEscape(episode.SeriesKey)
+	w := check(http.MethodGet, keyPath, "", true, 200)
+	if !strings.Contains(w.Body.String(), fixture.tvID) {
+		t.Fatal("missing requested series")
+	}
+	w = check(http.MethodGet, keyPath+"-unknown", "", true, 200)
+	if strings.Contains(w.Body.String(), fixture.tvID) {
+		t.Fatal("unmatched series key returned other shows")
+	}
+	check(http.MethodGet, keyPath+"&dir=another", "", true, 400)
+	check(http.MethodPost, "/api/videos/playback", "{}", false, 401)
+	check(http.MethodPost, "/api/videos/playback", "{}", true, 400)
+	check(http.MethodPost, "/api/videos/playback", `{"videoIds":["id"]}`, true, 200)
 }

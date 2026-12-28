@@ -26,3 +26,4 @@ scripts/.env.*.local
 *.sqlite3
 *.exe
 .DS_Store
+.hallmark/
