@@ -3,8 +3,8 @@
   import { rowActionIconClassName } from "@/components/ui/control-sizes";
   import type { PendingSubtitleAction, Subtitle } from "@/lib/types";
 
-  /** Re-export for movie drawer bulk action buttons. */
-  export const subtitleRowActionIconClassName = rowActionIconClassName;
+  // The widest set of available actions sets the column for every track in the list.
+  export const trackListClassName = "@container/tracks grid grid-cols-[minmax(0,1fr)_fit-content(58%)] gap-y-2 xl:gap-y-3";
 
   export interface SubtitleTrackCardProps {
     subtitle: Subtitle;
@@ -34,7 +34,6 @@
 
   import RowActionsMenu from "../shared/row-actions-menu.svelte";
   import { SpinnerIcon } from "../shared/pending-state";
-  import type { RowActionItem } from "../types";
   import SubtitleSourceDetailButton from "./source-detail-button.svelte";
   import { formatSubtitleSourceLabel } from "./source-utils";
   import {
@@ -61,6 +60,7 @@
   }: SubtitleTrackCardProps = $props();
 
   const i18n = useI18n();
+  const actionClass = "gap-1.5 px-3 text-xs sm:h-8";
   let replaceInputEl = $state<HTMLInputElement | null>(null);
 
   const replacePending = $derived(subtitleAction?.kind === "replace" && subtitleAction.subtitleId === subtitle.id);
@@ -69,35 +69,33 @@
   const deletePending = $derived(subtitleAction?.kind === "delete" && subtitleAction.subtitleId === subtitle.id);
   const rowBusy = $derived(replacePending || convertPending || offsetPending || deletePending);
   const sourceText = $derived.by(() => formatSubtitleSourceLabel(subtitle, i18n.t));
-  const canConvert = $derived(isSRTSubtitle(subtitle));
-  const canOffset = $derived(isTimingOffsetSupported(subtitle));
-
-  const moreItems = $derived.by<RowActionItem[]>(() => [
-    ...(canConvert
-      ? [
-          {
-            label: convertPending ? i18n.t("conversion.converting") : i18n.t("conversion.convertToAss"),
-            disabled: busy || rowBusy,
-            onSelect: onConvert
-          }
-        ]
-      : []),
-    ...(canOffset
-      ? [
-          {
-            label: offsetPending ? i18n.t("timing.offsetting") : i18n.t("timing.offset"),
-            disabled: busy || rowBusy,
-            onSelect: onOffset
-          }
-        ]
-      : []),
+  const moreItems = $derived([
     {
+      icon: Clock,
+      available: isTimingOffsetSupported(subtitle),
+      pending: offsetPending,
+      label: offsetPending ? i18n.t("timing.offsetting") : i18n.t("timing.offset"),
+      disabled: busy || rowBusy,
+      onSelect: onOffset
+    },
+    {
+      icon: FileCode,
+      available: isSRTSubtitle(subtitle),
+      pending: convertPending,
+      label: convertPending ? i18n.t("conversion.converting") : i18n.t("conversion.convertToAss"),
+      disabled: busy || rowBusy,
+      onSelect: onConvert
+    },
+    {
+      icon: Trash,
+      available: true,
+      pending: deletePending,
       label: deletePending ? i18n.t("common.deleting") : i18n.t("common.delete"),
       destructive: true,
       disabled: busy || rowBusy,
       onSelect: onDelete
     }
-  ]);
+  ].filter((action) => action.available));
 
   $effect(() => {
     replaceInputRef(replaceInputEl);
@@ -108,14 +106,14 @@
 <article
   aria-busy={rowBusy || undefined}
   class={cn(
-    "surface-panel surface-transition p-2.5 hover:border-input/80 sm:p-3 xl:p-4 @min-[60rem]/tracks:flex @min-[60rem]/tracks:items-center @min-[60rem]/tracks:gap-6",
+    "surface-panel surface-transition col-span-full min-w-0 p-2.5 hover:border-input/80 sm:p-3 xl:p-4 @min-[60rem]/tracks:grid @min-[60rem]/tracks:grid-cols-subgrid @min-[60rem]/tracks:items-center @min-[60rem]/tracks:gap-x-6",
     rowBusy && "is-pending",
     className
   )}
 >
-  <div class="min-w-0 flex-1 space-y-1.5 xl:space-y-2">
-    <div class="flex min-w-0 items-start justify-between gap-3 @min-[60rem]/tracks:justify-start">
-      <div class="flex min-w-0 flex-1 items-start gap-2.5 @min-[60rem]/tracks:flex-initial">
+  <div class="min-w-0 space-y-1.5 xl:space-y-2">
+    <div class="flex min-w-0 items-start gap-3">
+      <div class="flex min-w-0 flex-1 items-start gap-2.5">
         <Captions class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <p
           class="min-w-0 flex-1 wrap-anywhere text-sm font-medium leading-snug text-foreground"
@@ -145,7 +143,7 @@
     </div>
   </div>
 
-  <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2 xl:mt-3.5 xl:gap-2 xl:pt-3 @min-[60rem]/tracks:mt-0 @min-[60rem]/tracks:max-w-[58%] @min-[60rem]/tracks:justify-end @min-[60rem]/tracks:border-t-0 @min-[60rem]/tracks:pt-0">
+  <div class="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 border-t border-border/70 pt-2 xl:mt-3.5 xl:gap-2 xl:pt-3 @min-[60rem]/tracks:mt-0 @min-[60rem]/tracks:border-t-0 @min-[60rem]/tracks:pt-0">
     <input
       bind:this={replaceInputEl}
       type="file"
@@ -160,7 +158,7 @@
       type="button"
       variant="outline"
       size="sm"
-      class="h-8 gap-1.5 px-3 text-xs"
+      class={actionClass}
       disabled={busy || rowBusy}
       onclick={onPreview}
     >
@@ -172,7 +170,7 @@
       type="button"
       variant="outline"
       size="sm"
-      class="h-8 gap-1.5 px-3 text-xs"
+      class={actionClass}
       disabled={busy || rowBusy}
       onclick={onReplaceClick}
     >
@@ -184,63 +182,33 @@
       <span>{replacePending ? i18n.t("common.replacing") : i18n.t("common.replace")}</span>
     </Button>
 
-    {#if canConvert}
+    {#each moreItems as action (action.icon)}
       <Button
         type="button"
-        variant="outline"
+        variant={action.destructive ? "ghost" : "outline"}
         size="sm"
-        class="hidden h-8 gap-1.5 px-3 text-xs @min-[34rem]/tracks:inline-flex"
-        disabled={busy || rowBusy}
-        onclick={onConvert}
+        class={cn(
+          actionClass,
+          "hidden @min-[34rem]/tracks:inline-flex",
+          action.destructive && "ml-auto text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted"
+        )}
+        disabled={action.disabled}
+        onclick={action.onSelect}
       >
-        {#if convertPending}
+        {#if action.pending}
           <SpinnerIcon class="h-3.5 w-3.5" />
         {:else}
-          <FileCode class="h-3.5 w-3.5" aria-hidden="true" />
+          <action.icon class="h-3.5 w-3.5" aria-hidden="true" />
         {/if}
-        <span>{convertPending ? i18n.t("conversion.converting") : i18n.t("conversion.convertToAss")}</span>
+        <span>{action.label}</span>
       </Button>
-    {/if}
-
-    {#if canOffset}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        class="hidden h-8 gap-1.5 px-3 text-xs @min-[34rem]/tracks:inline-flex"
-        disabled={busy || rowBusy}
-        onclick={onOffset}
-      >
-        {#if offsetPending}
-          <SpinnerIcon class="h-3.5 w-3.5" />
-        {:else}
-          <Clock class="h-3.5 w-3.5" aria-hidden="true" />
-        {/if}
-        <span>{offsetPending ? i18n.t("timing.offsetting") : i18n.t("timing.offset")}</span>
-      </Button>
-    {/if}
-
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      class="ml-auto hidden h-8 @min-[60rem]/tracks:ml-1 gap-1.5 px-3 text-xs text-destructive-muted hover:bg-destructive-soft hover:text-destructive-muted @min-[34rem]/tracks:inline-flex"
-      disabled={busy || rowBusy}
-      onclick={onDelete}
-    >
-      {#if deletePending}
-        <SpinnerIcon class="h-3.5 w-3.5" />
-      {:else}
-        <Trash class="h-3.5 w-3.5" aria-hidden="true" />
-      {/if}
-      <span>{deletePending ? i18n.t("common.deleting") : i18n.t("common.delete")}</span>
-    </Button>
+    {/each}
 
     <div class="ml-auto @min-[34rem]/tracks:hidden">
       <RowActionsMenu
         label={i18n.t("common.actions")}
         items={moreItems}
-        triggerClass={subtitleRowActionIconClassName}
+        triggerClass={rowActionIconClassName}
         disabled={busy || rowBusy}
         menuDirection="up"
       />

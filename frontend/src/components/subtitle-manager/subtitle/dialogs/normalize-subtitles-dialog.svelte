@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowRightLeft, CaseSensitive, Check, Languages, TriangleExclamationPoint } from "@lucide/svelte";
+  import { ArrowRight, ArrowRightLeft, CaseSensitive, Check, CornerDownRight, Languages, TriangleExclamationPoint } from "@lucide/svelte";
 
   import { useI18n } from "@/lib/i18n";
   import { requestPayload } from "@/lib/subtitle-manager/api-client";
@@ -10,7 +10,6 @@
     SubtitleNormalizeItem,
     SubtitleNormalizePlan
   } from "@/lib/types";
-  import { cn } from "@/lib/utils";
   import { Button } from "@/components/ui/button";
   import {
     Dialog,
@@ -205,6 +204,18 @@
   }
 </script>
 
+{#snippet targetName(item: SubtitleNormalizeItem)}
+  <span
+    class="block min-w-0 wrap-anywhere"
+    title={item.toLabel ? `${item.toFileName} (${item.toLabel})` : item.toFileName}
+  >
+    {item.toFileName}
+    {#if item.toLabel}
+      <span class="ml-1 text-muted-foreground">({item.toLabel})</span>
+    {/if}
+  </span>
+{/snippet}
+
 <Dialog {open} onOpenChange={handleOpenChange}>
   <DialogContent size="lg">
     <DialogHeader>
@@ -224,7 +235,7 @@
       {/if}
 
       {#if error}
-        <div class="surface-status-destructive shrink-0 rounded-xl border px-3.5 py-2.5 text-sm">{error}</div>
+        <div role="alert" class="surface-status-destructive max-h-32 shrink-0 overflow-y-auto wrap-anywhere rounded-lg border px-3 py-2 text-sm">{error}</div>
       {/if}
 
       {#if !loading && !error && items.length === 0}
@@ -247,7 +258,7 @@
               ? i18n.t("tv.batchDeleteClearSelection")
               : i18n.t("tv.batchDeleteSelectAll")}
           </Button>
-          <span class="ml-auto min-w-0 flex-1 text-right text-xs text-muted-foreground tabular-nums">
+          <span role="status" class="ml-auto min-w-0 flex-1 text-right text-xs text-muted-foreground tabular-nums">
             <span class="block font-medium text-foreground sm:mr-3 sm:inline">
               {i18n.t("normalize.selectRenames", { count: String(selectedCount) })}
             </span>
@@ -263,8 +274,14 @@
             <TableHeader>
               <TableRow>
                 <TableHead class="w-11" />
-                <TableHead class="px-1.5 sm:px-3">{i18n.t("normalize.from")}</TableHead>
-                <TableHead class="px-1.5 sm:px-3">{i18n.t("normalize.to")}</TableHead>
+                <TableHead class="px-1.5 sm:px-3">
+                  <span class="flex items-center gap-1.5">
+                    {i18n.t("normalize.from")}
+                    <ArrowRight class="size-3.5 shrink-0 sm:hidden" aria-hidden="true" />
+                    <span class="sm:hidden">{i18n.t("normalize.to")}</span>
+                  </span>
+                </TableHead>
+                <TableHead class="hidden sm:table-cell">{i18n.t("normalize.to")}</TableHead>
                 <TableHead class="w-12 text-center" title={i18n.t("normalize.statusLabel")}>
                   <span class="sr-only">{i18n.t("normalize.statusLabel")}</span>
                 </TableHead>
@@ -276,7 +293,7 @@
                 {const canSelect = $derived(item.status === "rename")}
                 {const checked = $derived(Boolean(selected[key]))}
                 {const status = $derived(statusMeta(item))}
-                <TableRow data-state={checked ? "selected" : undefined} class={cn(checked && "bg-selection/55")}>
+                <TableRow data-state={checked ? "selected" : undefined}>
                   <TableCell class="w-11 p-0">
                     <label class="flex min-h-11 items-center justify-center">
                       <input
@@ -295,20 +312,16 @@
                     </label>
                   </TableCell>
                   <TableCell class="min-w-0 overflow-hidden px-1.5 font-mono text-xs sm:px-3">
-                    <span class="block wrap-anywhere" title={item.fromFileName}>
+                    <span class="block wrap-anywhere max-sm:text-muted-foreground" title={item.fromFileName}>
                       {item.fromFileName}
                     </span>
+                    <div class="mt-1.5 flex items-start gap-1.5 sm:hidden">
+                      <CornerDownRight class="mt-px size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      {@render targetName(item)}
+                    </div>
                   </TableCell>
-                  <TableCell class="min-w-0 overflow-hidden px-1.5 font-mono text-xs sm:px-3">
-                    <span
-                      class="block wrap-anywhere"
-                      title={item.toLabel ? `${item.toFileName} (${item.toLabel})` : item.toFileName}
-                    >
-                      {item.toFileName}
-                      {#if item.toLabel}
-                        <span class="ml-1 text-muted-foreground">({item.toLabel})</span>
-                      {/if}
-                    </span>
+                  <TableCell class="hidden min-w-0 overflow-hidden font-mono text-xs sm:table-cell">
+                    {@render targetName(item)}
                   </TableCell>
                   <TableCell class="w-12 px-0 text-center">
                     <DialogHelpTip

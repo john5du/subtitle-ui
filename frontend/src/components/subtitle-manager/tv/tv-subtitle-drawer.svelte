@@ -9,6 +9,7 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import EmptyPanel from "../shared/empty-panel.svelte";
   import MediaExternalLinks from "../shared/media-external-links.svelte";
+  import MediaHeading from "../shared/media-heading.svelte";
   import RowActionsMenu from "../shared/row-actions-menu.svelte";
   import PosterThumbnail from "../shared/poster-thumbnail.svelte";
 
@@ -134,7 +135,7 @@
   const seasonActionsDisabled = $derived(busy || episodesPending || uploading);
   const currentSeason = $derived(seasonOptions.find((item) => item.value === selectedSeason)?.season);
   const normalizeDisabled = $derived(seasonActionsDisabled || videos.length === 0 || currentSeason == null);
-  const useSeasonPills = $derived(seasonOptions.length > 0 && seasonOptions.length <= 6);
+  const useSeasonPills = $derived(seasonOptions.length > 1 && seasonOptions.length <= 6);
   const seasonSelectItems = $derived(seasonOptions.map((option) => ({ value: option.value, label: option.label })));
 
   function openNormalizeSeason() {
@@ -209,29 +210,23 @@
 
       <!-- Series poster + identity -->
       {#if selectedSeries}
-        <div class="flex items-center gap-3 sm:max-xl:col-start-2 sm:max-xl:row-start-1 xl:gap-4">
-          <div class="cinema-poster-frame w-12 shrink-0 overflow-hidden rounded-lg bg-surface-subtle xl:w-16">
+        <div class="flex min-w-0 items-start gap-3 sm:max-xl:col-start-2 sm:max-xl:row-start-1 xl:gap-5">
+          <div class="cinema-poster-frame w-14 shrink-0 overflow-hidden rounded-card bg-surface-subtle sm:w-16">
             <PosterThumbnail
               src={selectedSeries.posterUrl}
               class="aspect-[2/3] w-full rounded-none border-0"
               imageClass="h-full w-full"
-              sizes="64px"
+              sizes="(max-width: 639px) 56px, 64px"
             />
           </div>
 
-          <div class="min-w-0 flex-1 space-y-1">
-            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 xl:gap-x-2.5 xl:gap-y-1.5">
-              <h1
-                class="line-clamp-2 min-w-0 wrap-anywhere font-display text-xl font-semibold text-foreground sm:text-2xl xl:text-3xl"
-                title={selectedSeriesFullTitle}
-              >
-                {selectedSeriesPrimaryTitle}
-              </h1>
-              {#if selectedSeries.latestEpisodeYear}
-                <Badge variant="secondary" class="font-mono tabular-nums">
-                  {selectedSeries.latestEpisodeYear}
-                </Badge>
-              {/if}
+          <div class="min-w-0 flex-1 self-center">
+            <MediaHeading
+              title={selectedSeriesPrimaryTitle}
+              fullTitle={selectedSeriesFullTitle}
+              secondaryTitle={selectedSeriesTitle.secondaryTitle}
+              year={selectedSeries.latestEpisodeYear}
+            >
               <Badge
                 variant={isComplete ? "success" : selectedSeries.noSubtitleCount > 0 ? "warning" : "secondary"}
                 class="max-w-full"
@@ -239,10 +234,7 @@
               >
                 {selectedSeriesCoverageLabel}
               </Badge>
-            </div>
-            {#if selectedSeriesTitle.secondaryTitle}
-              <p class="truncate text-sm text-muted-foreground" title={selectedSeriesTitle.secondaryTitle}>{selectedSeriesTitle.secondaryTitle}</p>
-            {/if}
+            </MediaHeading>
           </div>
         </div>
       {/if}
@@ -252,7 +244,9 @@
         <div class="col-span-full mt-2 flex flex-wrap items-center justify-between gap-1.5 xl:mt-4 xl:gap-3">
           <!-- Use a single selector on phones and tablets instead of wrapping multiple rows of seasons. -->
           <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-            {#if useSeasonPills}
+            {#if seasonOptions.length === 1}
+              <span class="text-sm font-medium text-foreground tabular-nums">{seasonOptions[0].label}</span>
+            {:else if useSeasonPills}
               {#each seasonOptions as option (option.value)}
                 <button
                   type="button"
@@ -260,8 +254,7 @@
                   aria-pressed={option.value === selectedSeason}
                   onclick={() => onSeasonChange(option.value)}
                   class={cn(
-                    "surface-transition focus-ring-inset h-8 whitespace-nowrap rounded-full px-2.5 text-xs xl:px-3.5 font-medium disabled:cursor-not-allowed disabled:opacity-55",
-                    seasonOptions.length > 1 && "max-xl:hidden",
+                    "surface-transition focus-ring-inset hidden h-8 whitespace-nowrap rounded-full px-3.5 text-xs font-medium xl:block disabled:cursor-not-allowed disabled:opacity-55",
                     option.value === selectedSeason
                       ? "bg-primary text-primary-foreground"
                       : "border border-border bg-background text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
@@ -460,12 +453,6 @@
 </div>
 
 <style>
-  h1 {
-    overflow-wrap: break-word;
-    min-width: 0;
-    text-wrap: balance;
-  }
-
   button {
     white-space: nowrap;
   }

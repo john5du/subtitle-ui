@@ -6,6 +6,7 @@
   import type { SubtitleConversionConfig, SubtitleSourceEncoding } from "@/lib/types";
   import { requestPayload } from "@/lib/subtitle-manager/api-client";
   import { Button } from "@/components/ui/button";
+  import { settingsSelectClassName } from "@/components/ui/control-sizes";
   import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
   import SpinnerIcon from "../spinner-icon.svelte";
@@ -127,7 +128,7 @@
         disabled={loading || saving}
         items={encodingItems}
       >
-        <SelectTrigger size="sm" class="w-[140px]" aria-label={i18n.t("conversion.defaultSourceEncoding")}>
+        <SelectTrigger size="sm" class={settingsSelectClassName} aria-label={i18n.t("conversion.defaultSourceEncoding")}>
           <span>{draftEncoding.toUpperCase()}</span>
         </SelectTrigger>
         <SelectContent>
@@ -162,7 +163,7 @@
       value={draftTemplate}
       spellcheck={false}
       disabled={loading || saving}
-      class="focus-ring rounded-md min-h-[240px] w-full resize-y border border-input bg-surface-subtle p-3 font-mono text-xs leading-5 text-foreground disabled:opacity-60"
+      class="ui-field surface-transition focus-ring-inset block min-h-60 w-full resize-y rounded-lg border border-input bg-card p-3 font-mono text-xs leading-5 text-foreground hover:bg-surface-subtle/40 disabled:cursor-not-allowed disabled:opacity-55"
       oninput={(event) => {
         draftTemplate = event.currentTarget.value;
         error = "";
@@ -176,7 +177,7 @@
     </div>
   {/if}
   {#if error}
-    <p role="alert" class="break-words text-sm text-destructive">{error}</p>
+    <p role="alert" class="break-words text-sm text-destructive-muted">{error}</p>
   {/if}
 
   <div class="flex justify-end">

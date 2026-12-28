@@ -13,7 +13,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Captions, Play } from "@lucide/svelte";
+  import { Captions, CircleExclamationPoint, Play } from "@lucide/svelte";
 
   import { Badge } from "@/components/ui/badge";
   import {
@@ -232,43 +232,40 @@
           <InlinePending label={i18n.t("playback.subtitleLoading")} />
         {/if}
         {#if subtitleStatus === "error"}
-          <Badge variant="destructive" class="text-[11px]">
+          <Badge variant="destructive" class="max-w-full wrap-anywhere" role="alert">
             {i18n.t("playback.subtitleFailed", { error: subtitleError })}
           </Badge>
         {/if}
         {#if subtitleStatus === "empty"}
-          <Badge variant="secondary" class="text-[11px]">
+          <Badge variant="secondary">
             {i18n.t("playback.subtitleEmpty")}
           </Badge>
         {/if}
         {#if subtitleStatus === "unsupported"}
-          <Badge variant="warning" class="text-[11px]">
+          <Badge variant="warning">
             {i18n.t("playback.subtitleUnsupported")}
           </Badge>
         {/if}
       </div>
 
-      <div class="relative min-h-0 flex-1 overflow-hidden bg-black">
-        {#if streamStatus === "loading" || streamStatus === "idle"}
-          <div class="flex h-full items-center justify-center">
-            <InlinePending label={i18n.t("playback.streamLoading")} />
-          </div>
-        {/if}
+      <div class="relative min-h-0 flex-1 overflow-hidden border-t border-border">
         {#if streamStatus === "error"}
-          <div class="flex h-full flex-col items-center overflow-y-auto p-5 text-center">
-            <div class="surface-status-destructive my-auto max-w-lg space-y-1.5 wrap-anywhere rounded-xl border px-4 py-3 text-sm">
-              <p>
-                {isUnplayableStreamError
-                  ? i18n.t("playback.streamUnplayable")
-                  : i18n.t("playback.streamFailed", { error: streamError || "-" })}
-              </p>
-              {#if isUnplayableStreamError && streamError}
-                <p class="text-xs opacity-85">{streamError}</p>
-              {/if}
+          <div class="flex h-full overflow-y-auto px-4 py-3 sm:px-6 sm:py-5">
+            <div role="alert" class="surface-status-destructive m-auto flex max-w-lg items-start gap-2.5 rounded-xl border px-4 py-3 text-sm">
+              <CircleExclamationPoint class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <div class="min-w-0 space-y-1.5 wrap-anywhere">
+                <p>
+                  {isUnplayableStreamError
+                    ? i18n.t("playback.streamUnplayable")
+                    : i18n.t("playback.streamFailed", { error: streamError || "-" })}
+                </p>
+                {#if isUnplayableStreamError && streamError}
+                  <p class="text-xs opacity-85">{streamError}</p>
+                {/if}
+              </div>
             </div>
           </div>
-        {/if}
-        {#if showPlayer}
+        {:else if showPlayer}
           {#key `${videoId ?? ""}:${streamKind}`}
             <ArtPlayerHost
               url={streamUrl}
@@ -280,9 +277,13 @@
               onError={(message) => (playerError = message)}
             />
           {/key}
+        {:else}
+          <div class="flex h-full items-center justify-center">
+            <InlinePending label={i18n.t("playback.streamLoading")} />
+          </div>
         {/if}
         {#if playerError}
-          <div class="surface-status-warning absolute inset-x-0 bottom-0 border-t px-3 py-2 text-center text-xs">
+          <div role="alert" class="surface-status-warning absolute inset-x-0 bottom-0 wrap-anywhere border-t px-3 py-2 text-center text-xs">
             {i18n.t("playback.playerError", { error: playerError })}
           </div>
         {/if}

@@ -151,7 +151,7 @@
         {/if}
       </Button>
     </div>
-    <pre class="max-h-64 overflow-auto rounded-lg border border-border bg-surface-subtle p-3 font-mono text-xs leading-5 whitespace-pre text-foreground">{clientConfigPreview}</pre>
+    <pre class="max-h-64 overflow-auto rounded-lg border border-border bg-surface-subtle p-3 font-mono text-xs leading-5 whitespace-pre-wrap wrap-anywhere text-foreground">{clientConfigPreview}</pre>
     <p class="text-xs leading-relaxed text-muted-foreground">
       {token ? i18n.t("mcp.tokenHidden") : i18n.t("mcp.tokenMissing")}
     </p>
@@ -166,7 +166,7 @@
     </div>
   {/if}
   {#if error}
-    <p class="break-words text-sm text-destructive">{error}</p>
+    <p role="alert" class="break-words text-sm text-destructive-muted">{error}</p>
   {/if}
 
   <div class="flex justify-end">

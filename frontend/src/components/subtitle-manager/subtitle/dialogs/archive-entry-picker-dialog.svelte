@@ -127,7 +127,7 @@
                 {const checked = $derived(selectedZipEntryId === entry.id)}
                 <TableRow
                   data-state={checked ? "selected" : undefined}
-                  class={cn("cursor-pointer", checked && "bg-selection/70")}
+                  class="cursor-pointer hover:bg-surface-subtle data-[state=selected]:hover:bg-selection"
                   onclick={() => {
                     if (busy || uploading || zipLoading) {
                       return;

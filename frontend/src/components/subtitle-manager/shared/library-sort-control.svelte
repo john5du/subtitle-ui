@@ -35,8 +35,8 @@
       class={cn(
         "shrink-0 justify-center px-0 text-xs",
         compact
-          ? "h-8 w-8 @max-[33rem]:[&>svg:last-child]:hidden @min-[33rem]:w-36 @min-[33rem]:justify-between @min-[33rem]:px-3"
-          : "w-9 @max-[25rem]:[&>svg:last-child]:hidden @min-[25rem]:w-36 @min-[25rem]:justify-between @min-[25rem]:px-3"
+          ? "h-8 w-8 @max-[33rem]:rounded-full @max-[33rem]:bg-transparent @max-[33rem]:[&>svg:last-child]:hidden @min-[33rem]:w-36 @min-[33rem]:justify-between @min-[33rem]:px-3"
+          : "w-9 @max-[25rem]:rounded-full @max-[25rem]:bg-transparent @max-[25rem]:[&>svg:last-child]:hidden @min-[25rem]:w-36 @min-[25rem]:justify-between @min-[25rem]:px-3"
       )}
       aria-label={`${i18n.t("common.sortBy")}: ${fieldLabel}`}
       title={fieldLabel}

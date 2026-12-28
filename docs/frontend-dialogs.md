@@ -69,10 +69,16 @@ Tokens live in `dialog-content.svelte` / `alert-dialog-content.svelte` (`dialogS
 
 - **One frame per dialog**: The dialog owns the rounded border and shadow. Do not nest `surface-panel` cards or framed empty/loading states. Group fields with spacing and separate list rows with hairlines. Keep control outlines, focus rings, and warning/error treatments.
 - **Header**: Title, optional help tip, and short context such as the filename and encoding. Keep the full filename available via `title` when truncating. Avoid long explanatory paragraphs.
+  - `AlertDialogHeader` shares the `DialogHeader` frame. Use a bare 16px icon with a 10px gap before the title. Destructive confirmations use `text-destructive-muted`.
 - **Body** (`DialogBody`): Required for **md / lg / xl** so content scrolls inside the fixed modal height. Optional for short **sm** forms. Use one scroll viewport: the body for plain text, or a `ScrollArea` for lists with a fixed toolbar. Tables inside that viewport use `containerClass="overflow-visible rounded-none border-0"` so their headers stick to the viewport.
 - **Footer** (`DialogFooter` / `AlertDialogFooter`): Fixed at the bottom of the dialog frame.
   - Order: **Cancel / Close (outline) → primary action**.
   - Use a right-aligned row, including on mobile. Allow wrapping for longer translated labels and reserve the bottom safe area. The download fallback section keeps its custom layout.
+
+## File lists on narrow screens
+
+- Below `sm`, stack the current and proposed names in each normalization row. In batch delete, put the episode and language above the subtitle filename.
+- Keep the selection count and select-all control visible. The season menu adds files to the current selection and only appears when selecting a season differs from selecting everything. Deletion still requires a separate confirmation.
 
 ## Functional help: exclamation + bubble
 

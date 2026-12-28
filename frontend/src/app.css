@@ -220,7 +220,12 @@
     outline-offset: -2px;
   }
 
-  .poster-scrim {
+  .focus-ring-inset.bg-primary:focus-visible {
+    outline-color: var(--primary-foreground);
+    outline-offset: -4px;
+  }
+
+  .cinema-poster-frame:has(img) .poster-scrim {
     background: linear-gradient(to top, var(--poster-scrim-end), var(--poster-scrim-mid) 55%, transparent);
   }
 

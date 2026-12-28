@@ -4,7 +4,6 @@
 
   import { useJellyfinEnabled } from "@/hooks/use-jellyfin-enabled.svelte.ts";
   import { useI18n } from "@/lib/i18n";
-  import { sameDisplayText } from "@/lib/subtitle-manager/media-metadata";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
   import { ScrollArea } from "@/components/ui/scroll-area";
@@ -12,6 +11,7 @@
   import type { SubtitleDetailsPanelProps } from "../types";
   import EmptyPanel from "../shared/empty-panel.svelte";
   import MediaExternalLinks from "../shared/media-external-links.svelte";
+  import MediaHeading from "../shared/media-heading.svelte";
   import { InlinePending, SpinnerIcon } from "../shared/pending-state";
   import PlaybackStatusMark from "../shared/playback-status-mark.svelte";
   import PosterThumbnail from "../shared/poster-thumbnail.svelte";
@@ -20,7 +20,7 @@
   import type { NormalizeDialogScope } from "../subtitle/dialogs/normalize-subtitles-types";
   import EmbeddedSubtitlesSummary from "../subtitle/embedded-subtitles-summary.svelte";
   import SubtitleDetailsDialogs from "../subtitle/subtitle-details-dialogs.svelte";
-  import SubtitleTrackCard from "../subtitle/subtitle-track-card.svelte";
+  import SubtitleTrackCard, { trackListClassName } from "../subtitle/subtitle-track-card.svelte";
   import {
     ACCEPTED_SUBTITLE_UPLOAD_TYPES,
     useSubtitleFileWorkflow
@@ -196,8 +196,8 @@
       <div class="pb-[max(2rem,env(safe-area-inset-bottom))]">
         <!-- On tablets the back button, poster, identity and links share the first grid row. -->
         <section class="spore-grained border-b border-border bg-card">
-          <div class="mx-auto w-full max-w-6xl px-3 pt-[max(0.25rem,env(safe-area-inset-top))] pb-3 sm:px-4 sm:pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3 sm:max-xl:grid sm:max-xl:items-start sm:max-xl:gap-x-3 sm:max-xl:grid-cols-[auto_5rem_minmax(0,1fr)_auto] sm:max-xl:gap-y-2 xl:px-6 xl:pt-4 xl:pb-6">
-            <div class="mb-1 flex flex-wrap items-center justify-between gap-1.5 sm:max-xl:contents xl:mb-4">
+          <div class="mx-auto w-full max-w-6xl px-3 pt-[max(0.25rem,env(safe-area-inset-top))] pb-3 sm:px-4 sm:pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3 sm:max-xl:grid sm:max-xl:items-start sm:max-xl:gap-x-3 sm:max-xl:grid-cols-[auto_4rem_minmax(0,1fr)_auto] sm:max-xl:gap-y-2 xl:px-6 xl:py-4">
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-1.5 sm:max-xl:contents xl:mb-3">
               {#if onBack}
                 <Button
                   type="button"
@@ -219,49 +219,35 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:max-xl:contents xl:grid-cols-[8rem_minmax(0,1fr)] xl:gap-x-6 xl:gap-y-3">
-              <div class="cinema-poster-frame overflow-hidden rounded-card bg-surface-subtle sm:row-span-2 sm:max-xl:col-start-2 sm:max-xl:row-start-1">
+            <div class="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:max-xl:contents xl:grid-cols-[7rem_minmax(0,1fr)] xl:gap-x-5 xl:gap-y-3">
+              <div class="cinema-poster-frame overflow-hidden rounded-card bg-surface-subtle sm:row-span-2 sm:max-xl:col-start-2 sm:max-xl:row-start-1 xl:self-center">
                 <PosterThumbnail
                   src={selectedVideo.posterUrl}
                   class="aspect-[2/3] w-full rounded-none border-0"
                   imageClass="h-full w-full"
-                  sizes="(max-width: 639px) 64px, (max-width: 1279px) 80px, 128px"
+                  sizes="(max-width: 639px) 56px, (max-width: 1279px) 64px, 112px"
                 />
               </div>
 
-              <div class="min-w-0 space-y-1 sm:max-xl:col-start-3 sm:max-xl:row-start-1 xl:self-end xl:space-y-2">
-                <div class="space-y-1 xl:space-y-1.5">
-                  <h1 class="line-clamp-2 min-w-0 wrap-anywhere font-display text-xl font-semibold text-foreground sm:text-2xl xl:text-3xl" title={selectedMovieTitle}>
-                    {selectedMovieTitle}
-                  </h1>
-                  {#if selectedVideo.originalTitle && !sameDisplayText(selectedVideo.originalTitle, selectedMovieTitle)}
-                    <p class="truncate text-sm text-muted-foreground" title={selectedVideo.originalTitle}>{selectedVideo.originalTitle}</p>
+              <div class="min-w-0 sm:max-xl:col-start-3 sm:max-xl:row-start-1 xl:self-end">
+                <MediaHeading
+                  title={selectedMovieTitle}
+                  secondaryTitle={selectedVideo.originalTitle}
+                  year={selectedVideo.year}
+                  path={selectedVideo.path}
+                >
+                  <PlaybackStatusMark playback={selectedVideo.playback} variant="pill" />
+                  {#if selectedVideo.subtitles.length === 0}
+                    <Badge variant="warning">{i18n.t("movie.missingSubtitle")}</Badge>
+                  {:else}
+                    <Badge variant="secondary">
+                      {i18n.t("tv.subtitleCount", { count: selectedVideo.subtitles.length })}
+                    </Badge>
                   {/if}
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    {#if selectedVideo.year}
-                      <Badge variant="secondary" class="font-mono tabular-nums">
-                        {selectedVideo.year}
-                      </Badge>
-                    {/if}
-                    <PlaybackStatusMark playback={selectedVideo.playback} variant="pill" />
-                    {#if selectedVideo.subtitles.length === 0}
-                      <Badge variant="warning">{i18n.t("movie.missingSubtitle")}</Badge>
-                    {:else}
-                      <Badge variant="secondary">
-                        {i18n.t("tv.subtitleCount", { count: selectedVideo.subtitles.length })}
-                      </Badge>
-                    {/if}
-                    {#if canShowEmbedded}
-                      <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled={true} />
-                    {/if}
-                  </div>
-                </div>
-
-                {#if selectedVideo.path && !sameDisplayText(selectedVideo.path, selectedMovieTitle)}
-                  <p class="truncate font-mono text-xs text-foreground-subtle" title={selectedVideo.path}>
-                    {selectedVideo.path}
-                  </p>
-                {/if}
+                  {#if canShowEmbedded}
+                    <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled={true} />
+                  {/if}
+                </MediaHeading>
               </div>
 
               <!-- Primary & Secondary Action Bar -->
@@ -360,7 +346,7 @@
               {i18n.t("common.noSubtitles")}
             </EmptyPanel>
           {:else}
-            <div class="@container/tracks space-y-2 xl:space-y-3">
+            <div class={trackListClassName}>
               {#each selectedVideo.subtitles as subtitle (subtitle.id)}
                 {const deletePending = $derived(
                   subtitleAction?.kind === "delete" && subtitleAction.subtitleId === subtitle.id
@@ -453,7 +439,6 @@
 </div>
 
 <style>
-  h1,
   h2 {
     overflow-wrap: break-word;
     min-width: 0;

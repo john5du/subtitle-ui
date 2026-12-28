@@ -17,7 +17,7 @@
   import DeleteSubtitleDialog from "./dialogs/delete-subtitle-dialog.svelte";
   import EmbeddedSubtitlesSummary from "./embedded-subtitles-summary.svelte";
   import SubtitleDetailsDialogs from "./subtitle-details-dialogs.svelte";
-  import SubtitleTrackCard from "./subtitle-track-card.svelte";
+  import SubtitleTrackCard, { trackListClassName } from "./subtitle-track-card.svelte";
   import {
     ACCEPTED_SUBTITLE_UPLOAD_TYPES,
     useSubtitleFileWorkflow
@@ -277,9 +277,9 @@
 
         <div class={cn("min-h-0 flex-1 overflow-hidden", flashSubtitleList && "animate-highlight-flash")}>
           <ScrollArea class="h-full" viewportClass="overscroll-auto">
-            <div class="@container/tracks space-y-2 pt-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] xl:space-y-3 xl:pt-4">
+            <div class={cn(trackListClassName, "pt-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] xl:pt-4")}>
               {#if selectedVideo.subtitles.length === 0}
-                <EmptyPanel class="min-h-0 px-6 py-10" padded={false}>
+                <EmptyPanel class="col-span-full min-h-0 px-6 py-10" padded={false}>
                   {i18n.t("common.noSubtitles")}
                 </EmptyPanel>
               {:else}

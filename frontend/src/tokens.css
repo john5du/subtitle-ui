@@ -74,7 +74,7 @@
   /* Shape */
   --radius-card: 12px;
   --radius-pill: 999px;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --rule-hair: 1px;
 
   /* Original Light — crisp cool-neutral monochrome (#f6f6f7 / #ededee / #fcfcfe / #18181b) */
@@ -135,7 +135,8 @@
   --poster-badge-success-border: oklch(70% 0.125 148);
   --poster-badge-success-fg: oklch(98.5% 0.008 150);
 
-  /* ArtPlayer light-chip selection tokens */
+  /* ArtPlayer canvas and selection */
+  --art-canvas: oklch(0% 0 0);
   --art-current-fg: oklch(14.2% 0.005 264);
   --art-current-surface: oklch(96.7% 0.003 264);
 

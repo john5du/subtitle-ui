@@ -5,6 +5,6 @@
   let { class: className, children, ...rest }: HTMLAttributes<HTMLTableRowElement> & { children?: Snippet } = $props();
 </script>
 
-<tr {...rest} class={cn("surface-transition border-b border-border hover:bg-surface-strong data-[state=selected]:bg-selection", className)}>
+<tr {...rest} class={cn("surface-transition border-b border-border data-[state=selected]:bg-selection/55", className)}>
   {@render children?.()}
 </tr>

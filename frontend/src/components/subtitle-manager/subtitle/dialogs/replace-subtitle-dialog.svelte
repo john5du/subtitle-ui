@@ -40,10 +40,8 @@
 <AlertDialog {open} onOpenChange={handleOpenChange}>
   <AlertDialogContent size="sm">
     <AlertDialogHeader>
-      <div class="flex items-center gap-3">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning-muted ring-1 ring-warning-border">
-          <Pencil class="h-4 w-4" aria-hidden="true" />
-        </span>
+      <div class="flex items-center gap-2.5">
+        <Pencil class="h-4 w-4 shrink-0 text-destructive-muted" aria-hidden="true" />
         <AlertDialogTitle class="flex items-center gap-1.5">
           <span>{i18n.t("details.replaceSubtitleTitle")}</span>
           <DialogHelpTip text={backupNote} />

@@ -95,7 +95,7 @@
               aria-pressed={active}
               onclick={() => onUploadLabelChange(preset.value)}
               class={cn(
-                "ui-control surface-transition focus-ring-inset inline-flex min-h-8 items-center justify-center rounded-full border px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55",
+                "ui-control surface-transition focus-ring-inset inline-flex min-h-8 items-center justify-center rounded-full border px-2 text-xs font-medium pointer-coarse:min-h-9 disabled:cursor-not-allowed disabled:opacity-55",
                 active
                   ? "border-transparent bg-primary text-primary-foreground"
                   : "border-border bg-surface-subtle text-muted-foreground hover:bg-surface-hover hover:text-foreground"

@@ -3,6 +3,7 @@
   import { emitToast } from "@/lib/toast";
   import type { ScanConfig } from "@/lib/types";
   import { requestPayload } from "@/lib/subtitle-manager/api-client";
+  import { settingsSelectClassName } from "@/components/ui/control-sizes";
   import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
   import { Switch } from "@/components/ui/switch";
 
@@ -118,7 +119,7 @@
         disabled={loading || saving}
         {items}
       >
-        <SelectTrigger size="sm" class="w-[140px]" aria-label={i18n.t("scan.interval")}>
+        <SelectTrigger size="sm" class={settingsSelectClassName} aria-label={i18n.t("scan.interval")}>
           <span>{draftInterval}</span>
         </SelectTrigger>
         <SelectContent>
@@ -136,7 +137,7 @@
     </div>
   {/if}
   {#if error}
-    <p class="break-words text-sm text-destructive">{error}</p>
+    <p role="alert" class="break-words text-sm text-destructive-muted">{error}</p>
   {/if}
 
   <div class="flex justify-end">

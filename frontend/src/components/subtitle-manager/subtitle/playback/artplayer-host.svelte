@@ -400,5 +400,5 @@
 
 <div
   bind:this={containerEl}
-  class={cn("relative h-full w-full min-h-[12rem] overflow-hidden bg-black", className)}
+  class={cn("relative h-full w-full min-h-[12rem] overflow-hidden bg-[var(--art-canvas)]", className)}
 ></div>

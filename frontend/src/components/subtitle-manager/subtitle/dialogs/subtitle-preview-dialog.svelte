@@ -72,11 +72,9 @@
           <InlinePending label={i18n.t("details.previewLoading")} />
         </div>
       {:else if previewStatus === "error"}
-        <div class="flex flex-1 items-center justify-center">
-          <div class="surface-status-destructive flex max-w-lg items-start gap-2.5 rounded-xl border px-4 py-3 text-sm">
-            <CircleExclamationPoint class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span class="break-words">{i18n.t("details.previewFailed", { error: previewError || "-" })}</span>
-          </div>
+        <div role="alert" class="surface-status-destructive m-auto flex max-w-lg items-start gap-2.5 rounded-xl border px-4 py-3 text-sm">
+          <CircleExclamationPoint class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span class="min-w-0 wrap-anywhere">{i18n.t("details.previewFailed", { error: previewError || "-" })}</span>
         </div>
       {:else if previewStatus === "empty"}
         <p class="m-auto text-center text-sm text-muted-foreground">{i18n.t("details.previewEmpty")}</p>

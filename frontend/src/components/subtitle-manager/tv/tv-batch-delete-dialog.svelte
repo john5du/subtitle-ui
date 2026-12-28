@@ -6,7 +6,6 @@
   import { useI18n } from "@/lib/i18n";
   import { subtitleLanguageDisplayText } from "@/lib/subtitle-language";
   import type { BatchSubtitleDeleteItem, BatchSubtitleUploadResult, Subtitle, TvSeasonOption, Video } from "@/lib/types";
-  import { cn } from "@/lib/utils";
   import {
     AlertDialog,
     AlertDialogAction,
@@ -31,6 +30,7 @@
   import { ScrollArea } from "@/components/ui/scroll-area";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+  import RowActionsMenu from "../shared/row-actions-menu.svelte";
   import { formatSeasonEpisodeText, parseVideoSeasonEpisode } from "./batch-utils";
 
   interface BatchDeleteRow {
@@ -137,6 +137,17 @@
   const selectedCount = $derived(rows.reduce((count, row) => count + (selectedKeys.has(row.key) ? 1 : 0), 0));
   const allSelected = $derived(rows.length > 0 && selectedCount === rows.length);
   const operationBusy = $derived(busy || uploading || deleting);
+  const seasonActions = $derived.by(() => {
+    const seasons = new Set(rows.map((row) => row.season));
+    // Keep the season shortcut when unnumbered episodes are also present.
+    if (seasons.size < 2) return [];
+    return seasonOptions
+      .filter((option) => option.season != null && seasons.has(option.season))
+      .map((option) => ({
+        label: i18n.t("tv.batchDeleteSelectSeason", { season: option.label }),
+        onSelect: () => selectSeason(option.season)
+      }));
+  });
 
   function toggleKey(key: string) {
     const next = new SvelteSet(selectedKeys);
@@ -199,10 +210,8 @@
 >
   <DialogContent size="lg">
     <DialogHeader>
-      <div class="flex items-center gap-3 pr-10">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
-          <Trash class="h-4 w-4" aria-hidden="true" />
-        </span>
+      <div class="flex items-center gap-2.5 pr-10">
+        <Trash class="h-4 w-4 shrink-0 text-destructive-muted" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <DialogTitleWithHelp
             title={i18n.t("tv.batchDeleteTitle")}
@@ -228,19 +237,16 @@
         >
           {allSelected ? i18n.t("tv.batchDeleteClearSelection") : i18n.t("tv.batchDeleteSelectAll")}
         </Button>
-        {#each seasonOptions.filter((item) => item.season != null) as option (option.value)}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            class="h-8 px-3 text-xs"
-            disabled={operationBusy || rows.length === 0 || option.season == null}
-            onclick={() => selectSeason(option.season)}
-          >
-            {i18n.t("tv.batchDeleteSelectSeason", { season: option.label })}
-          </Button>
-        {/each}
-        <span class="ml-auto rounded-full bg-surface-subtle px-2.5 py-1 font-mono text-xs text-muted-foreground">
+        {#if seasonActions.length > 0}
+          <RowActionsMenu
+            label={i18n.t("tv.batchDeleteBySeason")}
+            items={seasonActions}
+            showLabel
+            triggerClass="h-8 gap-1.5 px-3 text-xs"
+            disabled={operationBusy}
+          />
+        {/if}
+        <span role="status" class="ml-auto text-xs font-medium text-foreground tabular-nums">
           {i18n.t("tv.batchDeleteSelected", { selected: selectedCount, total: rows.length })}
         </span>
       </div>
@@ -254,9 +260,9 @@
           <Table class="table-fixed" containerClass="overflow-visible rounded-none border-0">
             <TableHeader>
               <TableRow>
-                <TableHead class="w-10" />
-                <TableHead class="w-20 px-1 sm:w-44 sm:px-3">{i18n.t("common.episode")}</TableHead>
-                <TableHead>{i18n.t("tv.batchDeleteFile")}</TableHead>
+                <TableHead class="w-11" />
+                <TableHead class="hidden w-44 sm:table-cell">{i18n.t("common.episode")}</TableHead>
+                <TableHead class="pl-1.5 sm:pl-3">{i18n.t("tv.batchDeleteFile")}</TableHead>
                 <TableHead class="hidden w-24 sm:table-cell">{i18n.t("common.language")}</TableHead>
                 <TableHead class="hidden w-20 md:table-cell">{i18n.t("common.format")}</TableHead>
               </TableRow>
@@ -265,17 +271,17 @@
               {#each rows as row (row.key)}
                 <TableRow
                   data-state={selectedKeys.has(row.key) ? "selected" : undefined}
-                  class={cn("cursor-pointer", selectedKeys.has(row.key) && "bg-selection/55")}
+                  class="cursor-pointer hover:bg-surface-subtle data-[state=selected]:hover:bg-selection"
                   onclick={() => {
                     if (!operationBusy) {
                       toggleKey(row.key);
                     }
                   }}
                 >
-                  <TableCell class="w-10">
+                  <TableCell class="w-11 px-0 text-center">
                     <input
                       type="checkbox"
-                      class="h-4 w-4 accent-primary"
+                      class="size-4 align-middle accent-primary"
                       checked={selectedKeys.has(row.key)}
                       disabled={operationBusy}
                       onchange={() => toggleKey(row.key)}
@@ -283,19 +289,25 @@
                       aria-label={row.subtitle.fileName}
                     />
                   </TableCell>
-                  <TableCell class="px-1 sm:px-3">
+                  <TableCell class="hidden sm:table-cell">
                     <div class="font-mono text-xs font-semibold text-muted-foreground">{row.episodeCode}</div>
                     <div class="truncate text-sm font-medium text-foreground" title={row.episodeTitle}>
                       {row.episodeTitle}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <div class="wrap-anywhere font-mono text-xs text-foreground/90 sm:line-clamp-2" title={row.subtitle.fileName}>
+                  <TableCell class="pl-1.5 sm:pl-3">
+                    <div class="mb-1 flex items-center gap-2 sm:hidden">
+                      <span class="shrink-0 font-mono text-xs font-medium">{row.episodeCode}</span>
+                      <span class="min-w-0 flex-1 truncate text-sm font-medium" title={row.episodeTitle}>
+                        {row.episodeTitle}
+                      </span>
+                      <span class="max-w-[40%] truncate text-xs text-muted-foreground">
+                        {subtitleLanguageDisplayText(row.subtitle.language, i18n.t)}
+                      </span>
+                    </div>
+                    <div class="wrap-anywhere font-mono text-xs text-muted-foreground sm:line-clamp-2 sm:text-foreground/90" title={row.subtitle.fileName}>
                       {row.subtitle.fileName}
                     </div>
-                    <p class="mt-1 text-xs text-muted-foreground sm:hidden">
-                      {subtitleLanguageDisplayText(row.subtitle.language, i18n.t)}
-                    </p>
                   </TableCell>
                   <TableCell
                     class="hidden wrap-anywhere text-xs text-muted-foreground sm:table-cell"
@@ -349,10 +361,8 @@
 >
   <AlertDialogContent size="sm">
     <AlertDialogHeader>
-      <div class="flex items-center gap-3">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-muted ring-1 ring-destructive-border">
-          <Trash class="h-4 w-4" aria-hidden="true" />
-        </span>
+      <div class="flex items-center gap-2.5">
+        <Trash class="h-4 w-4 shrink-0 text-destructive-muted" aria-hidden="true" />
         <AlertDialogTitle>{i18n.t("tv.batchDeleteConfirmTitle")}</AlertDialogTitle>
       </div>
     </AlertDialogHeader>
