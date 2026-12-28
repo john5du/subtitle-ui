@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 )
 
@@ -29,12 +28,8 @@ func (s *Server) handleScanFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req := fileScanRequest{}
-	if r.Body != nil && r.ContentLength != 0 {
-		defer r.Body.Close()
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid json body")
-			return
-		}
+	if r.Body != nil && r.ContentLength != 0 && !decodeJSONBody(w, r, &req) {
+		return
 	}
 
 	status := s.service.RunFileScan(r.Context(), req.MovieDirs, req.TvDirs)

@@ -72,7 +72,7 @@ class I18nStore {
   };
 }
 
-export const i18n = new I18nStore();
+const i18n = new I18nStore();
 
 /** Returns the reactive i18n store; `t`, `locale` and `setLocale` stay reactive in templates. */
 export function useI18n() {
@@ -85,5 +85,4 @@ export function initLocaleDocument() {
   }
 }
 
-export { enMessages, translate };
 export type { MessageKey };

@@ -18,13 +18,13 @@ import (
 const MaxSubtitleEntryBytes = 32 << 20
 
 var (
-	ErrUnsupported        = errors.New("unsupported archive format")
-	ErrMultipleEntries    = errors.New("archive contains multiple subtitle files")
-	ErrNoSubtitle         = errors.New("archive contains no installable subtitle")
-	ErrNotArchive         = errors.New("not an archive")
-	ErrEntryNotFound      = errors.New("archive entry not found")
-	ErrInvalidArchive     = errors.New("invalid archive")
-	ErrReadFailed         = errors.New("failed to read archive entry")
+	ErrUnsupported     = errors.New("unsupported archive format")
+	ErrMultipleEntries = errors.New("archive contains multiple subtitle files")
+	ErrNoSubtitle      = errors.New("archive contains no installable subtitle")
+	ErrNotArchive      = errors.New("not an archive")
+	ErrEntryNotFound   = errors.New("archive entry not found")
+	ErrInvalidArchive  = errors.New("invalid archive")
+	ErrReadFailed      = errors.New("failed to read archive entry")
 )
 
 var allowedSubtitleExts = map[string]struct{}{
@@ -131,11 +131,7 @@ func normalizeEntryPath(name string) string {
 // Chinese subtitle packs often store GBK/GB18030 names without the UTF-8 flag;
 // Go keeps those as raw bytes (invalid UTF-8), which JSON later corrupts to U+FFFD
 // so prepare/list keys no longer match install lookups.
-func decodeZipEntryName(name string, nonUTF8 bool) string {
-	_ = nonUTF8
-	if name == "" {
-		return name
-	}
+func decodeZipEntryName(name string) string {
 	// Valid UTF-8 is kept even when NonUTF8 is set (writers often omit the UTF-8 flag).
 	if utf8.ValidString(name) {
 		return name
@@ -280,7 +276,7 @@ func collectZip(data []byte) ([]candidate, error) {
 			continue
 		}
 		file := f
-		entryName := decodeZipEntryName(file.Name, file.NonUTF8)
+		entryName := decodeZipEntryName(file.Name)
 		considerSubtitleEntry(entryName, file.UncompressedSize64, func() (io.ReadCloser, error) {
 			return file.Open()
 		}, &candidates)

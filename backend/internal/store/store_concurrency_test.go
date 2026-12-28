@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -11,13 +13,7 @@ import (
 )
 
 func TestStorePing(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	if err := st.Ping(context.Background()); err != nil {
 		t.Fatalf("ping: %v", err)
@@ -31,22 +27,14 @@ func TestStorePing(t *testing.T) {
 }
 
 func TestSaveScanReconcilePreservesNewerSubtitleUpdate(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	scanStarted := time.Now().UTC().Add(-2 * time.Second)
 	seededAt := scanStarted.Add(-time.Second)
 	video := concurrencyTestVideo(t, "V-SKIP", seededAt, []domain.Subtitle{
 		concurrencyTestSubtitle("S-OLD", "movie.zh.srt", seededAt),
 	})
-	if err := st.SaveScanResult([]domain.Video{video}, seededAt, seededAt.Add(time.Millisecond), "", nil); err != nil {
-		t.Fatalf("seed scan: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{video}, seededAt, seededAt.Add(time.Millisecond))
 
 	updatedAt := time.Now().UTC()
 	fresh := []domain.Subtitle{
@@ -62,7 +50,7 @@ func TestSaveScanReconcilePreservesNewerSubtitleUpdate(t *testing.T) {
 	stale.Subtitles = []domain.Subtitle{
 		concurrencyTestSubtitle("S-OLD", "movie.zh.srt", scanStarted),
 	}
-	if err := st.SaveScanReconcile([]domain.Video{stale}, []domain.Video{stale}, scanStarted, time.Now().UTC(), "", nil); err != nil {
+	if err := st.SaveScanReconcileCtx(t.Context(), []domain.Video{stale}, []domain.Video{stale}, scanStarted, time.Now().UTC(), "", nil); err != nil {
 		t.Fatalf("overlapping scan save: %v", err)
 	}
 
@@ -82,22 +70,14 @@ func TestSaveScanReconcilePreservesNewerSubtitleUpdate(t *testing.T) {
 }
 
 func TestSaveScanReconcileAndUpdateVideoSubtitlesConcurrent(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	scanStarted := time.Now().UTC().Add(-time.Second)
 	seededAt := scanStarted.Add(-time.Second)
 	video := concurrencyTestVideo(t, "V-RACE", seededAt, []domain.Subtitle{
 		concurrencyTestSubtitle("S-OLD", "movie.zh.srt", seededAt),
 	})
-	if err := st.SaveScanResult([]domain.Video{video}, seededAt, seededAt.Add(time.Millisecond), "", nil); err != nil {
-		t.Fatalf("seed scan: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{video}, seededAt, seededAt.Add(time.Millisecond))
 
 	stale := video
 	stale.UpdatedAt = scanStarted
@@ -114,7 +94,7 @@ func TestSaveScanReconcileAndUpdateVideoSubtitlesConcurrent(t *testing.T) {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		errs <- st.SaveScanReconcile([]domain.Video{stale}, []domain.Video{stale}, scanStarted, time.Now().UTC(), "", nil)
+		errs <- st.SaveScanReconcileCtx(t.Context(), []domain.Video{stale}, []domain.Video{stale}, scanStarted, time.Now().UTC(), "", nil)
 	}()
 	go func() {
 		defer wg.Done()
@@ -166,5 +146,40 @@ func concurrencyTestSubtitle(id, fileName string, modTime time.Time) domain.Subt
 		Size:     12,
 		ModTime:  modTime,
 		Source:   domain.SubtitleSourceUpload,
+	}
+}
+
+func TestReplaceVideoSubtitlesPreservesSourcesAndRollsBack(t *testing.T) {
+	st := openTestStore(t)
+
+	now := time.Now().UTC()
+	track := concurrencyTestSubtitle("sub", "movie.zh.srt", now)
+	track.SourceDetail = "manual upload"
+	video := concurrencyTestVideo(t, "video", now, []domain.Subtitle{track})
+	if _, err := st.ReplaceVideoSubtitles(video.ID, nil, now, nil); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("missing video: got %v, want sql.ErrNoRows", err)
+	}
+	saveTestScan(t, st, []domain.Video{video}, now, now)
+
+	// A filesystem rescan has no information about the original uploader.
+	scanned := track
+	scanned.Source, scanned.SourceDetail = domain.SubtitleSourceDirectory, ""
+	updated := now.Add(time.Second)
+	saved, err := st.ReplaceVideoSubtitles(video.ID, []domain.Subtitle{scanned}, updated, nil)
+	if err != nil || len(saved) != 1 || saved[0].Source != track.Source || saved[0].SourceDetail != track.SourceDetail {
+		t.Fatalf("lost source: %+v, err %v", saved, err)
+	}
+	// An invalid replacement must roll back the prior delete and timestamp change.
+	duplicates := []domain.Subtitle{scanned, scanned}
+	if _, err := st.ReplaceVideoSubtitles(video.ID, duplicates, updated.Add(time.Second), []string{track.Path}); err == nil {
+		t.Fatal("expected duplicate subtitle ID to fail")
+	}
+	got, found, err := st.GetVideo(video.ID)
+	if err != nil || !found || !got.UpdatedAt.Equal(updated) || len(got.Subtitles) != 1 || got.Subtitles[0].SourceDetail != track.SourceDetail {
+		t.Fatalf("failed replacement changed the video: %+v, err %v", got, err)
+	}
+	saved, err = st.ReplaceVideoSubtitles(video.ID, []domain.Subtitle{scanned}, updated, []string{track.Path})
+	if err != nil || len(saved) != 1 || saved[0].Source != domain.SubtitleSourceDirectory || saved[0].SourceDetail != "" {
+		t.Fatalf("explicit source reset: %+v, err %v", saved, err)
 	}
 }

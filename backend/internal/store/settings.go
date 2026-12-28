@@ -59,7 +59,8 @@ func (s *Store) SetAppSettings(values map[string]string, updatedAt time.Time) er
 	}()
 
 	updatedValue := updatedAt.UTC().Format(time.RFC3339Nano)
-	query := `INSERT INTO app_settings(key, value, updated_at) VALUES(?, ?, ?)` + s.settingsUpsertSuffix()
+	const query = `INSERT INTO app_settings(key, value, updated_at) VALUES(?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
 	for key, value := range values {
 		if _, err = s.execTx(tx, query, key, value, updatedValue); err != nil {
 			return err

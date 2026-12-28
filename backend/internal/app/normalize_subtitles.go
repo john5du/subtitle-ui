@@ -18,7 +18,7 @@ func (s *Service) PlanNormalizeVideoSubtitles(videoID string) (domain.SubtitleNo
 	if err != nil {
 		return domain.SubtitleNormalizePlan{}, err
 	}
-	return domain.SubtitleNormalizePlan{Items: s.planNormalizeForVideo(video)}, nil
+	return domain.SubtitleNormalizePlan{Items: planNormalizeForVideo(video)}, nil
 }
 
 // PlanNormalizeSeasonSubtitles previews renames for all episodes in a TV season.
@@ -29,7 +29,7 @@ func (s *Service) PlanNormalizeSeasonSubtitles(path string, key string, season i
 	}
 	items := make([]domain.SubtitleNormalizeItem, 0, 64)
 	for _, video := range videos {
-		items = append(items, s.planNormalizeForVideo(video)...)
+		items = append(items, planNormalizeForVideo(video)...)
 	}
 	return domain.SubtitleNormalizePlan{Items: items}, nil
 }
@@ -92,7 +92,7 @@ func (s *Service) listSeasonVideos(path string, key string, season int) ([]domai
 	return out, nil
 }
 
-func (s *Service) planNormalizeForVideo(video domain.Video) []domain.SubtitleNormalizeItem {
+func planNormalizeForVideo(video domain.Video) []domain.SubtitleNormalizeItem {
 	items := make([]domain.SubtitleNormalizeItem, 0, len(video.Subtitles))
 	claimed := make(map[string]string, len(video.Subtitles))
 

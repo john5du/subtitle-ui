@@ -20,16 +20,13 @@ func TestSortKeyPinyin(t *testing.T) {
 	}
 }
 
-func TestLessChinesePinyinOrder(t *testing.T) {
-	// 阿(a) < 霸(ba) < 长(chang) roughly; Batman (b) between 阿 and 长 depending on key.
-	titles := []string{"长津湖", "阿凡达", "霸王别姬", "Batman"}
-	// Expected by pinyin key: afanda, batman, bawangbieji, changjinhu
+func TestSortKeyChinesePinyinOrder(t *testing.T) {
+	// Expected pinyin keys: afanda, batman, bawangbieji, changjinhu.
 	order := []string{"阿凡达", "Batman", "霸王别姬", "长津湖"}
-
-	for i := 0; i < len(order)-1; i++ {
-		if !Less(order[i], order[i+1]) {
-			t.Fatalf("expected %q < %q (keys %q / %q)", order[i], order[i+1], SortKey(order[i]), SortKey(order[i+1]))
+	for i := 1; i < len(order); i++ {
+		prev, next := SortKey(order[i-1]), SortKey(order[i])
+		if prev >= next {
+			t.Fatalf("expected %q < %q (keys %q / %q)", order[i-1], order[i], prev, next)
 		}
 	}
-	_ = titles
 }

@@ -13,8 +13,8 @@ import (
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
 	"subtitle-ui/backend/internal/secretcrypt"
-	"subtitle-ui/backend/internal/store"
 	"subtitle-ui/backend/internal/subtitle"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func configMediaRoots(t *testing.T) (movieRoot, tvRoot string) {
@@ -37,7 +37,7 @@ func newConfigService(t *testing.T, cfg config.Config) *Service {
 		cfg.MovieMediaRoot, cfg.TVMediaRoot = configMediaRoots(t)
 	}
 	if cfg.DatabaseURL == "" {
-		cfg.DatabaseURL = store.TestDSN(t)
+		cfg.DatabaseURL = testdb.DSN(t)
 	}
 	svc, err := NewService(cfg)
 	if err != nil {
@@ -226,7 +226,7 @@ func TestSonarrConfigDefaultsAndUpdate(t *testing.T) {
 	if cfg.APIKey != "" || !cfg.APIKeySet {
 		t.Fatalf("api key must be redacted on GET, got key=%q set=%v", cfg.APIKey, cfg.APIKeySet)
 	}
-	if !svc.SonarrEnabled() {
+	if !svc.sonarrClient().Enabled() {
 		t.Fatalf("expected client enabled from env")
 	}
 
@@ -241,7 +241,7 @@ func TestSonarrConfigDefaultsAndUpdate(t *testing.T) {
 	if !saved.Enabled || saved.URL != "http://sonarr.local:8989" || saved.APIKey != "" || !saved.APIKeySet {
 		t.Fatalf("unexpected saved config: %+v", saved)
 	}
-	if !svc.SonarrEnabled() {
+	if !svc.sonarrClient().Enabled() {
 		t.Fatalf("expected client enabled after update")
 	}
 
@@ -282,7 +282,7 @@ func TestSonarrConfigDefaultsAndUpdate(t *testing.T) {
 	if disabled.Enabled {
 		t.Fatalf("expected disabled config: %+v", disabled)
 	}
-	if svc.SonarrEnabled() {
+	if svc.sonarrClient().Enabled() {
 		t.Fatalf("expected client disabled after update")
 	}
 
@@ -322,7 +322,7 @@ func TestJellyfinConfigDefaultsAndUpdate(t *testing.T) {
 	if cfg.PathMap != "/host/movies:/data/movies" {
 		t.Fatalf("unexpected path map: %q", cfg.PathMap)
 	}
-	if !svc.JellyfinEnabled() {
+	if !svc.jellyfinClient().Enabled() {
 		t.Fatalf("expected client enabled from env")
 	}
 
@@ -341,7 +341,7 @@ func TestJellyfinConfigDefaultsAndUpdate(t *testing.T) {
 	if saved.PathMap != "/a:/b,/c:/d" {
 		t.Fatalf("unexpected path map: %q", saved.PathMap)
 	}
-	if !svc.JellyfinEnabled() {
+	if !svc.jellyfinClient().Enabled() {
 		t.Fatalf("expected client enabled after update")
 	}
 
@@ -394,7 +394,7 @@ func TestJellyfinConfigDefaultsAndUpdate(t *testing.T) {
 	if disabled.Enabled {
 		t.Fatalf("expected disabled config: %+v", disabled)
 	}
-	if svc.JellyfinEnabled() {
+	if svc.jellyfinClient().Enabled() {
 		t.Fatalf("expected client disabled after update")
 	}
 
@@ -455,7 +455,7 @@ func TestSubtitleConversionConfigDefaultsAndRejectsInvalidTemplate(t *testing.T)
 
 func TestJellyfinInvalidPathMapDoesNotBlockService(t *testing.T) {
 	movieRoot, tvRoot := configMediaRoots(t)
-	dsn := store.TestDSN(t)
+	dsn := testdb.DSN(t)
 
 	disabled, err := NewService(config.Config{
 		MovieMediaRoot:  movieRoot,
@@ -470,14 +470,14 @@ func TestJellyfinInvalidPathMapDoesNotBlockService(t *testing.T) {
 	defer func() {
 		_ = disabled.Close()
 	}()
-	if disabled.JellyfinEnabled() {
+	if disabled.jellyfinClient().Enabled() {
 		t.Fatal("expected jellyfin disabled")
 	}
 
 	enabledEnv, err := NewService(config.Config{
 		MovieMediaRoot:  movieRoot,
 		TVMediaRoot:     tvRoot,
-		DatabaseURL:     store.TestDSN(t),
+		DatabaseURL:     testdb.DSN(t),
 		JellyfinEnabled: true,
 		JellyfinURL:     "http://127.0.0.1:8096",
 		JellyfinAPIKey:  "env-key",
@@ -489,7 +489,7 @@ func TestJellyfinInvalidPathMapDoesNotBlockService(t *testing.T) {
 	defer func() {
 		_ = enabledEnv.Close()
 	}()
-	if !enabledEnv.JellyfinEnabled() {
+	if !enabledEnv.jellyfinClient().Enabled() {
 		t.Fatal("expected jellyfin to stay enabled without path maps")
 	}
 
@@ -540,7 +540,7 @@ func TestJellyfinInvalidPathMapDoesNotBlockService(t *testing.T) {
 	if cfg.PathMap != "nocolon" {
 		t.Fatalf("expected dirty path map to remain visible, got %q", cfg.PathMap)
 	}
-	if !reopened.JellyfinEnabled() {
+	if !reopened.jellyfinClient().Enabled() {
 		t.Fatal("expected stored enabled flag to apply with empty maps")
 	}
 }

@@ -101,13 +101,8 @@ func (s *Service) ReadSubtitleCues(videoID string, subtitleID string, offset int
 	}, nil
 }
 
-// InstallTranslatedCues merges agent translations into source timing and installs bilingual SRT.
+// InstallTranslatedCuesCtx merges agent translations into source timing and installs bilingual SRT.
 // Untranslated cue indexes keep the source text (single line). Prefer one call with all items.
-func (s *Service) InstallTranslatedCues(opts InstallTranslatedCuesOptions) (domain.Subtitle, error) {
-	return s.InstallTranslatedCuesCtx(context.Background(), opts)
-}
-
-// InstallTranslatedCuesCtx is InstallTranslatedCues with audit context.
 func (s *Service) InstallTranslatedCuesCtx(ctx context.Context, opts InstallTranslatedCuesOptions) (domain.Subtitle, error) {
 	videoID := strings.TrimSpace(opts.VideoID)
 	sourceID := strings.TrimSpace(opts.SourceSubtitleID)

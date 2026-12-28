@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -25,7 +24,7 @@ func (s *Server) handleTVSeries(w http.ResponseWriter, r *http.Request) {
 	sortOrder := r.URL.Query().Get("sortOrder")
 	pageData, err := s.service.ListTVSeriesPage(query, page, pageSize, sortBy, sortOrder)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	s.attachTVSeriesPosterURLs(r, pageData.Items)
@@ -55,10 +54,22 @@ func (s *Server) handleTVSeriesCompleteness(w http.ResponseWriter, r *http.Reque
 	}
 	result, err := s.service.GetSeasonCompleteness(r.Context(), pathValue, key, season)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+func validSeasonScope(w http.ResponseWriter, path, key string, season int) bool {
+	if strings.TrimSpace(path) == "" && strings.TrimSpace(key) == "" {
+		writeError(w, http.StatusBadRequest, "path or key required")
+		return false
+	}
+	if season < 0 {
+		writeError(w, http.StatusBadRequest, "invalid season")
+		return false
+	}
+	return true
 }
 
 func (s *Server) handleTVSeriesSonarrSearch(w http.ResponseWriter, r *http.Request) {
@@ -67,21 +78,15 @@ func (s *Server) handleTVSeriesSonarrSearch(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	var req appdomain.SonarrSearchRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
-	if strings.TrimSpace(req.Path) == "" && strings.TrimSpace(req.Key) == "" {
-		writeError(w, http.StatusBadRequest, "path or key required")
-		return
-	}
-	if req.Season < 0 {
-		writeError(w, http.StatusBadRequest, "invalid season")
+	if !validSeasonScope(w, req.Path, req.Key, req.Season) {
 		return
 	}
 	result, err := s.service.SearchSonarrMissing(r.Context(), req)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -93,24 +98,15 @@ func (s *Server) handleTVSeasonNormalizePlan(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	var req appdomain.TVSeasonNormalizeRequest
-	if r.Body != nil {
-		defer r.Body.Close()
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
-	if strings.TrimSpace(req.Path) == "" && strings.TrimSpace(req.Key) == "" {
-		writeError(w, http.StatusBadRequest, "path or key required")
-		return
-	}
-	if req.Season < 0 {
-		writeError(w, http.StatusBadRequest, "invalid season")
+	if !validSeasonScope(w, req.Path, req.Key, req.Season) {
 		return
 	}
 	plan, err := s.service.PlanNormalizeSeasonSubtitles(req.Path, req.Key, req.Season)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, plan)
@@ -122,19 +118,10 @@ func (s *Server) handleTVSeasonNormalizeApply(w http.ResponseWriter, r *http.Req
 		return
 	}
 	var req appdomain.TVSeasonNormalizeRequest
-	if r.Body != nil {
-		defer r.Body.Close()
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
-	if strings.TrimSpace(req.Path) == "" && strings.TrimSpace(req.Key) == "" {
-		writeError(w, http.StatusBadRequest, "path or key required")
-		return
-	}
-	if req.Season < 0 {
-		writeError(w, http.StatusBadRequest, "invalid season")
+	if !validSeasonScope(w, req.Path, req.Key, req.Season) {
 		return
 	}
 	if len(req.Items) == 0 {
@@ -143,7 +130,7 @@ func (s *Server) handleTVSeasonNormalizeApply(w http.ResponseWriter, r *http.Req
 	}
 	result, err := s.service.ApplyNormalizeSeasonSubtitles(req.Path, req.Key, req.Season, req.Items)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)

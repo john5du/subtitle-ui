@@ -27,7 +27,7 @@ func TestReadAndInstallTranslatedCuesBilingual(t *testing.T) {
 		t.Fatalf("cues: %+v", page.Cues)
 	}
 
-	created, err := svc.InstallTranslatedCues(InstallTranslatedCuesOptions{
+	created, err := svc.InstallTranslatedCuesCtx(t.Context(), InstallTranslatedCuesOptions{
 		VideoID:          video.ID,
 		SourceSubtitleID: srcID,
 		Items: []TranslatedCueItem{
@@ -69,7 +69,7 @@ func TestInstallTranslatedCuesBadIndex(t *testing.T) {
 	svc, video := newMovieServiceFixture(t, base, "1\n00:00:01,000 --> 00:00:02,000\nHi\n")
 	defer func() { _ = svc.Close() }()
 	srcID := video.Subtitles[0].ID
-	_, err := svc.InstallTranslatedCues(InstallTranslatedCuesOptions{
+	_, err := svc.InstallTranslatedCuesCtx(t.Context(), InstallTranslatedCuesOptions{
 		VideoID:          video.ID,
 		SourceSubtitleID: srcID,
 		Items:            []TranslatedCueItem{{Index: 99, Text: "x"}},
@@ -83,7 +83,7 @@ func TestInstallTranslatedCuesEmptyItems(t *testing.T) {
 	base := t.TempDir()
 	svc, video := newMovieServiceFixture(t, base, "1\n00:00:01,000 --> 00:00:02,000\nHi\n")
 	defer func() { _ = svc.Close() }()
-	_, err := svc.InstallTranslatedCues(InstallTranslatedCuesOptions{
+	_, err := svc.InstallTranslatedCuesCtx(t.Context(), InstallTranslatedCuesOptions{
 		VideoID:          video.ID,
 		SourceSubtitleID: video.Subtitles[0].ID,
 		Items:            nil,

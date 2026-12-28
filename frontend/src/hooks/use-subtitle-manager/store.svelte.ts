@@ -24,7 +24,7 @@ import type {
   SubtitleManagerState
 } from "./types";
 
-export class SubtitleManagerStore {
+class SubtitleManagerStore {
   #i18n = useI18n();
   #state = $state<SubtitleManagerState>(createInitialState());
 
@@ -144,7 +144,6 @@ export function createSubtitleManager() {
       get sortBy() { return store.state.movieSortBy; },
       get sortOrder() { return store.state.movieSortOrder; },
       get selectedVideo() { return getSelectors().selectedMovie; },
-      get selectedVideoId() { return store.state.selectedVideoIdByType.movie; },
       selectVideo: controller.selectMovieVideo,
       setPage: controller.setMoviePage,
       setPageSize: controller.setMoviePageSize,
@@ -206,14 +205,12 @@ export function setupSubtitleManagerEffects(
   controller: SubtitleManagerController,
   getSelectors: () => SubtitleManagerSelectors
 ) {
-  const { setters, refs } = store;
-  void refs;
   const {
     setSelectedTvDirPath,
     setSelectedTvSeason,
     setSelectedVideoIdByType,
     setLoadedTabs
-  } = setters;
+  } = store.setters;
 
   // Ensure the selected TV directory still exists on the current series page.
   $effect(() => {

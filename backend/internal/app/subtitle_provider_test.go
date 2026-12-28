@@ -114,3 +114,15 @@ func TestBuildProviderSourceDetail(t *testing.T) {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }
+
+func TestSearchLanguageRankingPreservesTies(t *testing.T) {
+	items := []provider.SearchResult{
+		{SID: "first", Langs: []string{"简体"}},
+		{SID: "second", Langs: []string{"简体"}},
+		{SID: "dual", Langs: []string{"双语"}},
+	}
+	sortSearchResultsByScore(items, searchResultLanguageScore)
+	if items[0].SID != "dual" || items[1].SID != "first" || items[2].SID != "second" {
+		t.Fatalf("unexpected ranking: %+v", items)
+	}
+}

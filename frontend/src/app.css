@@ -6,7 +6,8 @@
 /* Hallmark · dismissed 49 · poster tiles, episode rows, and season pack result buttons intentionally wrap multi-line media titles; single-line tabs and controls use whitespace-nowrap */
 /* Hallmark · answered F1 · flagged straight quotes sit inside Svelte template JavaScript expressions (sourceMode === "local", i18n.t("nav.tv")), not rendered prose */
 @config "../tailwind.config.ts";
-@import "tailwindcss";
+/* Use the configured content paths so previous builds never become input. */
+@import "tailwindcss" source(none);
 @import "./tokens.css";
 @import "./base.css" layer(base);
 @custom-variant dark (&:where(.dark, .dark *, [data-mode="dark"], [data-mode="dark"] *));
@@ -158,12 +159,6 @@
     border-radius: var(--radius-card);
   }
 
-  .surface-well {
-    background: var(--card);
-    color: var(--foreground);
-    border-radius: var(--radius-card);
-  }
-
   .surface-subtle {
     background: var(--surface-subtle);
   }
@@ -263,12 +258,6 @@
   .group:focus-visible .cinema-poster-frame {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
-  }
-
-  .cinema-hero {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
   }
 
   .overlay-scrim-strong {

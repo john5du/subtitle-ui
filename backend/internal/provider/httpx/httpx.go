@@ -16,21 +16,26 @@ import (
 
 // NormalizeBaseURL validates and normalizes a provider site base URL.
 func NormalizeBaseURL(raw string) (string, error) {
+	return NormalizeServiceURL(raw, "base")
+}
+
+// NormalizeServiceURL includes the service name in validation errors.
+func NormalizeServiceURL(raw, name string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", fmt.Errorf("empty base url")
+		return "", fmt.Errorf("empty %s url", name)
 	}
 	u, err := url.Parse(raw)
 	if err != nil {
-		return "", fmt.Errorf("invalid base url: %w", err)
+		return "", fmt.Errorf("invalid %s url: %w", name, err)
 	}
 	switch strings.ToLower(u.Scheme) {
 	case "http", "https":
 	default:
-		return "", fmt.Errorf("base url must use http or https")
+		return "", fmt.Errorf("%s url must use http or https", name)
 	}
 	if u.Host == "" {
-		return "", fmt.Errorf("base url missing host")
+		return "", fmt.Errorf("%s url missing host", name)
 	}
 	u.Fragment = ""
 	u.RawQuery = ""
@@ -80,6 +85,13 @@ func BuildTransport(proxyRaw string) (http.RoundTripper, error) {
 	if err != nil {
 		return nil, err
 	}
+	transport := &http.Transport{
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          10,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   15 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	}
 	switch strings.ToLower(u.Scheme) {
 	case "socks5", "socks5h", "socks":
 		dialer, err := xproxy.FromURL(u, xproxy.Direct)
@@ -87,14 +99,6 @@ func BuildTransport(proxyRaw string) (http.RoundTripper, error) {
 			return nil, err
 		}
 		contextDialer, ok := dialer.(xproxy.ContextDialer)
-		transport := &http.Transport{
-			Proxy:                 nil,
-			ForceAttemptHTTP2:     true,
-			MaxIdleConns:          10,
-			IdleConnTimeout:       90 * time.Second,
-			TLSHandshakeTimeout:   15 * time.Second,
-			ExpectContinueTimeout: 1 * time.Second,
-		}
 		if ok {
 			transport.DialContext = contextDialer.DialContext
 		} else {
@@ -102,30 +106,20 @@ func BuildTransport(proxyRaw string) (http.RoundTripper, error) {
 				return dialer.Dial(network, addr)
 			}
 		}
-		return transport, nil
 	case "http", "https":
-		return &http.Transport{
-			Proxy:                 http.ProxyURL(u),
-			ForceAttemptHTTP2:     true,
-			MaxIdleConns:          10,
-			IdleConnTimeout:       90 * time.Second,
-			TLSHandshakeTimeout:   15 * time.Second,
-			ExpectContinueTimeout: 1 * time.Second,
-		}, nil
+		transport.Proxy = http.ProxyURL(u)
 	default:
 		return nil, fmt.Errorf("unsupported proxy scheme %q", u.Scheme)
 	}
+	return transport, nil
 }
 
-// NewHTTPClient builds an http.Client with an optional outbound proxy.
-func NewHTTPClient(timeout time.Duration, proxyRaw string) (*http.Client, error) {
-	client := &http.Client{Timeout: timeout}
-	transport, err := BuildTransport(proxyRaw)
-	if err != nil {
-		return nil, err
+// SubtitleClient uses an injected client as-is. Provider settings validate the
+// proxy before saving; an unusable bootstrap proxy keeps the default transport.
+func SubtitleClient(custom *http.Client, proxyRaw string) *http.Client {
+	if custom != nil {
+		return custom
 	}
-	if transport != nil {
-		client.Transport = transport
-	}
-	return client, nil
+	transport, _ := BuildTransport(proxyRaw)
+	return &http.Client{Timeout: 60 * time.Second, Transport: transport}
 }

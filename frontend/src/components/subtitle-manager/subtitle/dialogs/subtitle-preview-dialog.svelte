@@ -15,13 +15,14 @@
   } from "@/components/ui/dialog";
 
   import { InlinePending } from "../../shared/pending-state";
+  import type { PreviewStatus } from "../use-subtitle-file-workflow.svelte.ts";
   import { SUBTITLE_PREVIEW_CHAR_LIMIT } from "../preview-utils";
 
   interface SubtitlePreviewDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     previewTitle: string;
-    previewStatus: "idle" | "loading" | "success" | "error" | "empty";
+    previewStatus: PreviewStatus;
     previewError: string;
     previewContent: string;
     previewEncoding: string;

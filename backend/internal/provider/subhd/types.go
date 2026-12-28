@@ -1,7 +1,6 @@
 package subhd
 
 import (
-	"errors"
 	"time"
 
 	"subtitle-ui/backend/internal/provider"
@@ -46,9 +45,6 @@ var (
 		Message:  "SubHD 今日下载次数已达上限，请明天再试",
 	}
 )
-
-// ErrParseFragile is returned only for severe HTML layout breaks (optional hard-fail paths).
-var ErrParseFragile = errors.New("subhd html layout may have changed")
 
 // Search parse warning codes (machine-readable for UI / health).
 const (

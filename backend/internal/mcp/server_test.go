@@ -13,7 +13,7 @@ import (
 	"subtitle-ui/backend/internal/app"
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func newTestService(t *testing.T) (*app.Service, domain.Video) {
@@ -41,7 +41,7 @@ func newTestService(t *testing.T) (*app.Service, domain.Video) {
 	svc, err := app.NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 		SubHDEnabled:   false,
 		AdminToken:     "test-admin-token",
 	})

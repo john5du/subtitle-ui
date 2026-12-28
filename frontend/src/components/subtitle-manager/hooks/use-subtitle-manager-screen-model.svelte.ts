@@ -5,7 +5,7 @@ import {
   setupSubtitleManagerEffects
 } from "@/hooks/use-subtitle-manager";
 
-import type { SubtitleDetailsPanelHandle, TvDrawerMode } from "../types";
+import type { TvDrawerMode } from "../types";
 
 export function createSubtitleManagerScreenModel() {
   const i18n = useI18n();
@@ -17,8 +17,6 @@ export function createSubtitleManagerScreenModel() {
   let movieManagerOpen = $state(false);
   let tvDrawerOpen = $state(false);
   let tvDrawerMode = $state<TvDrawerMode>("manage");
-  let pendingMovieUploadPick = $state(false);
-  const movieDetailsRef: { current: SubtitleDetailsPanelHandle | null } = { current: null };
 
   const operationLocked = $derived(core.pending.scan || core.uploading || Boolean(core.pending.refreshTab));
   const scanPending = $derived(core.pending.scan);
@@ -31,28 +29,9 @@ export function createSubtitleManagerScreenModel() {
     { key: "settings", label: i18n.t("nav.settings") }
   ]);
 
-  function openMovieUploadPicker(video?: Video) {
-    const targetVideo = video || movie.selectedVideo;
-    if (!targetVideo) return;
-    movie.selectVideo(targetVideo);
-    pendingMovieUploadPick = true;
+  function openMovieManager(video: Video) {
+    movie.selectVideo(video);
     movieManagerOpen = true;
-  }
-
-  function openMovieManager(video?: Video) {
-    const targetVideo = video || movie.selectedVideo;
-    if (!targetVideo) return;
-    movie.selectVideo(targetVideo);
-    movieManagerOpen = true;
-  }
-
-  function openTvManager() {
-    const targetSeries = tv.selectedSeries;
-    if (!targetSeries) return;
-    tv.selectSeries(targetSeries.path);
-    tvDrawerMode = "manage";
-    tvDrawerOpen = true;
-    void tv.loadWorkspace(targetSeries.path);
   }
 
   function openTvManagerForSeries(path: string) {
@@ -61,31 +40,6 @@ export function createSubtitleManagerScreenModel() {
     tvDrawerOpen = true;
     void tv.loadWorkspace(path);
   }
-
-  function openTvBatchDialog() {
-    const targetSeries = tv.selectedSeries;
-    if (!targetSeries) return;
-    tv.selectSeries(targetSeries.path);
-    tvDrawerMode = "batch";
-    tvDrawerOpen = true;
-    void tv.loadWorkspace(targetSeries.path);
-  }
-
-  function openTvBatchDialogForSeries(path: string) {
-    tv.selectSeries(path);
-    tvDrawerMode = "batch";
-    tvDrawerOpen = true;
-    void tv.loadWorkspace(path);
-  }
-
-  $effect(() => {
-    if (!movieManagerOpen || !pendingMovieUploadPick) return;
-    const timer = window.setTimeout(() => {
-      movieDetailsRef.current?.openUploadPicker();
-      pendingMovieUploadPick = false;
-    }, 0);
-    return () => window.clearTimeout(timer);
-  });
 
   async function switchTab(tab: ActiveTab) {
     movieManagerOpen = false;
@@ -131,10 +85,8 @@ export function createSubtitleManagerScreenModel() {
       toggleSortOrder: movie.toggleSortOrder,
       get pending() { return core.pending.movieList; },
       get selectedVideo() { return movie.selectedVideo; },
-      selectVideo: movie.selectVideo,
       setPage: movie.setPage,
       setPageSize: movie.setPageSize,
-      openUploadPicker: openMovieUploadPicker,
       openManager: openMovieManager
     },
     tv: {
@@ -148,11 +100,9 @@ export function createSubtitleManagerScreenModel() {
       toggleSortOrder: tv.toggleSortOrder,
       get pendingList() { return core.pending.tvSeriesList; },
       get showScanPrompt() { return tv.showScanPrompt; },
-      selectSeries: tv.selectSeries,
       setPage: tv.setPage,
       setPageSize: tv.setPageSize,
       openManagerForSeries: openTvManagerForSeries,
-      openBatchForSeries: openTvBatchDialogForSeries,
       get selectedSeries() { return tv.selectedSeries; },
       get selectedSeason() { return tv.selectedSeason; },
       get seasonOptions() { return tv.seasonOptions; },
@@ -163,9 +113,7 @@ export function createSubtitleManagerScreenModel() {
       selectVideo: tv.selectVideo,
       setSelectedSeason: tv.setSelectedSeason,
       get episodesPending() { return core.pending.tvEpisodes; },
-      get scanLoading() { return scanPending; },
-      openManager: openTvManager,
-      openBatchDialog: openTvBatchDialog
+      get scanLoading() { return scanPending; }
     },
     subtitleActions: {
       uploadSubtitle: actions.uploadSubtitle,
@@ -186,17 +134,16 @@ export function createSubtitleManagerScreenModel() {
     },
     dialogs: {
       get movieManagerOpen() { return movieManagerOpen; },
-      setMovieManagerOpen(value: boolean | ((prev: boolean) => boolean)) {
-        movieManagerOpen = typeof value === "function" ? value(movieManagerOpen) : value;
+      setMovieManagerOpen(value: boolean) {
+        movieManagerOpen = value;
       },
-      movieDetailsRef,
       get tvDrawerOpen() { return tvDrawerOpen; },
-      setTvDrawerOpen(value: boolean | ((prev: boolean) => boolean)) {
-        tvDrawerOpen = typeof value === "function" ? value(tvDrawerOpen) : value;
+      setTvDrawerOpen(value: boolean) {
+        tvDrawerOpen = value;
       },
       get tvDrawerMode() { return tvDrawerMode; },
-      setTvDrawerMode(value: TvDrawerMode | ((prev: TvDrawerMode) => TvDrawerMode)) {
-        tvDrawerMode = typeof value === "function" ? value(tvDrawerMode) : value;
+      setTvDrawerMode(value: TvDrawerMode) {
+        tvDrawerMode = value;
       },
       loadTvWorkspaceOnDemand: tv.loadWorkspace,
       loadTvBatchCandidates: tv.loadBatchCandidates,

@@ -132,7 +132,7 @@ export function parseVideoSeasonEpisode(video: Video): SeasonEpisodeMatch | null
   return season != null && episode > 0 ? { season, episode } : null;
 }
 
-export function parseVideoSeasonEpisodeForSort(video: Video) {
+function parseVideoSeasonEpisodeForSort(video: Video) {
   return parseVideoSeasonEpisode(video) ?? { season: Number.MAX_SAFE_INTEGER, episode: Number.MAX_SAFE_INTEGER };
 }
 

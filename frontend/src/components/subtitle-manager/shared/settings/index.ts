@@ -1,4 +1,4 @@
-export { LocaleSelect, SaveSettingsButton, SettingsLabel, TestConnectionButton } from "./settings-shared.ts";
+export { LocaleSelect } from "./settings-shared.ts";
 export { default as SubtitleConversionSettingsPanel } from "./subtitle-conversion-panel.svelte";
 export { default as SubHDSettingsPanel } from "./subhd-settings-panel.svelte";
 export { default as AssrtSettingsPanel } from "./assrt-settings-panel.svelte";

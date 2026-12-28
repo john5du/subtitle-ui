@@ -16,7 +16,7 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/provider/jellyfin"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestIssueStreamTicketRequiresJellyfin(t *testing.T) {
@@ -41,7 +41,7 @@ func TestIssueStreamTicketRequiresJellyfin(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot:     movieRoot,
 		TVMediaRoot:        tvRoot,
-		DatabaseURL:        store.TestDSN(t),
+		DatabaseURL:        testdb.DSN(t),
 		AdminToken:         "test-admin-token",
 		StreamTicketSecret: "stream-secret",
 		StreamTicketTTL:    time.Minute,
@@ -131,7 +131,7 @@ func TestIssueAndValidateStreamTicketWithJellyfin(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot:     movieRoot,
 		TVMediaRoot:        tvRoot,
-		DatabaseURL:        store.TestDSN(t),
+		DatabaseURL:        testdb.DSN(t),
 		AdminToken:         "test-admin-token",
 		StreamTicketSecret: "stream-secret",
 		StreamTicketTTL:    time.Minute,
@@ -249,7 +249,7 @@ func TestIssueStreamTicketHLSKind(t *testing.T) {
 
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot, TVMediaRoot: tvRoot,
-		DatabaseURL: store.TestDSN(t), AdminToken: "tok",
+		DatabaseURL: testdb.DSN(t), AdminToken: "tok",
 		StreamTicketSecret: "sec", StreamTicketTTL: time.Minute,
 		JellyfinEnabled: true, JellyfinURL: jf.URL, JellyfinAPIKey: "jf-key",
 		JellyfinUserID: "user-1",
@@ -339,7 +339,7 @@ func TestIssueStreamTicketMapsJellyfinErrors(t *testing.T) {
 
 	svcFail, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot, TVMediaRoot: tvRoot,
-		DatabaseURL: store.TestDSN(t), AdminToken: "tok",
+		DatabaseURL: testdb.DSN(t), AdminToken: "tok",
 		StreamTicketSecret: "sec", JellyfinEnabled: true, JellyfinURL: failJF.URL, JellyfinAPIKey: "k",
 	})
 	if err != nil {
@@ -366,7 +366,7 @@ func TestIssueStreamTicketMapsJellyfinErrors(t *testing.T) {
 
 	svcEmpty, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot, TVMediaRoot: tvRoot,
-		DatabaseURL: store.TestDSN(t), AdminToken: "tok",
+		DatabaseURL: testdb.DSN(t), AdminToken: "tok",
 		StreamTicketSecret: "sec", JellyfinEnabled: true, JellyfinURL: emptyJF.URL, JellyfinAPIKey: "k",
 	})
 	if err != nil {
@@ -427,7 +427,7 @@ func TestIssueStreamTicketRetriesStaleCachedItemID(t *testing.T) {
 
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot, TVMediaRoot: tvRoot,
-		DatabaseURL: store.TestDSN(t), AdminToken: "tok",
+		DatabaseURL: testdb.DSN(t), AdminToken: "tok",
 		StreamTicketSecret: "sec", StreamTicketTTL: time.Minute,
 		JellyfinEnabled: true, JellyfinURL: jf.URL, JellyfinAPIKey: "jf-key",
 		JellyfinUserID: "user-1",

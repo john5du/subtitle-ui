@@ -14,7 +14,7 @@ import (
 	"subtitle-ui/backend/internal/app"
 )
 
-func (s *Server) writeAppError(w http.ResponseWriter, err error) {
+func writeAppError(w http.ResponseWriter, err error) {
 	var multi *app.ArchiveMultipleEntriesError
 	if errors.As(err, &multi) {
 		writeJSON(w, http.StatusConflict, map[string]any{
@@ -86,6 +86,17 @@ func parseErrorMessage(body []byte) string {
 		return trimmed[:200] + "..."
 	}
 	return trimmed
+}
+
+func decodeJSONBody(w http.ResponseWriter, r *http.Request, dest any) bool {
+	if r.Body != nil {
+		defer r.Body.Close()
+		if err := json.NewDecoder(r.Body).Decode(dest); err == nil {
+			return true
+		}
+	}
+	writeError(w, http.StatusBadRequest, "invalid json body")
+	return false
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {

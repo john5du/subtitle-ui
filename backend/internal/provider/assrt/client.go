@@ -66,20 +66,13 @@ func New(opts Options) *Client {
 	if ua == "" {
 		ua = defaultUserAgent
 	}
-	hc := opts.HTTPClient
-	if hc == nil {
-		hc = &http.Client{Timeout: 60 * time.Second}
-		if transport, err := httpx.BuildTransport(opts.ProxyURL); err == nil && transport != nil {
-			hc.Transport = transport
-		}
-	}
 	return &Client{
 		enabled:   opts.Enabled,
 		token:     strings.TrimSpace(opts.Token),
 		baseURL:   base,
 		userAgent: ua,
-		client:    hc,
-		limiter:   httpx.NewLimiterWithProvider(provider.IDAssrt, opts.MinInterval),
+		client:    httpx.SubtitleClient(opts.HTTPClient, opts.ProxyURL),
+		limiter:   httpx.NewLimiter(provider.IDAssrt, opts.MinInterval),
 	}
 }
 
@@ -148,20 +141,14 @@ func (e apiEnvelope) errorMessage() string {
 // mapAPIError converts ASSRT status codes / HTTP status into shared errors.
 func mapAPIError(status int, msg string) error {
 	msg = strings.TrimSpace(msg)
-	if status == http.StatusTooManyRequests {
-		return &provider.MessageError{Category: provider.ErrRateLimited, Message: "ASSRT API 配额已用尽或请求过于频繁，请稍后重试"}
-	}
-	if status == http.StatusUnauthorized || status == http.StatusForbidden {
-		return &provider.MessageError{Category: provider.ErrUnauthorized, Message: "ASSRT Token 无效或已重置，请到 设置 → ASSRT 更新 Token"}
-	}
 	switch status {
-	case 20001, 1:
+	case http.StatusUnauthorized, http.StatusForbidden, 20001, 1:
 		return &provider.MessageError{Category: provider.ErrUnauthorized, Message: "ASSRT Token 无效或已重置，请到 设置 → ASSRT 更新 Token"}
 	case 101:
 		return &provider.MessageError{Category: provider.ErrEmptyQuery, Message: "ASSRT 搜索关键词至少需要 3 个字符"}
 	case 20900:
 		return &provider.MessageError{Category: provider.ErrNotFound, Message: "ASSRT 字幕不存在或已被删除"}
-	case 30900:
+	case http.StatusTooManyRequests, 30900:
 		return &provider.MessageError{Category: provider.ErrRateLimited, Message: "ASSRT API 配额已用尽或请求过于频繁，请稍后重试"}
 	case 20000:
 		return &provider.MessageError{Category: provider.ErrProvider, Message: "ASSRT 请求缺少必要参数"}

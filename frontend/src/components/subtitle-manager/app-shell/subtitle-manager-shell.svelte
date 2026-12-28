@@ -56,7 +56,6 @@
   } = $props();
 
   let signOutConfirmOpen = $state(false);
-  let movieDrawer = $state<{ openUploadPicker?: () => void } | null>(null);
 
   const tvDraftQuery = createDebouncedDraftQuery(
     () => model.tv.query,
@@ -66,12 +65,6 @@
     () => model.movie.query,
     (value) => model.movie.setQuery(value)
   );
-
-  $effect(() => {
-    model.dialogs.movieDetailsRef.current = movieDrawer
-      ? { openUploadPicker: () => movieDrawer?.openUploadPicker?.() }
-      : null;
-  });
 
   const activeTabLabel = $derived(
     model.shell.navItems.find((item) => item.key === model.shell.activeTab)?.label ?? model.shell.activeTab
@@ -394,7 +387,6 @@
               <PanelPending />
             {:then { default: MovieSubtitleDrawer }}
               <MovieSubtitleDrawer
-                bind:this={movieDrawer}
                 selectedVideo={model.movie.selectedVideo}
                 emptyText={i18n.t("details.movieEmpty")}
                 onBack={closeMovieDetail}

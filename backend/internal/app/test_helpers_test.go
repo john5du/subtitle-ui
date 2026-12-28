@@ -8,7 +8,7 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func newMovieServiceFixture(t *testing.T, base string, srtContent string) (*Service, domain.Video) {
@@ -38,7 +38,7 @@ func newMovieServiceFixture(t *testing.T, base string, srtContent string) (*Serv
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -77,13 +77,22 @@ func mustGetVideo(t *testing.T, svc *Service, id string) domain.Video {
 	return video
 }
 
-func latestLogByAction(logs []domain.OperationLog, action string) (domain.OperationLog, bool) {
-	for _, item := range logs {
-		if item.Action == action {
-			return item, true
-		}
+func testLogs(t *testing.T, svc *Service, action string, limit int) []domain.OperationLog {
+	t.Helper()
+	page, err := svc.ListLogsPageFiltered(1, limit, domain.OperationLogFilter{Action: action})
+	if err != nil {
+		t.Fatalf("list operation logs: %v", err)
 	}
-	return domain.OperationLog{}, false
+	return page.Items
+}
+
+func latestLogByAction(t *testing.T, svc *Service, action string) (domain.OperationLog, bool) {
+	t.Helper()
+	logs := testLogs(t, svc, action, 1)
+	if len(logs) == 0 {
+		return domain.OperationLog{}, false
+	}
+	return logs[0], true
 }
 
 func findSubtitleByFileName(subtitles []domain.Subtitle, fileName string) (domain.Subtitle, bool) {

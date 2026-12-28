@@ -11,10 +11,6 @@ import (
 	"subtitle-ui/backend/internal/subtitle"
 )
 
-func (s *Store) ListVideos(query string, mediaType string, directory string, page int, pageSize int, sortBy string, sortOrder string) ([]domain.Video, int, error) {
-	return s.ListFilteredVideos(VideoFilter{Query: query, MediaType: mediaType, Directory: directory}, page, pageSize, sortBy, sortOrder)
-}
-
 type VideoFilter struct {
 	Query, MediaType, Directory, SeriesKey string
 }
@@ -30,43 +26,25 @@ func (s *Store) ListFilteredVideos(filter VideoFilter, page, pageSize int, sortB
 		pageSize = 200
 	}
 
-	baseQuery, args, conditions := s.videosSelectQuery(filter)
-
-	countQuery := `SELECT COUNT(1) FROM videos`
-	if len(conditions) > 0 {
-		countQuery += ` WHERE ` + strings.Join(conditions, " AND ")
-	}
-	total, err := s.countByQuery(countQuery, args)
+	where, args := videoFilterSQL(filter)
+	total, err := s.countByQuery(`SELECT COUNT(1) FROM videos`+where, args)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	offset := (page - 1) * pageSize
-	baseQuery += " " + s.buildVideoOrderBy(sortBy, sortOrder) + ` LIMIT ? OFFSET ?`
-	listArgs := append(append([]any{}, args...), pageSize, offset)
-
-	out, err := s.queryVideos(baseQuery, listArgs)
+	query := selectVideo + where + " " + buildVideoOrderBy(sortBy, sortOrder) + ` LIMIT ? OFFSET ?`
+	out, err := s.queryVideos(query, append(args, pageSize, offset), true)
 	if err != nil {
 		return nil, 0, err
 	}
 	return out, total, nil
 }
 
-// ListAllVideos returns every video of the optional media type in one query (no page limit).
-// Used for scan diffs; prefer ListVideos / ListTVSeriesPage for API paging.
-func (s *Store) ListAllVideos(mediaType string) ([]domain.Video, error) {
-	return s.listAllVideos(mediaType, true)
-}
-
 // ListAllVideosMeta returns every video without attaching subtitle rows.
 func (s *Store) ListAllVideosMeta(mediaType string) ([]domain.Video, error) {
-	return s.listAllVideos(mediaType, false)
-}
-
-func (s *Store) listAllVideos(mediaType string, withSubtitles bool) ([]domain.Video, error) {
-	baseQuery, args, _ := s.videosSelectQuery(VideoFilter{MediaType: mediaType})
-	baseQuery += " " + s.buildVideoOrderBy("", "")
-	return s.queryVideosOpt(baseQuery, args, withSubtitles)
+	where, args := videoFilterSQL(VideoFilter{MediaType: mediaType})
+	return s.queryVideos(selectVideo+where+" "+buildVideoOrderBy("", ""), args, false)
 }
 
 // ListSeriesVideos uses the same key as the paged TV library, without a page limit.
@@ -74,14 +52,13 @@ func (s *Store) ListSeriesVideos(key string, withSubtitles bool) ([]domain.Video
 	if key == "" {
 		return nil, nil
 	}
-	query, args, _ := s.videosSelectQuery(VideoFilter{MediaType: domain.MediaTypeTV, SeriesKey: key})
-	return s.queryVideosOpt(query+" ORDER BY path", args, withSubtitles)
+	where, args := videoFilterSQL(VideoFilter{MediaType: domain.MediaTypeTV, SeriesKey: key})
+	return s.queryVideos(selectVideo+where+" ORDER BY path", args, withSubtitles)
 }
 
 const selectVideo = `SELECT id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, series_key, series_path, series_title_sort_key, season, episode FROM videos`
 
-func (s *Store) videosSelectQuery(filter VideoFilter) (string, []any, []string) {
-	baseQuery := selectVideo
+func videoFilterSQL(filter VideoFilter) (string, []any) {
 	args := []any{}
 	conditions := make([]string, 0, 2)
 
@@ -106,17 +83,13 @@ func (s *Store) videosSelectQuery(filter VideoFilter) (string, []any, []string) 
 		conditions = append(conditions, `starts_with(lower(replace(path, '\', '/')), lower(?))`)
 		args = append(args, prefix)
 	}
-	if len(conditions) > 0 {
-		baseQuery += ` WHERE ` + strings.Join(conditions, " AND ")
+	if len(conditions) == 0 {
+		return "", nil
 	}
-	return baseQuery, args, conditions
+	return " WHERE " + strings.Join(conditions, " AND "), args
 }
 
-func (s *Store) queryVideos(baseQuery string, args []any) ([]domain.Video, error) {
-	return s.queryVideosOpt(baseQuery, args, true)
-}
-
-func (s *Store) queryVideosOpt(baseQuery string, args []any, withSubtitles bool) ([]domain.Video, error) {
+func (s *Store) queryVideos(baseQuery string, args []any, withSubtitles bool) ([]domain.Video, error) {
 	rows, err := s.query(baseQuery, args...)
 	if err != nil {
 		return nil, err
@@ -183,25 +156,11 @@ func (s *Store) GetVideo(videoID string) (domain.Video, bool, error) {
 	if err != nil {
 		return domain.Video{}, false, err
 	}
-	subs, err := s.listSubtitlesByVideoID(video.ID)
-	if err != nil {
+	videos := []domain.Video{video}
+	if err := s.attachSubtitles(videos); err != nil {
 		return domain.Video{}, false, err
 	}
-	video.Subtitles = subs
-	return video, true, nil
-}
-
-func (s *Store) lockVideoRowTx(tx *sql.Tx, videoID string) (bool, time.Time, error) {
-	row := s.queryRowTx(tx, `SELECT updated_at FROM videos WHERE id = ? FOR UPDATE`, videoID)
-	var raw string
-	err := row.Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, time.Time{}, nil
-	}
-	if err != nil {
-		return false, time.Time{}, err
-	}
-	return true, parseStoredTime(raw), nil
+	return videos[0], true, nil
 }
 
 func (s *Store) UpdateVideoSubtitles(videoID string, subtitles []domain.Subtitle, updatedAt time.Time) error {
@@ -221,30 +180,15 @@ func (s *Store) ReplaceVideoSubtitles(videoID string, subtitles []domain.Subtitl
 		}
 	}()
 
-	exists, _, lockErr := s.lockVideoRowTx(tx, videoID)
-	if lockErr != nil {
-		err = lockErr
-		return nil, err
-	}
-	if !exists {
-		err = sql.ErrNoRows
-		return nil, err
-	}
-
-	res, err := s.execTx(tx, `UPDATE videos SET updated_at = ? WHERE id = ?`, updatedAt.UTC().Format(time.RFC3339Nano), videoID)
+	// The update locks the video before its subtitles and series summary change.
+	var seriesKey string
+	err = s.queryRowTx(tx, `UPDATE videos SET updated_at = ? WHERE id = ? RETURNING series_key`,
+		updatedAt.UTC().Format(time.RFC3339Nano), videoID).Scan(&seriesKey)
 	if err != nil {
 		return nil, err
 	}
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return nil, err
-	}
-	if affected == 0 {
-		err = sql.ErrNoRows
-		return nil, err
-	}
 
-	existingSubtitleSources, err := s.loadSubtitleSourcesTx(tx, videoID)
+	existingSubtitleSources, err := s.deleteSubtitleRowsTx(tx, videoID)
 	if err != nil {
 		return nil, err
 	}
@@ -252,36 +196,13 @@ func (s *Store) ReplaceVideoSubtitles(videoID string, subtitles []domain.Subtitl
 	for _, path := range explicitSourcePaths {
 		delete(existingSubtitleSources, subtitle.PathKey(path))
 	}
-	if _, err = s.execTx(tx, `DELETE FROM subtitles WHERE video_id = ?`, videoID); err != nil {
-		return nil, err
-	}
 	saved := make([]domain.Subtitle, 0, len(subtitles))
 	for _, sub := range subtitles {
 		sub = mergeSubtitleSource(sub, existingSubtitleSources)
-		_, err = s.execTx(
-			tx,
-			`INSERT INTO subtitles(id, video_id, path, file_name, language, format, size, mod_time, updated_at, source, source_detail)
-VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			sub.ID,
-			videoID,
-			sub.Path,
-			sub.FileName,
-			sub.Language,
-			sub.Format,
-			sub.Size,
-			sub.ModTime.UTC().Format(time.RFC3339Nano),
-			updatedAt.UTC().Format(time.RFC3339Nano),
-			sub.Source,
-			sub.SourceDetail,
-		)
-		if err != nil {
+		if err := s.insertSubtitleTx(tx, insertSubtitleSQL, videoID, sub, updatedAt); err != nil {
 			return nil, err
 		}
 		saved = append(saved, sub)
-	}
-	var seriesKey string
-	if scanErr := s.queryRowTx(tx, `SELECT series_key FROM videos WHERE id = ?`, videoID).Scan(&seriesKey); scanErr != nil {
-		return nil, scanErr
 	}
 	if err = s.refreshTVSeriesTx(tx, []string{seriesKey}); err != nil {
 		return nil, err
@@ -338,65 +259,22 @@ func (s *Store) countByQuery(query string, args []any) (int, error) {
 	return count, nil
 }
 
-func (s *Store) listSubtitlesByVideoID(videoID string) ([]domain.Subtitle, error) {
-	rows, err := s.query(
-		`SELECT id, path, file_name, language, format, size, mod_time, source, source_detail
-FROM subtitles WHERE video_id = ? ORDER BY file_name ASC`,
-		videoID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	out := make([]domain.Subtitle, 0, 8)
-	for rows.Next() {
-		var (
-			sub      domain.Subtitle
-			modValue string
-		)
-		if err := rows.Scan(
-			&sub.ID,
-			&sub.Path,
-			&sub.FileName,
-			&sub.Language,
-			&sub.Format,
-			&sub.Size,
-			&modValue,
-			&sub.Source,
-			&sub.SourceDetail,
-		); err != nil {
-			return nil, err
-		}
-		sub.ModTime = parseStoredTime(modValue)
-		sub = normalizeSubtitleSource(sub)
-		out = append(out, sub)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (s *Store) attachSubtitles(videos []domain.Video) error {
 	if len(videos) == 0 {
 		return nil
 	}
 
-	placeholders := make([]string, len(videos))
-	args := make([]any, len(videos))
+	ids := make([]string, len(videos))
 	indexByID := make(map[string]int, len(videos))
 	for i, v := range videos {
-		placeholders[i] = "?"
-		args[i] = v.ID
+		ids[i] = v.ID
 		indexByID[v.ID] = i
 		videos[i].Subtitles = []domain.Subtitle{}
 	}
 
-	query := `SELECT video_id, id, path, file_name, language, format, size, mod_time, source, source_detail
-FROM subtitles WHERE video_id IN (` + strings.Join(placeholders, ",") + `) ORDER BY file_name ASC`
-
-	rows, err := s.query(query, args...)
+	const query = `SELECT video_id, id, path, file_name, language, format, size, mod_time, source, source_detail
+FROM subtitles WHERE video_id = ANY(?) ORDER BY file_name ASC`
+	rows, err := s.query(query, ids)
 	if err != nil {
 		return err
 	}
@@ -433,21 +311,24 @@ FROM subtitles WHERE video_id IN (` + strings.Join(placeholders, ",") + `) ORDER
 	return rows.Err()
 }
 
-func (s *Store) loadSubtitleSourcesTx(tx *sql.Tx, videoID string) (map[string]subtitleSourceInfo, error) {
-	query := `SELECT path, source, source_detail FROM subtitles`
-	args := []any{}
-	if strings.TrimSpace(videoID) != "" {
-		query += ` WHERE video_id = ?`
-		args = append(args, videoID)
-	}
+const insertSubtitleSQL = `INSERT INTO subtitles(id, video_id, path, file_name, language, format, size, mod_time, updated_at, source, source_detail)
+VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
-	rows, err := s.queryTx(tx, query, args...)
+func (s *Store) insertSubtitleTx(tx *sql.Tx, query, videoID string, sub domain.Subtitle, updatedAt time.Time) error {
+	_, err := s.execTx(tx, query, sub.ID, videoID, sub.Path, sub.FileName, sub.Language, sub.Format, sub.Size,
+		sub.ModTime.UTC().Format(time.RFC3339Nano), updatedAt.UTC().Format(time.RFC3339Nano), sub.Source, sub.SourceDetail)
+	return err
+}
+
+// Preserve the prior sources by path while replacing the subtitle rows in this transaction.
+func (s *Store) deleteSubtitleRowsTx(tx *sql.Tx, videoID string) (map[string]subtitleSourceInfo, error) {
+	rows, err := s.queryTx(tx, `DELETE FROM subtitles WHERE video_id = ? RETURNING path, source, source_detail`, videoID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	out := make(map[string]subtitleSourceInfo, 32)
+	out := make(map[string]subtitleSourceInfo)
 	for rows.Next() {
 		var (
 			pathValue string
@@ -456,8 +337,6 @@ func (s *Store) loadSubtitleSourcesTx(tx *sql.Tx, videoID string) (map[string]su
 		if err := rows.Scan(&pathValue, &info.Source, &info.SourceDetail); err != nil {
 			return nil, err
 		}
-		info.Source = normalizeSubtitleSourceValue(info.Source)
-		info.SourceDetail = strings.TrimSpace(info.SourceDetail)
 		out[subtitle.PathKey(pathValue)] = info
 	}
 	return out, rows.Err()
@@ -470,7 +349,6 @@ func mergeSubtitleSource(sub domain.Subtitle, existing map[string]subtitleSource
 		if info, ok := existing[subtitle.PathKey(sub.Path)]; ok {
 			sub.Source = info.Source
 			sub.SourceDetail = info.SourceDetail
-			return normalizeSubtitleSource(sub)
 		}
 	}
 	return normalizeSubtitleSource(sub)
@@ -539,7 +417,7 @@ func sortDirection(sortOrder string) string {
 	return "DESC"
 }
 
-func (s *Store) buildVideoOrderBy(sortBy string, sortOrder string) string {
+func buildVideoOrderBy(sortBy string, sortOrder string) string {
 	dir := sortDirection(sortOrder)
 	switch normalizeSortBy(sortBy) {
 	case "title":
@@ -549,7 +427,8 @@ func (s *Store) buildVideoOrderBy(sortBy string, sortOrder string) string {
 	case "subtitleCount":
 		return `ORDER BY (SELECT COUNT(1) FROM subtitles s WHERE s.video_id = videos.id) ` + dir + `, title_sort_key ASC, path ASC`
 	case "year":
-		emptyExpr, yearExpr := s.yearSortExprs()
+		const emptyExpr = `CASE WHEN trim(coalesce(year, '')) = '' THEN 1 ELSE 0 END`
+		const yearExpr = `CASE WHEN trim(coalesce(year, '')) ~ '^[0-9]+$' THEN CAST(year AS INTEGER) ELSE 0 END`
 		return `ORDER BY ` + emptyExpr + ` ASC, ` + yearExpr + ` ` + dir + `, title_sort_key ASC, path ASC`
 	case "releaseDate":
 		return `ORDER BY (trim(coalesce(release_date, '')) = '') ASC, release_date ` + dir + `, title_sort_key ASC, path ASC`

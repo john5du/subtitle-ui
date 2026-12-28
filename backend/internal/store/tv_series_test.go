@@ -10,11 +10,7 @@ import (
 )
 
 func TestListTVSeriesPageSortFilterAndPagination(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() { _ = st.Close() }()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	tvRoot := filepath.Join(t.TempDir(), "tv")
@@ -59,9 +55,7 @@ func TestListTVSeriesPageSortFilterAndPagination(t *testing.T) {
 		}
 		videos = append(videos, video)
 	}
-	if err := st.SaveScanResult(videos, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("save scan: %v", err)
-	}
+	saveTestScan(t, st, videos, now, now.Add(time.Second))
 
 	page, total, err := st.ListTVSeriesPage("", 1, 2, "year", "desc")
 	if err != nil {
@@ -102,11 +96,7 @@ func TestListTVSeriesPageSortFilterAndPagination(t *testing.T) {
 }
 
 func TestListTVSeriesPageUsesLatestNonEmptyTitleAndMatchingSortKey(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() { _ = st.Close() }()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	root := filepath.Join(t.TempDir(), "tv")
@@ -153,9 +143,7 @@ func TestListTVSeriesPageUsesLatestNonEmptyTitleAndMatchingSortKey(t *testing.T)
 			UpdatedAt:          now,
 		},
 	}
-	if err := st.SaveScanResult(videos, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("save scan: %v", err)
-	}
+	saveTestScan(t, st, videos, now, now.Add(time.Second))
 
 	page, total, err := st.ListTVSeriesPage("", 1, 10, "title", "asc")
 	if err != nil {
@@ -170,11 +158,7 @@ func TestListTVSeriesPageUsesLatestNonEmptyTitleAndMatchingSortKey(t *testing.T)
 }
 
 func TestTVSeriesSummaryTracksSubtitlesAndDeletion(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() { _ = st.Close() }()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	root := filepath.Join(t.TempDir(), "tv")
@@ -193,9 +177,7 @@ func TestTVSeriesSummaryTracksSubtitlesAndDeletion(t *testing.T) {
 		SeriesTitleSortKey: textsort.SortKey("Show"),
 		UpdatedAt:          now,
 	}
-	if err := st.SaveScanResult([]domain.Video{video}, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("save scan: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{video}, now, now.Add(time.Second))
 	page, total, err := st.ListTVSeriesPage("", 1, 10, "title", "asc")
 	if err != nil {
 		t.Fatalf("list: %v", err)
@@ -223,9 +205,7 @@ func TestTVSeriesSummaryTracksSubtitlesAndDeletion(t *testing.T) {
 		t.Fatalf("expected subtitle count to clear, page=%+v", page)
 	}
 
-	if err := st.SaveScanResult(nil, now, now.Add(2*time.Second), "", nil); err != nil {
-		t.Fatalf("delete scan: %v", err)
-	}
+	saveTestScan(t, st, nil, now, now.Add(2*time.Second))
 	page, total, err = st.ListTVSeriesPage("", 1, 10, "title", "asc")
 	if err != nil {
 		t.Fatalf("list after delete: %v", err)
@@ -236,11 +216,7 @@ func TestTVSeriesSummaryTracksSubtitlesAndDeletion(t *testing.T) {
 }
 
 func TestListTVSeriesPageSortByLatestAirDate(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() { _ = st.Close() }()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	root := filepath.Join(t.TempDir(), "tv")
@@ -271,9 +247,7 @@ func TestListTVSeriesPageSortByLatestAirDate(t *testing.T) {
 			UpdatedAt:          now,
 		})
 	}
-	if err := st.SaveScanResult(videos, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("save scan: %v", err)
-	}
+	saveTestScan(t, st, videos, now, now.Add(time.Second))
 
 	desc, _, err := st.ListTVSeriesPage("", 1, 10, "airDate", "desc")
 	if err != nil {

@@ -41,10 +41,6 @@ FROM operation_logs WHERE id = ?`,
 	return scanOperationLog(row)
 }
 
-func (s *Store) ListLogs(page int, pageSize int) ([]domain.OperationLog, int, error) {
-	return s.ListLogsFiltered(page, pageSize, domain.OperationLogFilter{})
-}
-
 func (s *Store) ListLogsFiltered(page int, pageSize int, filter domain.OperationLogFilter) ([]domain.OperationLog, int, error) {
 	if page <= 0 {
 		page = 1

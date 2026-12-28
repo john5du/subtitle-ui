@@ -47,46 +47,7 @@ func pickDoubanIDFromSearch(items []provider.SearchResult, query string, season 
 			best = scored{id: id, score: score}
 		}
 	}
-	if best.id != "" {
-		return best.id
-	}
-	// majority vote fallback
-	var majID string
-	majN := 0
-	for id, n := range counts {
-		if n > majN || (n == majN && (majID == "" || id < majID)) {
-			majID = id
-			majN = n
-		}
-	}
-	return majID
-}
-
-func sortPacksForSeason(items []provider.SearchResult, season int) []provider.SearchResult {
-	if len(items) <= 1 {
-		return items
-	}
-	type ranked struct {
-		item  provider.SearchResult
-		score int
-	}
-	rankedItems := make([]ranked, 0, len(items))
-	for _, item := range items {
-		rankedItems = append(rankedItems, ranked{item: item, score: ScoreSubHDSeasonPack(item, season)})
-	}
-	// simple insertion sort by score desc
-	for i := 1; i < len(rankedItems); i++ {
-		j := i
-		for j > 0 && rankedItems[j].score > rankedItems[j-1].score {
-			rankedItems[j], rankedItems[j-1] = rankedItems[j-1], rankedItems[j]
-			j--
-		}
-	}
-	out := make([]provider.SearchResult, len(rankedItems))
-	for i, r := range rankedItems {
-		out[i] = r.item
-	}
-	return out
+	return best.id
 }
 
 // ScoreSubHDSeasonPack ranks a search result as a likely season pack (higher is better).
@@ -107,7 +68,7 @@ func ScoreSubHDSeasonPack(item provider.SearchResult, season int) int {
 	}
 	packHints := []string{"合集", "整季", "pack", "complete", "season", "全集"}
 	for _, h := range packHints {
-		if strings.Contains(text, h) || strings.Contains(item.Title, h) || strings.Contains(item.Version, h) {
+		if strings.Contains(text, h) {
 			score += 4
 		}
 	}

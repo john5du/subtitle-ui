@@ -407,5 +407,3 @@ export function createWorkspaceActions(runtime: ControllerRuntime, load: LoadAct
     setSelectedTvSeason
   };
 }
-
-export type WorkspaceActions = ReturnType<typeof createWorkspaceActions>;

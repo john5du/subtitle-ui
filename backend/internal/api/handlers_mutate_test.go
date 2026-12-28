@@ -16,7 +16,7 @@ import (
 	"subtitle-ui/backend/internal/app"
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestHandleNormalizePlanAndApply(t *testing.T) {
@@ -44,7 +44,7 @@ func TestHandleNormalizePlanAndApply(t *testing.T) {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -116,7 +116,7 @@ func TestHandleArchiveSubtitleEntries(t *testing.T) {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot: t.TempDir(),
 		TVMediaRoot:    t.TempDir(),
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -178,7 +178,7 @@ func TestHandleSubHDSearchDisabled(t *testing.T) {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 		SubHDEnabled:   false,
 	})
 	if err != nil {

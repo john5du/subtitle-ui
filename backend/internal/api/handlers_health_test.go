@@ -10,7 +10,7 @@ import (
 
 	"subtitle-ui/backend/internal/app"
 	"subtitle-ui/backend/internal/config"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestHandleHealthChecksDatabase(t *testing.T) {
@@ -76,7 +76,7 @@ func newHealthTestService(t *testing.T) *app.Service {
 	svc, err := app.NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)

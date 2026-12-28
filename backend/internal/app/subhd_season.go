@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
-	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -13,7 +13,7 @@ import (
 
 // BuildSubHDSeasonQuery builds a season-level search query (no episode).
 func BuildSubHDSeasonQuery(video domain.Video, season int) string {
-	title := seriesTitleForSubHD(video)
+	title := providerQueryTitle(video)
 	if title == "" {
 		return ""
 	}
@@ -26,24 +26,6 @@ func BuildSubHDSeasonQuery(video domain.Video, season int) string {
 		return title
 	}
 	return fmt.Sprintf("%s S%02d", title, season)
-}
-
-func seriesTitleForSubHD(video domain.Video) string {
-	if video.MediaType == domain.MediaTypeTV {
-		if t := strings.TrimSpace(video.SeriesOriginalTitle); t != "" {
-			return t
-		}
-		if t := strings.TrimSpace(video.SeriesTitle); t != "" {
-			return t
-		}
-	}
-	if t := strings.TrimSpace(video.OriginalTitle); t != "" {
-		return t
-	}
-	if t := strings.TrimSpace(video.Title); t != "" {
-		return t
-	}
-	return strings.TrimSpace(strings.TrimSuffix(video.FileName, filepath.Ext(video.FileName)))
 }
 
 // SubHDSeasonPacksResult is the response for season-pack search (title-page 合集 only).
@@ -111,7 +93,7 @@ func (s *Service) SearchSubtitleProviderSeasonPacks(ctx context.Context, provide
 		}
 		fillSearchResultPageURLs(src, items)
 		sortPackCandidatesFirst(items)
-		sortSearchResultsPreferBilingual(items)
+		sortSearchResultsByScore(items, searchResultLanguageScore)
 		msg := ""
 		if len(items) == 0 {
 			msg = fmt.Sprintf("no season pack candidates found on %s", src.Name())
@@ -150,10 +132,13 @@ func (s *Service) SearchSubtitleProviderSeasonPacks(ctx context.Context, provide
 	}
 	// Prefer packs that look like the requested season when multiple exist.
 	if season >= 0 {
-		items = sortPacksForSeason(items, season)
+		items = slices.Clone(items)
+		sortSearchResultsByScore(items, func(item provider.SearchResult) int {
+			return ScoreSubHDSeasonPack(item, season)
+		})
 	}
-	// Within season ranking, prefer bilingual listings.
-	sortSearchResultsPreferBilingual(items)
+	// Prefer bilingual listings, retaining season rank for equal language scores.
+	sortSearchResultsByScore(items, searchResultLanguageScore)
 	msg := ""
 	if len(items) == 0 {
 		msg = fmt.Sprintf("no season packs on %s title page", src.Name())

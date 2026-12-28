@@ -186,7 +186,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 			}
 		}()
 
-		if err = s.execScriptTx(tx, migrationV1); err != nil {
+		if err = execScript(tx, migrationV1); err != nil {
 			return fmt.Errorf("apply migration v1: %w", err)
 		}
 		if _, err = s.execTx(tx, `INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)`, 1, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
@@ -207,7 +207,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 			return err
 		}
 		if !hasMediaType {
-			if err := s.execScript(migrationV2); err != nil {
+			if err := execScript(s.db, migrationV2); err != nil {
 				return fmt.Errorf("apply migration v2: %w", err)
 			}
 		}
@@ -240,7 +240,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 		return err
 	}
 	if !applied {
-		if err := s.execScript(migrationV4); err != nil {
+		if err := execScript(s.db, migrationV4); err != nil {
 			return fmt.Errorf("apply migration v4: %w", err)
 		}
 		if _, err := s.exec(`INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)`, 4, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {

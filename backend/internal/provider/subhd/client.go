@@ -43,7 +43,7 @@ type Client struct {
 	baseURL   string
 	userAgent string
 	client    *http.Client
-	limiter   *limiter
+	limiter   *httpx.Limiter
 
 	jar              *sessionJar
 	onCookiesChanged func([]CookieRecord)
@@ -70,21 +70,14 @@ func New(opts Options) *Client {
 	if ua == "" {
 		ua = defaultUserAgent
 	}
-	hc := opts.HTTPClient
-	if hc == nil {
-		hc = &http.Client{Timeout: 60 * time.Second}
-		if transport, err := buildTransport(opts.ProxyURL); err == nil && transport != nil {
-			hc.Transport = transport
-		}
-	}
 	jar := newSessionJar()
 	jar.load(opts.Cookies)
 	return &Client{
 		enabled:          opts.Enabled,
 		baseURL:          base,
 		userAgent:        ua,
-		client:           hc,
-		limiter:          newLimiter(opts.MinInterval),
+		client:           httpx.SubtitleClient(opts.HTTPClient, opts.ProxyURL),
+		limiter:          httpx.NewLimiter(provider.IDSubHD, opts.MinInterval),
 		jar:              jar,
 		onCookiesChanged: opts.OnCookiesChanged,
 		lastCookieJSON:   cookieRecordsFingerprint(jar.snapshot(minPersistedCookieTTL)),
@@ -113,10 +106,6 @@ func NormalizeBaseURL(raw string) (string, error) {
 // Empty input returns ("", nil).
 func NormalizeProxyURL(raw string) (string, error) {
 	return httpx.NormalizeProxyURL(raw)
-}
-
-func buildTransport(proxyRaw string) (http.RoundTripper, error) {
-	return httpx.BuildTransport(proxyRaw)
 }
 
 // ID implements provider.Source.

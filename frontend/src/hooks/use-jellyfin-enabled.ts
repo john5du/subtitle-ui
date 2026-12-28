@@ -12,7 +12,6 @@ let snapshot: Snapshot = { enabled: false, loaded: false };
 let inflight: Promise<boolean> | null = null;
 let generation = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
-let subscribers = 0;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -36,7 +35,7 @@ function scheduleRetry() {
   if (retryTimer != null || typeof window === "undefined") return;
   retryTimer = setTimeout(() => {
     retryTimer = null;
-    if (!snapshot.loaded && subscribers > 0) void ensureJellyfinEnabledLoaded();
+    if (!snapshot.loaded && listeners.size > 0) void ensureJellyfinEnabledLoaded();
   }, RETRY_MS);
 }
 
@@ -44,6 +43,7 @@ export function subscribeJellyfinEnabled(listener: () => void) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+    if (listeners.size === 0) clearRetryTimer();
   };
 }
 
@@ -63,14 +63,10 @@ export function ensureJellyfinEnabledLoaded(): Promise<boolean> {
       if (gen !== generation) return snapshot.enabled;
       setSnapshot({ enabled: false, loaded: false });
       inflight = null;
-      if (subscribers > 0) scheduleRetry();
+      if (listeners.size > 0) scheduleRetry();
       return false;
     });
   return inflight;
-}
-
-export function setJellyfinSubscriberCount(count: number) {
-  subscribers = Math.max(0, count);
 }
 
 /** Current shared snapshot (tests / debug). */

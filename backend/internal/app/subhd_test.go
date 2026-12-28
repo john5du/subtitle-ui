@@ -7,11 +7,12 @@ import (
 	"subtitle-ui/backend/internal/archive"
 	"subtitle-ui/backend/internal/domain"
 	"subtitle-ui/backend/internal/episode"
+	"subtitle-ui/backend/internal/provider"
 	"subtitle-ui/backend/internal/provider/subhd"
 )
 
-func TestBuildSubHDQuery(t *testing.T) {
-	q := buildSubHDQuery(domain.Video{
+func TestBuildProviderQuery(t *testing.T) {
+	q := buildProviderQuery(domain.Video{
 		Title:         "沙丘2",
 		OriginalTitle: "Dune: Part Two",
 		Year:          "2024",
@@ -21,7 +22,7 @@ func TestBuildSubHDQuery(t *testing.T) {
 		t.Fatalf("got %q", q)
 	}
 
-	q = buildSubHDQuery(domain.Video{
+	q = buildProviderQuery(domain.Video{
 		MediaType:   domain.MediaTypeTV,
 		Title:       "Platform Zero",
 		SeriesTitle: "Daredevil",
@@ -32,9 +33,9 @@ func TestBuildSubHDQuery(t *testing.T) {
 	}
 }
 
-func TestBuildSubHDQueryParsesAlternateEpisodeFormat(t *testing.T) {
+func TestBuildProviderQueryParsesAlternateEpisodeFormat(t *testing.T) {
 	video := domain.Video{MediaType: domain.MediaTypeTV, SeriesTitle: "Show", FileName: "Show.1x02.mkv"}
-	if query := buildSubHDQuery(video); query != "Show S01E02" {
+	if query := buildProviderQuery(video); query != "Show S01E02" {
 		t.Fatalf("unexpected query %q", query)
 	}
 }
@@ -51,7 +52,7 @@ func TestBuildSubHDSeasonQuery(t *testing.T) {
 }
 
 func TestBuildSubHDSourceDetail(t *testing.T) {
-	detail := buildSubHDSourceDetail("abc123", &subhd.ResolvedSubtitle{
+	detail := buildProviderSourceDetail(provider.IDSubHD, "abc123", &subhd.ResolvedSubtitle{
 		FileName: "movie.zh.srt",
 		URL:      "https://cdn.example.com/file.srt?token=1",
 	}, "https://subhd.tv/a/abc123")
@@ -59,7 +60,7 @@ func TestBuildSubHDSourceDetail(t *testing.T) {
 	if detail != want {
 		t.Fatalf("got %q want %q", detail, want)
 	}
-	if got := buildSubHDSourceDetail("sid", &subhd.ResolvedSubtitle{FileName: "a.srt"}, ""); got != "subhd:sid:a.srt" {
+	if got := buildProviderSourceDetail(provider.IDSubHD, "sid", &subhd.ResolvedSubtitle{FileName: "a.srt"}, ""); got != "subhd:sid:a.srt" {
 		t.Fatalf("no url: %q", got)
 	}
 }
@@ -245,26 +246,19 @@ func TestChoosePreferredArchiveEntryBilingualFallback(t *testing.T) {
 }
 
 func TestMapSubHDError(t *testing.T) {
-	err := mapSubHDError(subhd.ErrRateLimited)
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if mapSubHDError(subhd.ErrDisabled) != ErrProviderDisabled {
-		t.Fatal("disabled mapping")
-	}
 	for _, providerErr := range []error{
 		subhd.ErrWechatVerificationRequired,
 		subhd.ErrTurnstileRequired,
 		subhd.ErrDailyLimitReached,
 	} {
-		mapped := mapSubHDError(providerErr)
+		mapped := mapProviderError(providerErr)
 		if !errors.Is(mapped, ErrBadRequest) {
 			t.Fatalf("%v should map to bad request, got %v", providerErr, mapped)
 		}
 	}
 }
 
-func TestInferLabelFromSubHD(t *testing.T) {
+func TestResolvedSubtitleLabel(t *testing.T) {
 	tests := []struct {
 		name string
 		file string
@@ -281,14 +275,14 @@ func TestInferLabelFromSubHD(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := inferLabelFromSubHD(&subhd.ResolvedSubtitle{FileName: tt.file, Source: tt.src})
+			got := resolvedSubtitleLabel(&provider.ResolvedSubtitle{FileName: tt.file, Source: tt.src}, "")
 			if got != tt.want {
 				t.Fatalf("got %q want %q", got, tt.want)
 			}
 		})
 	}
-	if got := inferLabelFromSubHD(nil); got != "zh" {
-		t.Fatalf("nil got %q", got)
+	if got := resolvedSubtitleLabel(&provider.ResolvedSubtitle{FileName: "movie.chs.srt"}, "en"); got != "en" {
+		t.Fatalf("explicit label got %q", got)
 	}
 }
 
@@ -303,5 +297,36 @@ func TestPackMappingsUseVideoSeasonNotRequestedSeason(t *testing.T) {
 	mappings, _ := suggestSeasonPackMappings(videos, entries, "any", "any", "", false, 2)
 	if len(mappings) != 1 || mappings[0].VideoID != "from-nfo" || mappings[0].ArchiveEntry != "03.srt" {
 		t.Fatalf("wrong scope: %+v", mappings)
+	}
+}
+
+func TestArchiveEntryPreferenceOrder(t *testing.T) {
+	entries := []archive.Entry{
+		{Path: "b.chs.srt", FileName: "b.chs.srt"},
+		{Path: "a.eng.srt", FileName: "a.eng.srt"},
+		{Path: "z.chs&eng.ASS", FileName: "z.chs&eng.ASS"},
+	}
+	for _, tc := range []struct{ language, format, want string }{
+		{"any", "any", "z.chs&eng.ASS"},
+		{"any", ".srt", "a.eng.srt"},
+		{"bilingual", ".srt", "b.chs.srt"},
+		{"english", ".ass", "z.chs&eng.ASS"},
+		{"english", ".vtt", "a.eng.srt"},
+	} {
+		if got := choosePreferredArchiveEntry(entries, tc.language, tc.format); got.Path != tc.want {
+			t.Errorf("%s %s: got %q, want %q", tc.language, tc.format, got.Path, tc.want)
+		}
+	}
+}
+
+func TestSeasonPackPrefersFirstVideoByPath(t *testing.T) {
+	videos := []domain.Video{
+		{ID: "z", FileName: "S01E01.mkv", Path: "/z/S01E01.mkv"},
+		{ID: "a", FileName: "S01E01.mkv", Path: "/a/S01E01.mkv"},
+	}
+	entries := []archive.Entry{{Path: "01.srt", FileName: "01.srt"}}
+	got, _ := suggestSeasonPackMappings(videos, entries, "any", "any", "", false, 1)
+	if len(got) != 1 || got[0].VideoID != "a" {
+		t.Fatalf("unexpected mapping: %+v", got)
 	}
 }

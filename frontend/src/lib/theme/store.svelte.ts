@@ -1,5 +1,5 @@
 export type ThemePreference = "system" | "light" | "dark";
-export type ResolvedTheme = "light" | "dark";
+type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "subtitle-ui:theme";
 
@@ -59,34 +59,28 @@ function readStoredTheme(): ThemePreference {
 
 class ThemeStore {
   theme = $state<ThemePreference>("system");
-  resolvedTheme = $state<ResolvedTheme>("dark");
 
   constructor() {
     const stored = readStoredTheme();
     this.theme = stored;
-    this.resolvedTheme = resolveTheme(stored);
-    applyResolvedTheme(this.resolvedTheme);
+    applyResolvedTheme(resolveTheme(stored));
 
     if (typeof window !== "undefined" && window.matchMedia) {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
         if (this.theme !== "system") return;
-        const resolved = getSystemTheme();
-        this.resolvedTheme = resolved;
-        applyResolvedTheme(resolved);
+        applyResolvedTheme(getSystemTheme());
       });
     }
   }
 
   setTheme = (next: ThemePreference) => {
     persistTheme(next);
-    const resolved = resolveTheme(next);
     this.theme = next;
-    this.resolvedTheme = resolved;
-    applyResolvedTheme(resolved);
+    applyResolvedTheme(resolveTheme(next));
   };
 }
 
-export const themeStore = new ThemeStore();
+const themeStore = new ThemeStore();
 
 export function useTheme() {
   return themeStore;

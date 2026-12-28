@@ -1,4 +1,5 @@
-package store
+// Package testdb provides isolated PostgreSQL schemas for backend tests.
+package testdb
 
 import (
 	"database/sql"
@@ -9,13 +10,16 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 var testSchemaSeq atomic.Int64
 
-// TestDSN creates an isolated Postgres schema and returns a DSN scoped to it.
+// DSN creates an isolated Postgres schema and returns a DSN scoped to it.
 // Requires TEST_POSTGRES_DSN or DATABASE_URL.
-func TestDSN(t testing.TB) string {
+func DSN(t testing.TB) string {
 	t.Helper()
 
 	base := strings.TrimSpace(os.Getenv("TEST_POSTGRES_DSN"))
@@ -31,7 +35,7 @@ func TestDSN(t testing.TB) string {
 	if err != nil {
 		t.Fatalf("open postgres admin connection: %v", err)
 	}
-	quotedSchema := quotePostgresIdentifier(schema)
+	quotedSchema := pgx.Identifier{schema}.Sanitize()
 	if _, err := admin.Exec("CREATE SCHEMA " + quotedSchema); err != nil {
 		_ = admin.Close()
 		t.Fatalf("create postgres test schema: %v", err)
@@ -52,9 +56,4 @@ func withPostgresSearchPath(dsn string, schema string) string {
 		return parsed.String()
 	}
 	return strings.TrimSpace(dsn) + " search_path=" + schema
-}
-
-func quotePostgresIdentifier(raw string) string {
-	q := string(rune(34))
-	return q + strings.ReplaceAll(raw, q, q+q) + q
 }

@@ -2,20 +2,34 @@ package store
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/testdb"
 )
 
-func TestStoreScanAndLogs(t *testing.T) {
-	st, err := Open(TestDSN(t))
+func openTestStore(t *testing.T) *Store {
+	t.Helper()
+	st, err := Open(testdb.DSN(t))
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
-	defer func() {
-		_ = st.Close()
-	}()
+	t.Cleanup(func() { _ = st.Close() })
+	return st
+}
+
+// Test fixtures provide complete metadata for every discovered video.
+func saveTestScan(t *testing.T, st *Store, videos []domain.Video, start, end time.Time, scopes ...string) {
+	t.Helper()
+	if err := st.SaveScanReconcileCtx(t.Context(), videos, videos, start, end, "", scopes); err != nil {
+		t.Fatalf("save scan: %v", err)
+	}
+}
+
+func TestStoreScanAndLogs(t *testing.T) {
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	video := domain.Video{
@@ -53,11 +67,9 @@ func TestStoreScanAndLogs(t *testing.T) {
 		},
 	}
 
-	if err := st.SaveScanResult([]domain.Video{video}, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("save scan result: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{video}, now, now.Add(time.Second))
 
-	videos, total, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "", "")
+	videos, total, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "", "")
 	if err != nil {
 		t.Fatalf("list videos: %v", err)
 	}
@@ -87,7 +99,7 @@ func TestStoreScanAndLogs(t *testing.T) {
 		t.Fatalf("unexpected series metadata fields: %+v", videos[0])
 	}
 
-	matches, total, err := st.ListVideos("Original", domain.MediaTypeMovie, "", 1, 20, "", "")
+	matches, total, err := st.ListFilteredVideos(VideoFilter{Query: "Original", MediaType: domain.MediaTypeMovie}, 1, 20, "", "")
 	if err != nil {
 		t.Fatalf("list videos by original title: %v", err)
 	}
@@ -125,9 +137,7 @@ func TestStoreScanAndLogs(t *testing.T) {
 	rescanned := video
 	rescanned.Subtitles[0].Source = domain.SubtitleSourceDirectory
 	rescanned.Subtitles[0].SourceDetail = ""
-	if err := st.SaveScanResult([]domain.Video{rescanned}, now.Add(2*time.Second), now.Add(3*time.Second), "", nil); err != nil {
-		t.Fatalf("save rescan result: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{rescanned}, now.Add(2*time.Second), now.Add(3*time.Second))
 	afterRescan, found, err := st.GetVideo("V1")
 	if err != nil {
 		t.Fatalf("get video after rescan: %v", err)
@@ -159,7 +169,7 @@ func TestStoreScanAndLogs(t *testing.T) {
 		t.Fatalf("append log: %v", err)
 	}
 
-	logs, total, err := st.ListLogs(1, 10)
+	logs, total, err := st.ListLogsFiltered(1, 10, domain.OperationLogFilter{})
 	if err != nil {
 		t.Fatalf("list logs: %v", err)
 	}
@@ -175,13 +185,7 @@ func TestStoreScanAndLogs(t *testing.T) {
 }
 
 func TestListLogsPagesAndClear(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	for index := 1; index <= 3; index += 1 {
@@ -198,7 +202,7 @@ func TestListLogsPagesAndClear(t *testing.T) {
 		}
 	}
 
-	firstPage, total, err := st.ListLogs(1, 2)
+	firstPage, total, err := st.ListLogsFiltered(1, 2, domain.OperationLogFilter{})
 	if err != nil {
 		t.Fatalf("list first page: %v", err)
 	}
@@ -212,7 +216,7 @@ func TestListLogsPagesAndClear(t *testing.T) {
 		t.Fatalf("unexpected first page order: %q, %q", firstPage[0].ID, firstPage[1].ID)
 	}
 
-	secondPage, total, err := st.ListLogs(2, 2)
+	secondPage, total, err := st.ListLogsFiltered(2, 2, domain.OperationLogFilter{})
 	if err != nil {
 		t.Fatalf("list second page: %v", err)
 	}
@@ -227,7 +231,7 @@ func TestListLogsPagesAndClear(t *testing.T) {
 		t.Fatalf("clear logs: %v", err)
 	}
 
-	afterClear, total, err := st.ListLogs(1, 2)
+	afterClear, total, err := st.ListLogsFiltered(1, 2, domain.OperationLogFilter{})
 	if err != nil {
 		t.Fatalf("list after clear: %v", err)
 	}
@@ -237,13 +241,7 @@ func TestListLogsPagesAndClear(t *testing.T) {
 }
 
 func TestClearLogsFilteredKeepsOtherActions(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	for _, item := range []domain.OperationLog{
@@ -272,7 +270,7 @@ func TestClearLogsFilteredKeepsOtherActions(t *testing.T) {
 		t.Fatalf("expected to delete 2 scan logs, got %d", deleted)
 	}
 
-	remaining, total, err := st.ListLogs(1, 10)
+	remaining, total, err := st.ListLogsFiltered(1, 10, domain.OperationLogFilter{})
 	if err != nil {
 		t.Fatalf("list remaining: %v", err)
 	}
@@ -290,13 +288,7 @@ func TestClearLogsFilteredKeepsOtherActions(t *testing.T) {
 }
 
 func TestSaveScanReconcileWithErrorDoesNotMutateLibrary(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	seed := domain.Video{
@@ -310,9 +302,7 @@ func TestSaveScanReconcileWithErrorDoesNotMutateLibrary(t *testing.T) {
 		MetadataSource: "nfo",
 		UpdatedAt:      now,
 	}
-	if err := st.SaveScanResult([]domain.Video{seed}, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{seed}, now, now.Add(time.Second))
 
 	// Partial found (movies only) with error must not delete TV rows.
 	movieOnly := domain.Video{
@@ -326,11 +316,11 @@ func TestSaveScanReconcileWithErrorDoesNotMutateLibrary(t *testing.T) {
 		MetadataSource: "nfo",
 		UpdatedAt:      now.Add(time.Second),
 	}
-	if err := st.SaveScanReconcile([]domain.Video{movieOnly}, []domain.Video{movieOnly}, now.Add(2*time.Second), now.Add(3*time.Second), "tv scan: root missing", nil); err != nil {
+	if err := st.SaveScanReconcileCtx(t.Context(), []domain.Video{movieOnly}, []domain.Video{movieOnly}, now.Add(2*time.Second), now.Add(3*time.Second), "tv scan: root missing", nil); err != nil {
 		t.Fatalf("error scan: %v", err)
 	}
 
-	videos, total, err := st.ListVideos("", "", "", 1, 20, "", "")
+	videos, total, err := st.ListFilteredVideos(VideoFilter{}, 1, 20, "", "")
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -340,13 +330,7 @@ func TestSaveScanReconcileWithErrorDoesNotMutateLibrary(t *testing.T) {
 }
 
 func TestSaveScanResultScopedReplaceKeepsOutOfScopeVideos(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	movieRoot := filepath.Join(t.TempDir(), "movies")
@@ -398,9 +382,7 @@ func TestSaveScanResultScopedReplaceKeepsOutOfScopeVideos(t *testing.T) {
 			},
 		},
 	}
-	if err := st.SaveScanResult([]domain.Video{keepVideo, oldReplace}, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("seed scan: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{keepVideo, oldReplace}, now, now.Add(time.Second))
 
 	newReplace := domain.Video{
 		ID:             "REPLACE-NEW",
@@ -425,11 +407,9 @@ func TestSaveScanResultScopedReplaceKeepsOutOfScopeVideos(t *testing.T) {
 			},
 		},
 	}
-	if err := st.SaveScanResult([]domain.Video{newReplace}, now.Add(2*time.Second), now.Add(3*time.Second), "", []string{replaceDir}); err != nil {
-		t.Fatalf("scoped scan: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{newReplace}, now.Add(2*time.Second), now.Add(3*time.Second), replaceDir)
 
-	videos, total, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "year", "desc")
+	videos, total, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "year", "desc")
 	if err != nil {
 		t.Fatalf("list videos: %v", err)
 	}
@@ -453,13 +433,7 @@ func TestSaveScanResultScopedReplaceKeepsOutOfScopeVideos(t *testing.T) {
 }
 
 func TestListVideosSortByYear(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	videos := []domain.Video{
@@ -498,11 +472,9 @@ func TestListVideosSortByYear(t *testing.T) {
 		},
 	}
 
-	if err := st.SaveScanResult(videos, now, now, "", nil); err != nil {
-		t.Fatalf("save scan result: %v", err)
-	}
+	saveTestScan(t, st, videos, now, now)
 
-	desc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "year", "desc")
+	desc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "year", "desc")
 	if err != nil {
 		t.Fatalf("list videos desc: %v", err)
 	}
@@ -513,7 +485,7 @@ func TestListVideosSortByYear(t *testing.T) {
 		t.Fatalf("unexpected desc order: %q, %q, %q", desc[0].Year, desc[1].Year, desc[2].Year)
 	}
 
-	asc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "year", "asc")
+	asc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "year", "asc")
 	if err != nil {
 		t.Fatalf("list videos asc: %v", err)
 	}
@@ -526,13 +498,7 @@ func TestListVideosSortByYear(t *testing.T) {
 }
 
 func TestListVideosSortByReleaseDate(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	tempDir := t.TempDir()
@@ -541,11 +507,9 @@ func TestListVideosSortByReleaseDate(t *testing.T) {
 		{ID: "B", Path: filepath.Join(tempDir, "b.mkv"), Directory: tempDir, FileName: "b.mkv", Title: "B", Year: "2024", ReleaseDate: "2024-11-03", MediaType: domain.MediaTypeMovie, MetadataSource: "nfo", UpdatedAt: now},
 		{ID: "C", Path: filepath.Join(tempDir, "c.mkv"), Directory: tempDir, FileName: "c.mkv", Title: "C", Year: "2024", MediaType: domain.MediaTypeMovie, MetadataSource: "nfo", UpdatedAt: now},
 	}
-	if err := st.SaveScanResult(videos, now, now, "", nil); err != nil {
-		t.Fatalf("save scan result: %v", err)
-	}
+	saveTestScan(t, st, videos, now, now)
 
-	desc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "releaseDate", "desc")
+	desc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "releaseDate", "desc")
 	if err != nil {
 		t.Fatalf("list videos desc: %v", err)
 	}
@@ -553,7 +517,7 @@ func TestListVideosSortByReleaseDate(t *testing.T) {
 		t.Fatalf("unexpected desc order: %v", got)
 	}
 
-	asc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "releaseDate", "asc")
+	asc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "releaseDate", "asc")
 	if err != nil {
 		t.Fatalf("list videos asc: %v", err)
 	}
@@ -563,13 +527,7 @@ func TestListVideosSortByReleaseDate(t *testing.T) {
 }
 
 func TestListVideosSortByChinesePinyinTitle(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	tempDir := t.TempDir()
@@ -579,11 +537,9 @@ func TestListVideosSortByChinesePinyinTitle(t *testing.T) {
 		{ID: "3", Path: filepath.Join(tempDir, "3.mkv"), Directory: tempDir, FileName: "3.mkv", Title: "霸王别姬", Year: "1993", MediaType: domain.MediaTypeMovie, MetadataSource: "nfo", UpdatedAt: now},
 		{ID: "4", Path: filepath.Join(tempDir, "4.mkv"), Directory: tempDir, FileName: "4.mkv", Title: "Batman", Year: "2022", MediaType: domain.MediaTypeMovie, MetadataSource: "nfo", UpdatedAt: now},
 	}
-	if err := st.SaveScanResult(videos, now, now, "", nil); err != nil {
-		t.Fatalf("save scan result: %v", err)
-	}
+	saveTestScan(t, st, videos, now, now)
 
-	asc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "title", "asc")
+	asc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "title", "asc")
 	if err != nil {
 		t.Fatalf("list by title asc: %v", err)
 	}
@@ -614,13 +570,7 @@ func indexOf(items []string, value string) int {
 }
 
 func TestListVideosSortByTitleUpdatedAtSubtitleCount(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	base := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	tempDir := t.TempDir()
@@ -667,11 +617,9 @@ func TestListVideosSortByTitleUpdatedAtSubtitleCount(t *testing.T) {
 		},
 	}
 
-	if err := st.SaveScanResult(videos, base, base, "", nil); err != nil {
-		t.Fatalf("save scan result: %v", err)
-	}
+	saveTestScan(t, st, videos, base, base)
 
-	byTitleAsc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "title", "asc")
+	byTitleAsc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "title", "asc")
 	if err != nil {
 		t.Fatalf("list by title asc: %v", err)
 	}
@@ -679,7 +627,7 @@ func TestListVideosSortByTitleUpdatedAtSubtitleCount(t *testing.T) {
 		t.Fatalf("unexpected title asc order: %v", got)
 	}
 
-	byTitleDesc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "title", "desc")
+	byTitleDesc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "title", "desc")
 	if err != nil {
 		t.Fatalf("list by title desc: %v", err)
 	}
@@ -687,7 +635,7 @@ func TestListVideosSortByTitleUpdatedAtSubtitleCount(t *testing.T) {
 		t.Fatalf("unexpected title desc order: %v", got)
 	}
 
-	byUpdatedDesc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "updatedAt", "desc")
+	byUpdatedDesc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "updatedAt", "desc")
 	if err != nil {
 		t.Fatalf("list by updatedAt desc: %v", err)
 	}
@@ -695,7 +643,7 @@ func TestListVideosSortByTitleUpdatedAtSubtitleCount(t *testing.T) {
 		t.Fatalf("unexpected updatedAt desc order: %v", got)
 	}
 
-	bySubDesc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "subtitleCount", "desc")
+	bySubDesc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "subtitleCount", "desc")
 	if err != nil {
 		t.Fatalf("list by subtitleCount desc: %v", err)
 	}
@@ -703,7 +651,7 @@ func TestListVideosSortByTitleUpdatedAtSubtitleCount(t *testing.T) {
 		t.Fatalf("unexpected subtitleCount desc order: %v", got)
 	}
 
-	bySubAsc, _, err := st.ListVideos("", domain.MediaTypeMovie, "", 1, 20, "subtitleCount", "asc")
+	bySubAsc, _, err := st.ListFilteredVideos(VideoFilter{MediaType: domain.MediaTypeMovie}, 1, 20, "subtitleCount", "asc")
 	if err != nil {
 		t.Fatalf("list by subtitleCount asc: %v", err)
 	}
@@ -733,13 +681,7 @@ func equalStrings(a, b []string) bool {
 }
 
 func TestPostgresStoreScanSettingsAndLogs(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open postgres store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 	if st.DatabaseType() != "postgres" {
 		t.Fatalf("expected postgres database type, got %s", st.DatabaseType())
 	}
@@ -775,9 +717,7 @@ func TestPostgresStoreScanSettingsAndLogs(t *testing.T) {
 		},
 	}
 
-	if err := st.SaveScanResult([]domain.Video{video}, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("save pg scan result: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{video}, now, now.Add(time.Second))
 	storedPG, foundPG, err := st.GetVideo(video.ID)
 	if err != nil {
 		t.Fatalf("get pg video: %v", err)
@@ -788,7 +728,7 @@ func TestPostgresStoreScanSettingsAndLogs(t *testing.T) {
 	if storedPG.FileSize != video.FileSize {
 		t.Fatalf("expected pg file size %d, got %d", video.FileSize, storedPG.FileSize)
 	}
-	matches, total, err := st.ListVideos("original", domain.MediaTypeMovie, "", 1, 20, "year", "desc")
+	matches, total, err := st.ListFilteredVideos(VideoFilter{Query: "original", MediaType: domain.MediaTypeMovie}, 1, 20, "year", "desc")
 	if err != nil {
 		t.Fatalf("list pg videos: %v", err)
 	}
@@ -820,7 +760,7 @@ func TestPostgresStoreScanSettingsAndLogs(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("append pg log: %v", err)
 	}
-	logs, total, err := st.ListLogs(1, 20)
+	logs, total, err := st.ListLogsFiltered(1, 20, domain.OperationLogFilter{})
 	if err != nil {
 		t.Fatalf("list pg logs: %v", err)
 	}
@@ -830,13 +770,7 @@ func TestPostgresStoreScanSettingsAndLogs(t *testing.T) {
 }
 
 func TestPostgresSaveScanResultUpsertsDuplicateScanRows(t *testing.T) {
-	st, err := Open(TestDSN(t))
-	if err != nil {
-		t.Fatalf("open postgres store: %v", err)
-	}
-	defer func() {
-		_ = st.Close()
-	}()
+	st := openTestStore(t)
 
 	now := time.Now().UTC()
 	video := domain.Video{
@@ -868,9 +802,7 @@ func TestPostgresSaveScanResultUpsertsDuplicateScanRows(t *testing.T) {
 	duplicate.Subtitles = []domain.Subtitle{video.Subtitles[0]}
 	duplicate.Subtitles[0].Size = 20
 
-	if err := st.SaveScanResult([]domain.Video{video, duplicate}, now, now.Add(time.Second), "", nil); err != nil {
-		t.Fatalf("save duplicate pg scan result: %v", err)
-	}
+	saveTestScan(t, st, []domain.Video{video, duplicate}, now, now.Add(time.Second))
 	got, found, err := st.GetVideo(video.ID)
 	if err != nil {
 		t.Fatalf("get duplicate pg video: %v", err)
@@ -883,5 +815,34 @@ func TestPostgresSaveScanResultUpsertsDuplicateScanRows(t *testing.T) {
 	}
 	if len(got.Subtitles) != 1 || got.Subtitles[0].Size != 20 {
 		t.Fatalf("expected last duplicate subtitle to win, got %+v", got.Subtitles)
+	}
+}
+
+func TestVideoDetailsAndListReturnSameTracks(t *testing.T) {
+	st := openTestStore(t)
+	now := time.Now().UTC()
+	videos := []domain.Video{
+		concurrencyTestVideo(t, "with-subs", now, []domain.Subtitle{
+			concurrencyTestSubtitle("zh", "movie.zh.srt", now),
+			concurrencyTestSubtitle("en", "movie.en.srt", now),
+		}),
+		concurrencyTestVideo(t, "empty", now, nil),
+	}
+	saveTestScan(t, st, videos, now, now)
+	page, total, err := st.ListFilteredVideos(VideoFilter{}, 1, 10, "title", "asc")
+	if err != nil || total != 2 || len(page) != 2 {
+		t.Fatalf("list: total=%d rows=%d err=%v", total, len(page), err)
+	}
+	for _, row := range page {
+		detail, found, err := st.GetVideo(row.ID)
+		if err != nil || !found || row.Subtitles == nil || detail.Subtitles == nil || !slices.Equal(row.Subtitles, detail.Subtitles) {
+			t.Fatalf("video %s: list=%+v detail=%+v found=%t err=%v", row.ID, row.Subtitles, detail.Subtitles, found, err)
+		}
+		if row.ID == "empty" && len(row.Subtitles) != 0 {
+			t.Errorf("expected empty list, got %+v", row.Subtitles)
+		}
+		if row.ID == "with-subs" && (len(row.Subtitles) != 2 || row.Subtitles[0].ID != "en" || row.Subtitles[1].ID != "zh") {
+			t.Errorf("expected filename order, got %+v", row.Subtitles)
+		}
 	}
 }

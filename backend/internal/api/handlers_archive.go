@@ -26,7 +26,7 @@ func (s *Server) handleArchiveSubtitleEntries(w http.ResponseWriter, r *http.Req
 
 	entries, err := s.service.ListArchiveSubtitleEntries(file, header)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"entries": entries})
@@ -54,7 +54,7 @@ func (s *Server) handleArchiveExtract(w http.ResponseWriter, r *http.Request) {
 	}
 	fileName, data, err := s.service.ExtractArchiveSubtitle(file, header, entry)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
@@ -93,7 +93,7 @@ func (s *Server) handleBatchFromArchive(w http.ResponseWriter, r *http.Request) 
 
 	result, err := s.service.BatchUploadFromArchive(file, header, mappings)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)

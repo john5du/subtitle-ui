@@ -12,28 +12,15 @@ import (
 	"subtitle-ui/backend/internal/textsort"
 )
 
-// SaveScanResult persists a scan. replaceScopes limits which existing rows are
-// removed: only videos whose path is under one of those directories are deleted
-// when missing from the result. An empty replaceScopes list means a
-// full-library reconcile (delete any video not present in videos).
-//
-// All videos in the slice are upserted. Prefer SaveScanReconcile when only a
-// subset of found videos were rebuilt.
-func (s *Store) SaveScanResult(videos []domain.Video, startedAt time.Time, finishedAt time.Time, scanErr string, replaceScopes []string) error {
-	return s.SaveScanReconcile(videos, videos, startedAt, finishedAt, scanErr, replaceScopes)
-}
-
-// SaveScanReconcile reconciles the library with a scan:
+// SaveScanReconcileCtx reconciles the library with a scan. Empty replaceScopes
+// covers the full library. Otherwise only missing videos under the selected
+// directories are deleted.
 //   - found defines the complete set of video paths still present on disk (in scope)
 //   - rebuilt are upserted (metadata/subtitles rewritten); skipped found videos are left untouched
 //   - videos in scope that are not in found are deleted
 //
 // When scanErr is non-empty, only the scan_runs row is written — no deletes or upserts.
 // Partial scan failures must not wipe half the library (e.g. TV root down while movies scan OK).
-func (s *Store) SaveScanReconcile(found []domain.Video, rebuilt []domain.Video, startedAt time.Time, finishedAt time.Time, scanErr string, replaceScopes []string) (err error) {
-	return s.SaveScanReconcileCtx(context.Background(), found, rebuilt, startedAt, finishedAt, scanErr, replaceScopes)
-}
-
 func (s *Store) SaveScanReconcileCtx(ctx context.Context, found []domain.Video, rebuilt []domain.Video, startedAt time.Time, finishedAt time.Time, scanErr string, replaceScopes []string) (err error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -83,29 +70,21 @@ func (s *Store) SaveScanReconcileCtx(ctx context.Context, found []domain.Video, 
 	affectedSeries := append([]string{}, deletedKeys...)
 
 	for _, video := range rebuilt {
-		exists, dbUpdatedAt, lockErr := s.lockVideoRowTx(tx, video.ID)
-		if lockErr != nil {
-			err = lockErr
-			return err
+		var lastUpdate, oldKey string
+		var dbUpdatedAt time.Time
+		row := s.queryRowTx(tx, `SELECT updated_at, series_key FROM videos WHERE id = ? FOR UPDATE`, video.ID)
+		lockErr := row.Scan(&lastUpdate, &oldKey)
+		if lockErr != nil && !errors.Is(lockErr, sql.ErrNoRows) {
+			return lockErr
 		}
-		if exists {
-			var oldKey string
-			if scanErr := s.queryRowTx(tx, `SELECT series_key FROM videos WHERE id = ?`, video.ID).Scan(&oldKey); scanErr != nil {
-				err = scanErr
-				return err
-			}
+		if lockErr == nil {
+			dbUpdatedAt = parseStoredTime(lastUpdate)
 			affectedSeries = append(affectedSeries, oldKey)
 		}
 		affectedSeries = append(affectedSeries, video.SeriesKey)
 		// A subtitle write that finished after this scan started must not be
 		// clobbered by a stale on-disk snapshot collected earlier in the walk.
-		skipSubtitles := exists && dbUpdatedAt.After(startedAt.UTC())
-
-		existingSubtitleSources, loadErr := s.loadSubtitleSourcesTx(tx, video.ID)
-		if loadErr != nil {
-			err = loadErr
-			return err
-		}
+		skipSubtitles := lockErr == nil && dbUpdatedAt.After(startedAt)
 
 		fileModTime := ""
 		if !video.FileModTime.IsZero() {
@@ -119,8 +98,7 @@ func (s *Store) SaveScanReconcileCtx(ctx context.Context, found []domain.Video, 
 
 		_, err = s.execTx(
 			tx,
-			`INSERT INTO videos(id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, title_sort_key, series_key, series_path, series_title_sort_key, season, episode)
-VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`+s.videoUpsertSuffix(),
+			upsertVideoSQL,
 			video.ID,
 			video.Path,
 			video.Directory,
@@ -156,28 +134,13 @@ VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 			continue
 		}
 
-		if _, err = s.execTx(tx, `DELETE FROM subtitles WHERE video_id = ?`, video.ID); err != nil {
+		existingSubtitleSources, err := s.deleteSubtitleRowsTx(tx, video.ID)
+		if err != nil {
 			return err
 		}
 		for _, sub := range video.Subtitles {
 			sub = mergeSubtitleSource(sub, existingSubtitleSources)
-			_, err = s.execTx(
-				tx,
-				`INSERT INTO subtitles(id, video_id, path, file_name, language, format, size, mod_time, updated_at, source, source_detail)
-VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`+s.subtitleUpsertSuffix(),
-				sub.ID,
-				video.ID,
-				sub.Path,
-				sub.FileName,
-				sub.Language,
-				sub.Format,
-				sub.Size,
-				sub.ModTime.UTC().Format(time.RFC3339Nano),
-				videoUpdatedAt.UTC().Format(time.RFC3339Nano),
-				sub.Source,
-				sub.SourceDetail,
-			)
-			if err != nil {
+			if err := s.insertSubtitleTx(tx, upsertSubtitleSQL, video.ID, sub, videoUpdatedAt); err != nil {
 				return err
 			}
 		}
@@ -189,6 +152,50 @@ VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`+s.subtitleUpsertSuffix(),
 
 	return recordRun()
 }
+
+const upsertVideoSQL = `INSERT INTO videos(id, path, directory, file_name, title, original_title, year, release_date, imdb_id, tmdb_id, media_type, metadata_source, series_title, series_original_title, series_imdb_id, series_tmdb_id, poster_path, file_size, file_mod_time, scan_fingerprint, updated_at, title_sort_key, series_key, series_path, series_title_sort_key, season, episode)
+VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+  path = excluded.path,
+  directory = excluded.directory,
+  file_name = excluded.file_name,
+  title = excluded.title,
+  original_title = excluded.original_title,
+  year = excluded.year,
+  release_date = excluded.release_date,
+  imdb_id = excluded.imdb_id,
+  tmdb_id = excluded.tmdb_id,
+  media_type = excluded.media_type,
+  metadata_source = excluded.metadata_source,
+  series_title = excluded.series_title,
+  series_original_title = excluded.series_original_title,
+  series_imdb_id = excluded.series_imdb_id,
+  series_tmdb_id = excluded.series_tmdb_id,
+  poster_path = excluded.poster_path,
+  file_size = excluded.file_size,
+  file_mod_time = excluded.file_mod_time,
+  scan_fingerprint = excluded.scan_fingerprint,
+  updated_at = excluded.updated_at,
+  title_sort_key = excluded.title_sort_key,
+  series_key = excluded.series_key,
+  series_path = excluded.series_path,
+  series_title_sort_key = excluded.series_title_sort_key,
+  season = excluded.season,
+  episode = excluded.episode`
+
+// Scans accept duplicate IDs in the input. Manual replacements use a strict INSERT.
+const upsertSubtitleSQL = insertSubtitleSQL + `
+ON CONFLICT(id) DO UPDATE SET
+  video_id = excluded.video_id,
+  path = excluded.path,
+  file_name = excluded.file_name,
+  language = excluded.language,
+  format = excluded.format,
+  size = excluded.size,
+  mod_time = excluded.mod_time,
+  updated_at = excluded.updated_at,
+  source = excluded.source,
+  source_detail = excluded.source_detail`
 
 func (s *Store) deleteMissingVideosForScanScopesTx(tx *sql.Tx, replaceScopes []string, foundPaths map[string]struct{}) ([]string, error) {
 	clause, args := scanScopeFilter(replaceScopes)
@@ -226,7 +233,7 @@ func (s *Store) deleteMissingVideosForScanScopesTx(tx *sql.Tx, replaceScopes []s
 // ListScanVideosMeta reads only the previous rows that this scan can reconcile.
 func (s *Store) ListScanVideosMeta(scopes []string) ([]domain.Video, error) {
 	clause, args := scanScopeFilter(scopes)
-	return s.queryVideosOpt(selectVideo+clause, args, false)
+	return s.queryVideos(selectVideo+clause, args, false)
 }
 
 func scanScopeFilter(scopes []string) (string, []any) {

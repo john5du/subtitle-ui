@@ -60,10 +60,6 @@ type subtitleSourceOverride struct {
 	SourceDetail string
 }
 
-func (s *Service) UploadSubtitle(videoID string, file multipart.File, header *multipart.FileHeader, label string, replaceID string) (domain.Subtitle, error) {
-	return s.UploadSubtitleWithOptions(videoID, file, header, label, replaceID, SubtitleUploadOptions{})
-}
-
 // InstallSubtitleFromPathCtx installs a subtitle from a media-root path with audit context.
 func (s *Service) InstallSubtitleFromPathCtx(ctx context.Context, videoID string, filePath string, label string, replaceID string, options SubtitleUploadOptions) (domain.Subtitle, error) {
 	filePath = strings.TrimSpace(filePath)

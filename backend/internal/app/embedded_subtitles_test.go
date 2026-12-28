@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"subtitle-ui/backend/internal/config"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestListEmbeddedSubtitlesRequiresJellyfin(t *testing.T) {
@@ -138,7 +138,7 @@ func setupEmbeddedSubtitleFixture(t *testing.T, tune func(*config.Config, string
 	cfg := config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 		AdminToken:     "test-admin-token",
 	}
 	if tune != nil {

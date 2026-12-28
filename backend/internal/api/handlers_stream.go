@@ -31,7 +31,7 @@ func (s *Server) handleStreamTicket(w http.ResponseWriter, r *http.Request, vide
 	}
 	ticket, err := s.service.IssueStreamTicket(r.Context(), videoID)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, ticket)
@@ -63,7 +63,7 @@ func (s *Server) handleVideoStream(w http.ResponseWriter, r *http.Request, video
 	rangeHeader := r.Header.Get("Range")
 	upstream, err := s.service.OpenJellyfinUpstream(r.Context(), claims.UpstreamPath, r.Method, rangeHeader)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	defer upstream.Body.Close()
@@ -88,7 +88,7 @@ func (s *Server) handleVideoHLSMaster(w http.ResponseWriter, r *http.Request, vi
 
 	upstream, err := s.service.OpenJellyfinUpstream(r.Context(), claims.UpstreamPath, http.MethodGet, "")
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	defer upstream.Body.Close()
@@ -146,7 +146,7 @@ func (s *Server) handleVideoHLSSegment(w http.ResponseWriter, r *http.Request, v
 	}
 	upstream, err := s.service.OpenJellyfinUpstream(r.Context(), up, method, rangeHeader)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	defer upstream.Body.Close()

@@ -11,7 +11,7 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestRunFileScanWritesScanLogWithChangeSummary(t *testing.T) {
@@ -41,7 +41,7 @@ func TestRunFileScanWritesScanLogWithChangeSummary(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -55,7 +55,7 @@ func TestRunFileScanWritesScanLogWithChangeSummary(t *testing.T) {
 		t.Fatalf("scan status error: %s", status.Error)
 	}
 
-	firstScanLog, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	firstScanLog, ok := latestLogByAction(t, svc, "scan")
 	if !ok {
 		t.Fatalf("expected scan operation log")
 	}
@@ -75,7 +75,7 @@ func TestRunFileScanWritesScanLogWithChangeSummary(t *testing.T) {
 		t.Fatalf("second scan status error: %s", status.Error)
 	}
 
-	secondScanLog, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	secondScanLog, ok := latestLogByAction(t, svc, "scan")
 	if !ok {
 		t.Fatalf("expected second scan operation log")
 	}
@@ -101,7 +101,7 @@ func TestCanceledScanRecordsRunAndPreservesLibrary(t *testing.T) {
 	if status.VideoCount != 1 || mustGetVideo(t, svc, video.ID).ID != video.ID {
 		t.Fatalf("canceled scan should preserve the indexed video: %+v", status)
 	}
-	entry, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	entry, ok := latestLogByAction(t, svc, "scan")
 	if !ok || entry.Status != "error" || !strings.Contains(entry.Message, "scan canceled") || strings.Contains(entry.Message, "persist failed") {
 		t.Fatalf("expected a cancellation audit entry, got %+v", entry)
 	}
@@ -118,7 +118,7 @@ func TestCheckMediaRootWritePermissionsWritesErrorLog(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -135,7 +135,7 @@ func TestCheckMediaRootWritePermissionsWritesErrorLog(t *testing.T) {
 		t.Fatalf("expected issue to include movie root, got %q", issues[0])
 	}
 
-	logEntry, ok := latestLogByAction(svc.ListLogs(10), "permission_check")
+	logEntry, ok := latestLogByAction(t, svc, "permission_check")
 	if !ok {
 		t.Fatalf("expected permission_check log entry")
 	}
@@ -206,7 +206,7 @@ func TestDirectoryScanResultIncludesIndexedMovieAndSeriesCounts(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -264,7 +264,7 @@ func TestRunFileScanErrorDoesNotWipeOtherMediaType(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -330,7 +330,7 @@ func TestRunFileScanPartialScopeDoesNotWipeOtherVideos(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -435,7 +435,7 @@ func TestRunFileScanPersistsPosterPaths(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -491,7 +491,7 @@ func TestRunFileScanSkipsUnchangedVideos(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -504,7 +504,7 @@ func TestRunFileScanSkipsUnchangedVideos(t *testing.T) {
 	if status.Error != "" {
 		t.Fatalf("first scan status error: %s", status.Error)
 	}
-	firstLog, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	firstLog, ok := latestLogByAction(t, svc, "scan")
 	if !ok {
 		t.Fatalf("expected first scan log")
 	}
@@ -516,7 +516,7 @@ func TestRunFileScanSkipsUnchangedVideos(t *testing.T) {
 	if status.Error != "" {
 		t.Fatalf("second scan status error: %s", status.Error)
 	}
-	secondLog, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	secondLog, ok := latestLogByAction(t, svc, "scan")
 	if !ok {
 		t.Fatalf("expected first scan log to remain after unchanged rescan")
 	}
@@ -531,7 +531,7 @@ func TestRunFileScanSkipsUnchangedVideos(t *testing.T) {
 	if status.Error != "" {
 		t.Fatalf("third scan status error: %s", status.Error)
 	}
-	thirdLog, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	thirdLog, ok := latestLogByAction(t, svc, "scan")
 	if !ok {
 		t.Fatalf("expected third scan log")
 	}
@@ -570,7 +570,7 @@ func TestRunFileScanMarksPosterChangesAsVideoUpdates(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -593,7 +593,7 @@ func TestRunFileScanMarksPosterChangesAsVideoUpdates(t *testing.T) {
 		t.Fatalf("second scan status error: %s", status.Error)
 	}
 
-	scanLog, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	scanLog, ok := latestLogByAction(t, svc, "scan")
 	if !ok {
 		t.Fatalf("expected scan log")
 	}
@@ -602,7 +602,7 @@ func TestRunFileScanMarksPosterChangesAsVideoUpdates(t *testing.T) {
 	}
 }
 
-func TestResolveVideoPosterPathRejectsUnsafeCandidate(t *testing.T) {
+func TestResolveVideoPosterRejectsUnsafeCandidate(t *testing.T) {
 	base := t.TempDir()
 	movieRoot := filepath.Join(base, "movies")
 	tvRoot := filepath.Join(base, "tv")
@@ -625,7 +625,7 @@ func TestResolveVideoPosterPathRejectsUnsafeCandidate(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -650,11 +650,12 @@ func TestResolveVideoPosterPathRejectsUnsafeCandidate(t *testing.T) {
 	if err := os.MkdirAll(video.Directory, 0o755); err != nil {
 		t.Fatalf("mkdir video dir: %v", err)
 	}
-	if err := svc.store.SaveScanResult([]domain.Video{video}, now, now, "", nil); err != nil {
+	videos := []domain.Video{video}
+	if err := svc.store.SaveScanReconcileCtx(t.Context(), videos, videos, now, now, "", nil); err != nil {
 		t.Fatalf("save scan result: %v", err)
 	}
 
-	_, err = svc.ResolveVideoPosterPath(video.ID)
+	_, _, err = svc.ResolveVideoPoster(video.ID)
 	if !errors.Is(err, ErrUnsafePath) {
 		t.Fatalf("expected ErrUnsafePath, got %v", err)
 	}

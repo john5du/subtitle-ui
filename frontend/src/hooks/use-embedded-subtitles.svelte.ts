@@ -1,9 +1,9 @@
 import { ApiRequestError, requestPayload } from "@/lib/subtitle-manager/api-client";
 import type { EmbeddedSubtitleList, EmbeddedSubtitleTrack } from "@/lib/types";
 
-export type EmbeddedSubtitlesStatus = "idle" | "loading" | "ready" | "hidden" | "unavailable" | "error";
+type EmbeddedSubtitlesStatus = "idle" | "loading" | "ready" | "hidden" | "unavailable" | "error";
 
-export interface EmbeddedSubtitlesResult {
+interface EmbeddedSubtitlesResult {
   readonly status: EmbeddedSubtitlesStatus;
   readonly tracks: EmbeddedSubtitleTrack[];
   readonly message: string;
@@ -110,18 +110,14 @@ function acquireEmbeddedRequest(videoId: string): {
 }
 
 /** Lazy-load embedded (muxed) subtitle tracks via Jellyfin when enabled. */
-export function useEmbeddedSubtitles(
-  getVideoId: () => string | undefined,
-  getJellyfinEnabled: () => boolean
-): EmbeddedSubtitlesResult {
+export function useEmbeddedSubtitles(getVideoId: () => string): EmbeddedSubtitlesResult {
   let status = $state<EmbeddedSubtitlesStatus>("idle");
   let tracks = $state<EmbeddedSubtitleTrack[]>([]);
   let message = $state("");
 
   $effect(() => {
     const videoId = getVideoId();
-    const jellyfinEnabled = getJellyfinEnabled();
-    if (!videoId || !jellyfinEnabled) {
+    if (!videoId) {
       status = "idle";
       tracks = [];
       message = "";

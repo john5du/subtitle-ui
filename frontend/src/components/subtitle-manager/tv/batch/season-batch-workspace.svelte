@@ -8,69 +8,11 @@
   import SeasonBatchMappingFooter from "./season-batch-mapping-footer.svelte";
   import SeasonBatchMappingBody from "./season-batch-mapping-panel.svelte";
   import SeasonBatchSourcePanel from "./season-batch-source-panel.svelte";
-  import type { TvSeasonBatchUploadWorkspaceProps as TvSeasonBatchUploadWorkspacePropsType } from "./types";
+  import type { TvSeasonBatchUploadWorkspaceProps } from "./types";
   import { useSeasonBatchWorkspace } from "./use-season-batch-workspace.svelte";
 
-  export type TvSeasonBatchUploadWorkspaceProps = TvSeasonBatchUploadWorkspacePropsType;
-
-  let {
-    className,
-    busy,
-    uploading,
-    uploadingMessage,
-    onLoadBatchCandidates,
-    onUploadBatch,
-    selectedSeries = null,
-    selectedSeason = "",
-    seasonVideos = [],
-    onSearchSubHDSeasonPacks,
-    onPrepareSubHDSeason,
-    onInstallSubHDSeason,
-    onComplete,
-    autoSearchOnMount = false
-  }: TvSeasonBatchUploadWorkspaceProps = $props();
-
-  const model = useSeasonBatchWorkspace({
-    get busy() {
-      return busy;
-    },
-    get uploading() {
-      return uploading;
-    },
-    get uploadingMessage() {
-      return uploadingMessage;
-    },
-    get onLoadBatchCandidates() {
-      return onLoadBatchCandidates;
-    },
-    get onUploadBatch() {
-      return onUploadBatch;
-    },
-    get selectedSeries() {
-      return selectedSeries;
-    },
-    get selectedSeason() {
-      return selectedSeason;
-    },
-    get seasonVideos() {
-      return seasonVideos;
-    },
-    get onSearchSubHDSeasonPacks() {
-      return onSearchSubHDSeasonPacks;
-    },
-    get onPrepareSubHDSeason() {
-      return onPrepareSubHDSeason;
-    },
-    get onInstallSubHDSeason() {
-      return onInstallSubHDSeason;
-    },
-    get onComplete() {
-      return onComplete;
-    },
-    get autoSearchOnMount() {
-      return autoSearchOnMount;
-    }
-  });
+  let props: TvSeasonBatchUploadWorkspaceProps = $props();
+  const model = useSeasonBatchWorkspace(() => props);
 
   let batchInputEl = $state<HTMLInputElement | null>(null);
   $effect(() => {
@@ -82,7 +24,7 @@
   );
 </script>
 
-<div class={cn("flex min-h-0 flex-1 flex-col bg-background", className)}>
+<div class={cn("flex min-h-0 flex-1 flex-col bg-background", props.className)}>
   <input
     bind:this={batchInputEl}
     type="file"

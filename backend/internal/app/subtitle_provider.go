@@ -54,9 +54,8 @@ func (s *Service) ListSubtitleProviders() []SubtitleProviderInfo {
 			Enabled: src.Enabled(),
 		}
 		caps := []string{"search", "download"}
-		if _, ok := src.(provider.TitlePackSource); ok {
-			caps = append(caps, provider.CapabilitySeasonPacks)
-		} else if _, ok := src.(provider.SeasonPackSource); ok {
+		switch src.(type) {
+		case provider.TitlePackSource, provider.SeasonPackSource:
 			caps = append(caps, provider.CapabilitySeasonPacks)
 		}
 		if _, ok := src.(subHDWechatProvider); ok {
@@ -72,7 +71,7 @@ func (s *Service) subtitleProvider(id string) provider.Source {
 	if s == nil || s.providers == nil {
 		return nil
 	}
-	src, _ := s.providers.Get(provider.NormalizeID(id))
+	src, _ := s.providers.Get(id)
 	return src
 }
 
@@ -136,7 +135,7 @@ func (s *Service) SearchSubtitleProvider(ctx context.Context, providerID string,
 			result.Provider = src.ID()
 		}
 		fillSearchResultPageURLs(src, result.Items)
-		sortSearchResultsPreferBilingual(result.Items)
+		sortSearchResultsByScore(result.Items, searchResultLanguageScore)
 	}
 	return result, nil
 }
@@ -190,20 +189,26 @@ func (s *Service) installResolvedSubtitle(ctx context.Context, providerID, pageU
 		return domain.Subtitle{}, ErrInvalidFileType
 	}
 
-	label := subtitle.DetectSubtitleLanguageLabel(subtitle.DetectLanguageOptions{
-		ExplicitLabel: opts.Label,
-		NameHints:     []string{resolved.FileName, resolved.Source},
-		Content:       resolved.Data,
-		Format:        ext,
-		DefaultLabel:  "zh",
-	})
 	return s.installPreparedSubtitle(ctx, videoID, preparedSubtitle{
-		data: resolved.Data, ext: ext, label: label, replaceID: opts.ReplaceID,
+		data:      resolved.Data,
+		ext:       ext,
+		label:     resolvedSubtitleLabel(resolved, opts.Label),
+		replaceID: opts.ReplaceID,
 		source: subtitleSourceOverride{
 			Source:       domain.SubtitleSourceDownload,
 			SourceDetail: buildProviderSourceDetail(providerID, sid, resolved, pageURL),
 		},
 		meta: map[string]any{"sid": sid},
+	})
+}
+
+func resolvedSubtitleLabel(resolved *provider.ResolvedSubtitle, explicitLabel string) string {
+	return subtitle.DetectSubtitleLanguageLabel(subtitle.DetectLanguageOptions{
+		ExplicitLabel: explicitLabel,
+		NameHints:     []string{resolved.FileName, resolved.Source},
+		Content:       resolved.Data,
+		Format:        resolved.Ext,
+		DefaultLabel:  "zh",
 	})
 }
 
@@ -221,23 +226,26 @@ func buildProviderSourceDetail(providerID, sid string, resolved *provider.Resolv
 	return detail
 }
 
-func buildProviderQuery(video domain.Video) string {
-	var title string
+func providerQueryTitle(video domain.Video) string {
 	if video.MediaType == domain.MediaTypeTV {
-		title = strings.TrimSpace(video.SeriesOriginalTitle)
-		if title == "" {
-			title = strings.TrimSpace(video.SeriesTitle)
+		if t := strings.TrimSpace(video.SeriesOriginalTitle); t != "" {
+			return t
+		}
+		if t := strings.TrimSpace(video.SeriesTitle); t != "" {
+			return t
 		}
 	}
-	if title == "" {
-		title = strings.TrimSpace(video.OriginalTitle)
+	if t := strings.TrimSpace(video.OriginalTitle); t != "" {
+		return t
 	}
-	if title == "" {
-		title = strings.TrimSpace(video.Title)
+	if t := strings.TrimSpace(video.Title); t != "" {
+		return t
 	}
-	if title == "" {
-		title = strings.TrimSpace(strings.TrimSuffix(video.FileName, filepath.Ext(video.FileName)))
-	}
+	return strings.TrimSpace(strings.TrimSuffix(video.FileName, filepath.Ext(video.FileName)))
+}
+
+func buildProviderQuery(video domain.Video) string {
+	title := providerQueryTitle(video)
 
 	parts := make([]string, 0, 3)
 	if title != "" {
@@ -262,25 +270,21 @@ func buildProviderQuery(video domain.Video) string {
 	return strings.Join(parts, " ")
 }
 
-// sortSearchResultsPreferBilingual stable-sorts search hits: bilingual first, then simplified, then rest.
-func sortSearchResultsPreferBilingual(items []provider.SearchResult) {
+// Compute each score once and keep the earlier ranking for ties.
+func sortSearchResultsByScore(items []provider.SearchResult, score func(provider.SearchResult) int) {
 	if len(items) < 2 {
 		return
 	}
 	type ranked struct {
 		item  provider.SearchResult
 		score int
-		idx   int
 	}
 	rankedItems := make([]ranked, len(items))
 	for i, item := range items {
-		rankedItems[i] = ranked{item: item, score: searchResultLanguageScore(item), idx: i}
+		rankedItems[i] = ranked{item: item, score: score(item)}
 	}
 	sort.SliceStable(rankedItems, func(i, j int) bool {
-		if rankedItems[i].score != rankedItems[j].score {
-			return rankedItems[i].score > rankedItems[j].score
-		}
-		return rankedItems[i].idx < rankedItems[j].idx
+		return rankedItems[i].score > rankedItems[j].score
 	})
 	for i := range rankedItems {
 		items[i] = rankedItems[i].item
@@ -337,9 +341,8 @@ func mapProviderError(err error) error {
 		return fmt.Errorf("%w: %v", ErrNotFound, err)
 	case errors.Is(err, provider.ErrRateLimited),
 		errors.Is(err, provider.ErrVerificationRequired),
-		errors.Is(err, provider.ErrDailyLimitReached):
-		return fmt.Errorf("%w: %v", ErrBadRequest, err)
-	case errors.Is(err, provider.ErrUnsupportedArchive),
+		errors.Is(err, provider.ErrDailyLimitReached),
+		errors.Is(err, provider.ErrUnsupportedArchive),
 		errors.Is(err, provider.ErrNoSubtitleInArchive):
 		return fmt.Errorf("%w: %v", ErrBadRequest, err)
 	case errors.Is(err, provider.ErrMultipleEntries):

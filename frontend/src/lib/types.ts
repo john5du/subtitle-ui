@@ -1,8 +1,6 @@
 export type MediaType = "movie" | "tv";
 export type ActiveTab = "dashboard" | "movie" | "tv" | "settings";
-export type SubtitleOperationKind = "upload" | "replace" | "delete" | "convert" | "offset" | "batch" | "download" | "normalize";
-
-export type SubtitleNormalizeStatus = "rename" | "noop" | "skip_conflict";
+type SubtitleOperationKind = "upload" | "replace" | "delete" | "convert" | "offset" | "batch" | "download" | "normalize";
 
 export interface SubtitleNormalizeItem {
   videoId: string;
@@ -13,7 +11,7 @@ export interface SubtitleNormalizeItem {
   toFileName: string;
   fromLanguage: string;
   toLabel: string;
-  status: SubtitleNormalizeStatus | string;
+  status: string;
   reason?: string;
 }
 
@@ -27,7 +25,7 @@ export interface SubtitleNormalizeApplyItem {
   toPath: string;
 }
 
-export interface SubtitleNormalizeApplyItemResult {
+interface SubtitleNormalizeApplyItemResult {
   videoId: string;
   subtitleId: string;
   fromPath?: string;
@@ -46,7 +44,7 @@ export interface SubtitleNormalizeApplyResult {
   failed: number;
 }
 export type SubtitleSourceEncoding = "auto" | "utf-8" | "utf-16le" | "utf-16be" | "gb18030" | "big5";
-export type SubtitleSource = "directory" | "upload" | "generated" | "download";
+type SubtitleSource = "directory" | "upload" | "generated" | "download";
 
 export interface EmbeddedSubtitleTrack {
   index: number;
@@ -211,7 +209,7 @@ export interface ScanConfig {
   updatedAt?: string;
 }
 
-export interface SubHDParseStats {
+interface SubHDParseStats {
   searches: number;
   parseOk: number;
   emptyResults: number;
@@ -313,7 +311,7 @@ export interface SubHDSeasonPrepareResult {
   notices?: string[];
 }
 
-export interface SubHDSeasonInstallMapping {
+interface SubHDSeasonInstallMapping {
   videoId: string;
   archiveEntry: string;
   label?: string;
@@ -384,16 +382,9 @@ export interface SeasonCompleteness {
   message?: string;
 }
 
-export interface SonarrSearchResult {
-  queued: boolean;
-  commandId?: number;
-  episodeIds?: number[];
-  message?: string;
-}
-
 export interface VersionInfo {
   version: string;
-  databaseType: "postgres" | string;
+  databaseType: string;
 }
 
 export interface SubHDSearchResult {

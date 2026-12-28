@@ -15,9 +15,9 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/provider"
 	"subtitle-ui/backend/internal/provider/jellyfin"
-	"subtitle-ui/backend/internal/provider/subhd"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestReadSubtitleContentReturnsStoredFileBytes(t *testing.T) {
@@ -53,7 +53,7 @@ func TestReadSubtitleContentReturnsStoredFileBytes(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -168,7 +168,7 @@ func TestUploadAndReplaceSubtitleSources(t *testing.T) {
 	}
 	defer uploadFile.Close()
 
-	created, err := svc.UploadSubtitle(video.ID, uploadFile, &multipart.FileHeader{Filename: "upload.zh.srt"}, "zh", "")
+	created, err := svc.UploadSubtitleWithOptions(video.ID, uploadFile, &multipart.FileHeader{Filename: "upload.zh.srt"}, "zh", "", SubtitleUploadOptions{})
 	if err != nil {
 		t.Fatalf("upload subtitle: %v", err)
 	}
@@ -186,7 +186,7 @@ func TestUploadAndReplaceSubtitleSources(t *testing.T) {
 	}
 	defer replacementFile.Close()
 
-	replaced, err := svc.UploadSubtitle(video.ID, replacementFile, &multipart.FileHeader{Filename: "replacement.zh.ass"}, "", created.ID)
+	replaced, err := svc.UploadSubtitleWithOptions(video.ID, replacementFile, &multipart.FileHeader{Filename: "replacement.zh.ass"}, "", created.ID, SubtitleUploadOptions{})
 	if err != nil {
 		t.Fatalf("replace subtitle: %v", err)
 	}
@@ -265,7 +265,7 @@ func TestDeleteSubtitleBacksUpAndLogs(t *testing.T) {
 		t.Fatalf("expected backup to contain original content, got %q", string(backupBytes))
 	}
 
-	deleteLog, ok := latestLogByAction(svc.ListLogs(20), "delete")
+	deleteLog, ok := latestLogByAction(t, svc, "delete")
 	if !ok {
 		t.Fatalf("expected delete operation log")
 	}
@@ -322,7 +322,7 @@ func TestOffsetSubtitleTimingBacksUpRefreshesAndLogs(t *testing.T) {
 		t.Fatalf("expected backup to contain original content, got %q", string(backupBytes))
 	}
 
-	offsetLog, ok := latestLogByAction(svc.ListLogs(20), "offset")
+	offsetLog, ok := latestLogByAction(t, svc, "offset")
 	if !ok {
 		t.Fatalf("expected offset operation log")
 	}
@@ -408,9 +408,9 @@ func TestSubHDInstallSharesUploadLockAndNotifiesJellyfin(t *testing.T) {
 			data := []byte(fmt.Sprintf("1\n00:00:01,000 --> 00:00:02,000\nsubtitle %d\n", i))
 			var err error
 			if i%2 == 0 {
-				_, err = svc.installResolvedSubHD(t.Context(), video.ID, "123", &subhd.ResolvedSubtitle{
+				_, err = svc.installResolvedSubtitle(t.Context(), provider.IDSubHD, "", video.ID, "123", &provider.ResolvedSubtitle{
 					FileName: "track.en.srt", Ext: ".srt", Data: data,
-				}, SubHDInstallOptions{Label: "en"})
+				}, SubtitleInstallOptions{Label: "en"})
 			} else {
 				_, err = svc.installSubtitleBytes(t.Context(), video.ID, data, "track.en.srt", "en", "", SubtitleUploadOptions{})
 			}

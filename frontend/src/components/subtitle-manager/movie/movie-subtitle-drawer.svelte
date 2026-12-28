@@ -1,147 +1,56 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { ArrowLeft, CaseSensitive, Play, Search, CloudUpload } from "@lucide/svelte";
+  import { ArrowLeft, CaseSensitive } from "@lucide/svelte";
 
-  import { useJellyfinEnabled } from "@/hooks/use-jellyfin-enabled.svelte.ts";
   import { useI18n } from "@/lib/i18n";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
   import { ScrollArea } from "@/components/ui/scroll-area";
 
-  import type { SubtitleDetailsPanelProps } from "../types";
+  import type { Video } from "@/lib/types";
+  import type { SubtitleWorkspaceProps } from "../types";
   import EmptyPanel from "../shared/empty-panel.svelte";
   import MediaExternalLinks from "../shared/media-external-links.svelte";
   import MediaHeading from "../shared/media-heading.svelte";
-  import { InlinePending, SpinnerIcon } from "../shared/pending-state";
+  import { InlinePending } from "../shared/pending-state";
   import PlaybackStatusMark from "../shared/playback-status-mark.svelte";
   import PosterThumbnail from "../shared/poster-thumbnail.svelte";
-  import DeleteSubtitleDialog from "../subtitle/dialogs/delete-subtitle-dialog.svelte";
   import NormalizeSubtitlesDialog from "../subtitle/dialogs/normalize-subtitles-dialog.svelte";
   import type { NormalizeDialogScope } from "../subtitle/dialogs/normalize-subtitles-types";
   import EmbeddedSubtitlesSummary from "../subtitle/embedded-subtitles-summary.svelte";
+  import SubtitleActionButtons from "../subtitle/subtitle-action-buttons.svelte";
   import SubtitleDetailsDialogs from "../subtitle/subtitle-details-dialogs.svelte";
   import SubtitleTrackCard, { trackListClassName } from "../subtitle/subtitle-track-card.svelte";
-  import {
-    ACCEPTED_SUBTITLE_UPLOAD_TYPES,
-    useSubtitleFileWorkflow
-  } from "../subtitle/use-subtitle-file-workflow.svelte.ts";
+  import { useSubtitleFileWorkflow } from "../subtitle/use-subtitle-file-workflow.svelte.ts";
 
-  type MovieSubtitleDrawerProps = Pick<
-    SubtitleDetailsPanelProps,
-    | "selectedVideo"
-    | "emptyText"
-    | "onUpload"
-    | "onReplace"
-    | "onConvertSubtitle"
-    | "onOffsetSubtitle"
-    | "onRemove"
-    | "onPreviewSubtitle"
-    | "onSearchSubHD"
-    | "onDownloadSubHD"
-    | "formatTime"
-    | "busy"
-    | "uploading"
-    | "uploadingMessage"
-    | "subtitleAction"
-  > & {
+  interface MovieSubtitleDrawerProps extends SubtitleWorkspaceProps {
+    emptyText: string;
     onBack?: () => void;
-    onRefreshVideo?: (video: NonNullable<SubtitleDetailsPanelProps["selectedVideo"]>) => Promise<void>;
-  };
+    onRefreshVideo?: (video: Video) => Promise<void>;
+  }
 
-  let {
-    selectedVideo,
-    emptyText,
-    onBack,
-    onUpload,
-    onReplace,
-    onConvertSubtitle,
-    onOffsetSubtitle,
-    onRemove,
-    onPreviewSubtitle,
-    onSearchSubHD,
-    onDownloadSubHD,
-    onRefreshVideo,
-    formatTime,
-    busy,
-    uploading,
-    uploadingMessage,
-    subtitleAction
-  }: MovieSubtitleDrawerProps = $props();
+  let { emptyText, onBack, onRefreshVideo, ...workspace }: MovieSubtitleDrawerProps = $props();
+  const { selectedVideo, busy, uploading, subtitleAction, formatTime } = $derived(workspace);
+  const workflow = useSubtitleFileWorkflow(() => workspace);
 
   const i18n = useI18n();
   const movieActionClass = "min-w-0 gap-1.5 px-2 text-xs max-sm:h-auto max-sm:min-h-9 max-sm:whitespace-normal sm:max-md:[&>svg[aria-hidden]]:hidden sm:px-2.5 xl:gap-2 xl:px-4 xl:text-sm";
-  const jellyfin = useJellyfinEnabled();
-  let downloadDialogOpen = $state(false);
   let normalizeOpen = $state(false);
   let normalizeScope = $state<NormalizeDialogScope | null>(null);
-  let playPreviewOpen = $state(false);
-  let uploadInputEl = $state<HTMLInputElement | null>(null);
-
-  const canAutoDownload = $derived(Boolean(onSearchSubHD && onDownloadSubHD));
-  const canPlayPreview = $derived(jellyfin.loaded && jellyfin.enabled && Boolean(selectedVideo));
-  const canShowEmbedded = $derived(jellyfin.loaded && jellyfin.enabled && Boolean(selectedVideo));
 
   let previousVideoId = untrack(() => selectedVideo?.id ?? "");
   $effect(() => {
     const nextVideoId = selectedVideo?.id ?? "";
     if (previousVideoId !== nextVideoId) {
       previousVideoId = nextVideoId;
-      playPreviewOpen = false;
-      downloadDialogOpen = false;
       normalizeOpen = false;
       normalizeScope = null;
     }
   });
 
-  $effect(() => {
-    if (!canPlayPreview && playPreviewOpen) {
-      playPreviewOpen = false;
-    }
-  });
-
-  const workflow = useSubtitleFileWorkflow({
-    get selectedVideo() {
-      return selectedVideo;
-    },
-    get busy() {
-      return busy;
-    },
-    get onUpload() {
-      return onUpload;
-    },
-    get onReplace() {
-      return onReplace;
-    },
-    get onConvertSubtitle() {
-      return onConvertSubtitle;
-    },
-    get onOffsetSubtitle() {
-      return onOffsetSubtitle;
-    },
-    get onRemove() {
-      return onRemove;
-    },
-    get onPreviewSubtitle() {
-      return onPreviewSubtitle;
-    },
-    confirmReplace: true
-  });
-
-  $effect(() => {
-    workflow.setUploadInputNode(uploadInputEl);
-    return () => workflow.setUploadInputNode(null);
-  });
-
-  export function openUploadPicker() {
-    workflow.openUploadPicker();
-  }
-
-  const uploadPending = $derived(subtitleAction?.kind === "upload" && subtitleAction.videoId === selectedVideo?.id);
-  const downloadPending = $derived(subtitleAction?.kind === "download" && subtitleAction.videoId === selectedVideo?.id);
   const selectedMovieTitle = $derived(
     selectedVideo?.title || selectedVideo?.fileName || i18n.t("details.movieManagementTitle")
   );
-  const uploadDisabled = $derived(busy || workflow.zipLoading || !selectedVideo);
 
   $effect(() => {
     const back = onBack;
@@ -151,9 +60,8 @@
         event.key !== "Escape" ||
         event.defaultPrevented ||
         uploading ||
-        downloadDialogOpen ||
-        normalizeOpen ||
-        playPreviewOpen
+        workflow.actionDialog !== null ||
+        normalizeOpen
       ) {
         return;
       }
@@ -179,14 +87,6 @@
 </script>
 
 <div class="flex h-full min-h-0 w-full flex-col bg-background">
-  <input
-    bind:this={uploadInputEl}
-    type="file"
-    accept={ACCEPTED_SUBTITLE_UPLOAD_TYPES}
-    class="hidden"
-    onchange={workflow.onUploadFileChange}
-  />
-
   {#if !selectedVideo}
     <div class="flex min-h-0 flex-1 items-center justify-center p-6">
       <EmptyPanel padded={false}>{emptyText}</EmptyPanel>
@@ -244,61 +144,15 @@
                       {i18n.t("tv.subtitleCount", { count: selectedVideo.subtitles.length })}
                     </Badge>
                   {/if}
-                  {#if canShowEmbedded}
-                    <EmbeddedSubtitlesSummary videoId={selectedVideo.id} jellyfinEnabled={true} />
+                  {#if workflow.canPlayPreview}
+                    <EmbeddedSubtitlesSummary videoId={selectedVideo.id} />
                   {/if}
                 </MediaHeading>
               </div>
 
               <!-- Primary & Secondary Action Bar -->
               <div class="col-span-2 grid grid-cols-2 items-center gap-1.5 max-sm:[&>button:last-of-type:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:self-start sm:max-xl:col-start-3 xl:col-span-1 xl:gap-2.5">
-                {#if canAutoDownload}
-                  <Button
-                    type="button"
-                    size="sm"
-                    class={movieActionClass}
-                    disabled={busy}
-                    onclick={() => (downloadDialogOpen = true)}
-                  >
-                    {#if downloadPending}
-                      <SpinnerIcon class="h-4 w-4" />
-                    {:else}
-                      <Search class="h-4 w-4" aria-hidden="true" />
-                    {/if}
-                    <span>{downloadPending ? i18n.t("download.downloading") : i18n.t("details.searchSubhd")}</span>
-                  </Button>
-                {/if}
-
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={canAutoDownload ? "outline" : "default"}
-                  class={movieActionClass}
-                  disabled={uploadDisabled}
-                  onclick={workflow.openUploadPicker}
-                >
-                  {#if uploadPending || workflow.zipLoading}
-                    <SpinnerIcon class="h-4 w-4" />
-                  {:else}
-                    <CloudUpload class="h-4 w-4" aria-hidden="true" />
-                  {/if}
-                  <span>{uploadPending ? uploadingMessage || i18n.t("details.uploading") : i18n.t("details.uploadSubtitle")}</span>
-                </Button>
-
-                {#if canPlayPreview}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    class={movieActionClass}
-                    disabled={busy || !selectedVideo}
-                    onclick={() => (playPreviewOpen = true)}
-                  >
-                    <Play class="h-4 w-4" aria-hidden="true" />
-                    <span>{i18n.t("common.playPreview")}</span>
-                  </Button>
-                {/if}
-
+                <SubtitleActionButtons {workflow} {workspace} buttonClass={movieActionClass} />
                 <Button
                   type="button"
                   size="sm"
@@ -348,53 +202,7 @@
           {:else}
             <div class={trackListClassName}>
               {#each selectedVideo.subtitles as subtitle (subtitle.id)}
-                {const deletePending = $derived(
-                  subtitleAction?.kind === "delete" && subtitleAction.subtitleId === subtitle.id
-                )}
-                <SubtitleTrackCard
-                  {subtitle}
-                  {busy}
-                  {subtitleAction}
-                  {formatTime}
-                  replaceInputRef={(node) => workflow.setReplaceInputNode(subtitle.id, node)}
-                  onReplaceFileChange={(event) => {
-                    void workflow.onReplaceFilePicked(subtitle, event);
-                  }}
-                  onPreview={() => void workflow.openStoredSubtitlePreview(subtitle)}
-                  onReplaceClick={() => workflow.replaceInputRef.current[subtitle.id]?.click()}
-                  onConvert={() => {
-                    workflow.setPendingConvertSubtitle(subtitle);
-                    workflow.setConvertSourceEncoding("auto");
-                  }}
-                  onOffset={() => {
-                    workflow.setPendingOffsetSubtitle(subtitle);
-                    workflow.setOffsetSeconds("");
-                  }}
-                  onDelete={() => workflow.setDeleteDialogSubtitleId(subtitle.id)}
-                >
-                  {#snippet deleteDialog()}
-                    <DeleteSubtitleDialog
-                      open={workflow.deleteDialogSubtitleId === subtitle.id}
-                      onOpenChange={(open) => {
-                        if (!open) {
-                          if (deletePending) {
-                            return;
-                          }
-                          workflow.setDeleteDialogSubtitleId((current) =>
-                            current === subtitle.id ? null : current
-                          );
-                          return;
-                        }
-                        workflow.setDeleteDialogSubtitleId(subtitle.id);
-                      }}
-                      {subtitle}
-                      {deletePending}
-                      onConfirm={() => {
-                        void workflow.confirmDeleteSubtitle(subtitle);
-                      }}
-                    />
-                  {/snippet}
-                </SubtitleTrackCard>
+                <SubtitleTrackCard {subtitle} {busy} {subtitleAction} {formatTime} {workflow} />
               {/each}
             </div>
           {/if}
@@ -403,25 +211,7 @@
     </ScrollArea>
   {/if}
 
-  <SubtitleDetailsDialogs
-    {workflow}
-    {selectedVideo}
-    {busy}
-    {uploading}
-    {subtitleAction}
-    {uploadPending}
-    {downloadPending}
-    {canPlayPreview}
-    {canAutoDownload}
-    {playPreviewOpen}
-    setPlayPreviewOpen={(open) => (playPreviewOpen = open)}
-    {downloadDialogOpen}
-    setDownloadDialogOpen={(open) => (downloadDialogOpen = open)}
-    showUploadButton={true}
-    {onPreviewSubtitle}
-    {onSearchSubHD}
-    {onDownloadSubHD}
-  />
+  <SubtitleDetailsDialogs {workflow} {workspace} />
 
   <NormalizeSubtitlesDialog
     open={normalizeOpen}

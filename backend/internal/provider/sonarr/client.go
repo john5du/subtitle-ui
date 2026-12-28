@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"subtitle-ui/backend/internal/provider/httpx"
 )
 
 // Options configures the Sonarr client.
@@ -71,25 +73,7 @@ type CommandResult struct {
 
 // NormalizeBaseURL validates and normalizes a Sonarr base URL.
 func NormalizeBaseURL(raw string) (string, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return "", fmt.Errorf("empty sonarr url")
-	}
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("invalid sonarr url: %w", err)
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "http", "https":
-	default:
-		return "", fmt.Errorf("sonarr url must use http or https")
-	}
-	if u.Host == "" {
-		return "", fmt.Errorf("sonarr url missing host")
-	}
-	u.Fragment = ""
-	u.RawQuery = ""
-	return strings.TrimRight(u.String(), "/"), nil
+	return httpx.NormalizeServiceURL(raw, "sonarr")
 }
 
 // New creates a Sonarr client. When disabled, methods return ErrDisabled.
@@ -129,10 +113,7 @@ func (c *Client) Ping(ctx context.Context) error {
 		return ErrDisabled
 	}
 	var status map[string]any
-	if err := c.getJSON(ctx, "/api/v3/system/status", nil, &status); err != nil {
-		return err
-	}
-	return nil
+	return c.getJSON(ctx, "/api/v3/system/status", nil, &status)
 }
 
 // ListSeries returns all series (cached).
@@ -270,7 +251,7 @@ func normalizePath(p string) string {
 
 func (c *Client) getJSON(ctx context.Context, path string, query url.Values, dest any) error {
 	u := c.baseURL + path
-	if query != nil && len(query) > 0 {
+	if len(query) > 0 {
 		u += "?" + query.Encode()
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)

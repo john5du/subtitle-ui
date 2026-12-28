@@ -206,12 +206,6 @@ func NewService(cfg config.Config) (*Service, error) {
 	return svc, nil
 }
 
-// SonarrEnabled reports whether Sonarr integration is configured on.
-func (s *Service) SonarrEnabled() bool {
-	c := s.sonarrClient()
-	return c != nil && c.Enabled()
-}
-
 // subhdClient returns the registered SubHD provider (nil if unregistered).
 func (s *Service) subhdClient() provider.Source {
 	return s.subtitleProvider(provider.IDSubHD)

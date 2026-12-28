@@ -226,12 +226,6 @@ func (s *Service) jellyfinClient() *jellyfin.Client {
 	return s.jellyfin
 }
 
-// JellyfinEnabled reports whether Jellyfin integration is configured on.
-func (s *Service) JellyfinEnabled() bool {
-	c := s.jellyfinClient()
-	return c != nil && c.Enabled()
-}
-
 // TestJellyfinConfig probes connectivity with the provided draft settings (does not save).
 // Empty APIKey reuses the stored key so the settings UI can test without retyping a masked secret.
 func (s *Service) TestJellyfinConfig(ctx context.Context, req domain.JellyfinConfigUpdate) (domain.ConnectionTestResult, error) {

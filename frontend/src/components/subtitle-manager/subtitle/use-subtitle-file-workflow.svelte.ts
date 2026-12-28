@@ -1,12 +1,7 @@
+import { useJellyfinEnabled } from "@/hooks/use-jellyfin-enabled.svelte.ts";
 import { useI18n } from "@/lib/i18n";
 import { emitToast } from "@/lib/toast";
-import type {
-  Subtitle,
-  SubtitleReplaceOptions,
-  SubtitleSourceEncoding,
-  SubtitleUploadOptions,
-  Video
-} from "@/lib/types";
+import type { Subtitle, SubtitleSourceEncoding } from "@/lib/types";
 import { inferUploadLanguageLabel } from "@/lib/subtitle-language";
 import {
   extractArchiveSubtitleEntry,
@@ -16,51 +11,36 @@ import {
   type ZipSubtitleEntry
 } from "@/lib/subtitle-zip";
 
+import type { SubtitleWorkspaceProps } from "../types";
 import { isSRTFileName } from "./file-guards.ts";
 import { decodeSubtitlePreviewContent } from "./preview-utils.ts";
 
-export {
-  ACCEPTED_SUBTITLE_UPLOAD_TYPES,
-  formatSubtitleSize,
-  isSRTFileName,
-  isSRTSubtitle,
-  isTimingOffsetSupported
-} from "./file-guards.ts";
-
 export type PreviewStatus = "idle" | "loading" | "success" | "error" | "empty";
 
-export interface UseSubtitleFileWorkflowParams {
-  selectedVideo: Video | null;
-  busy: boolean;
-  onUpload: (video: Video, file: File, label: string, options?: SubtitleUploadOptions) => Promise<boolean>;
-  onReplace: (video: Video, subtitle: Subtitle, file: File, options?: SubtitleReplaceOptions) => Promise<boolean>;
-  onConvertSubtitle: (video: Video, subtitle: Subtitle, sourceEncoding?: SubtitleSourceEncoding) => Promise<boolean>;
-  onOffsetSubtitle: (video: Video, subtitle: Subtitle, offsetMs: number) => Promise<boolean>;
-  onRemove: (video: Video, subtitle: Subtitle) => Promise<boolean>;
-  onPreviewSubtitle: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-  confirmReplace?: boolean;
-  onMutationSuccess?: () => void;
-}
+type ActionDialog = "download" | "preview";
 
-type SetStateAction<T> = T | ((prev: T) => T);
+export type SubtitleFileWorkflow = ReturnType<typeof useSubtitleFileWorkflow>;
 
-function resolveNext<T>(value: SetStateAction<T>, previous: T): T {
-  return typeof value === "function" ? (value as (prev: T) => T)(previous) : value;
-}
-
-export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
+export function useSubtitleFileWorkflow(getWorkspace: () => SubtitleWorkspaceProps, onMutationSuccess?: () => void) {
+  const params = $derived(getWorkspace());
   const i18n = useI18n();
-  const uploadInputRef: { current: HTMLInputElement | null } = { current: null };
-  const replaceInputRef: { current: Record<string, HTMLInputElement | null> } = { current: {} };
+  const jellyfin = useJellyfinEnabled();
+  const canPlayPreview = $derived(jellyfin.enabled && Boolean(params.selectedVideo));
+  const currentAction = $derived(
+    params.subtitleAction?.videoId === params.selectedVideo?.id ? params.subtitleAction?.kind : undefined
+  );
+  let actionDialog = $state<ActionDialog | null>(null);
 
-  let uploadDialogOpen = $state(false);
+  $effect(() => {
+    if (!canPlayPreview && actionDialog === "preview") actionDialog = null;
+  });
+
+  const uploadInputRef: { current: HTMLInputElement | null } = { current: null };
+
   let pendingUploadFile = $state<File | null>(null);
   let uploadLabel = $state("zh&en");
   let uploadConvertToAss = $state(false);
   let uploadSourceEncoding = $state<SubtitleSourceEncoding>("auto");
-  let zipPickDialogOpen = $state(false);
-  let zipPickMode = $state<"upload" | "replace">("upload");
-  let zipPickFileName = $state("");
   let zipPickFile = $state<File | null>(null);
   let zipPickEntries = $state<ZipSubtitleEntry[]>([]);
   let zipPickTargetSubtitle = $state<Subtitle | null>(null);
@@ -81,31 +61,18 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
   let previewContent = $state("");
   let previewEncoding = $state("");
   let previewTruncated = $state(false);
-  let videoSessionGeneration = 0;
   let previewGeneration = 0;
   let zipGeneration = 0;
 
   $effect(() => {
     return () => {
-      videoSessionGeneration += 1;
       previewGeneration += 1;
       zipGeneration += 1;
     };
   });
 
-  function setUploadInputNode(node: HTMLInputElement | null) {
-    uploadInputRef.current = node;
-  }
-
-  function setReplaceInputNode(subtitleId: string, node: HTMLInputElement | null) {
-    replaceInputRef.current[subtitleId] = node;
-  }
-
   function resetZipPickState() {
     zipGeneration += 1;
-    zipPickDialogOpen = false;
-    zipPickMode = "upload";
-    zipPickFileName = "";
     zipPickFile = null;
     zipPickEntries = [];
     zipPickTargetSubtitle = null;
@@ -116,7 +83,6 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
   }
 
   function resetUploadState() {
-    uploadDialogOpen = false;
     pendingUploadFile = null;
     uploadLabel = "zh&en";
     uploadConvertToAss = false;
@@ -134,12 +100,12 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     previewTruncated = false;
   }
 
-  let previousVideoId = params.selectedVideo?.id;
+  let previousVideoId = getWorkspace().selectedVideo?.id;
   $effect.pre(() => {
     const currentVideoId = params.selectedVideo?.id;
     if (previousVideoId !== currentVideoId) {
       previousVideoId = currentVideoId;
-      videoSessionGeneration += 1;
+      actionDialog = null;
       resetUploadState();
       resetZipPickState();
       resetPreviewState();
@@ -159,46 +125,10 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     uploadInputRef.current?.click();
   }
 
-  function openPreviewFromBuffer(name: string, buffer: ArrayBuffer) {
+  async function openPreview(name: string, load: () => Promise<ArrayBuffer>) {
+    const generation = ++previewGeneration;
     previewDialogOpen = true;
     previewTitle = name || "-";
-
-    try {
-      const decoded = decodeSubtitlePreviewContent(buffer);
-      if (!decoded.text.trim()) {
-        previewStatus = "empty";
-        previewError = "";
-        previewContent = "";
-        previewEncoding = decoded.encoding;
-        previewTruncated = false;
-        return;
-      }
-
-      previewStatus = "success";
-      previewError = "";
-      previewContent = decoded.text;
-      previewEncoding = decoded.encoding;
-      previewTruncated = decoded.truncated;
-    } catch (error) {
-      const errText = error instanceof Error ? error.message : String(error);
-      previewStatus = "error";
-      previewError = errText;
-      previewContent = "";
-      previewEncoding = "";
-      previewTruncated = false;
-    }
-  }
-
-  async function openStoredSubtitlePreview(subtitle: Subtitle) {
-    const selectedVideo = params.selectedVideo;
-    if (!selectedVideo) {
-      return;
-    }
-
-    const generation = ++previewGeneration;
-    const sessionGen = videoSessionGeneration;
-    previewDialogOpen = true;
-    previewTitle = subtitle.fileName || "-";
     previewStatus = "loading";
     previewError = "";
     previewContent = "";
@@ -206,57 +136,45 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     previewTruncated = false;
 
     try {
-      const data = await params.onPreviewSubtitle(selectedVideo, subtitle);
-      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
+      const buffer = await load();
+      if (generation !== previewGeneration) return;
+      const decoded = decodeSubtitlePreviewContent(buffer);
+      previewEncoding = decoded.encoding;
+      if (!decoded.text.trim()) {
+        previewStatus = "empty";
         return;
       }
-      openPreviewFromBuffer(subtitle.fileName, data);
+      previewStatus = "success";
+      previewContent = decoded.text;
+      previewTruncated = decoded.truncated;
     } catch (error) {
-      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
-        return;
-      }
-      const errText = error instanceof Error ? error.message : String(error);
+      if (generation !== previewGeneration) return;
       previewStatus = "error";
-      previewError = errText;
+      previewError = error instanceof Error ? error.message : String(error);
     }
   }
 
-  async function openArchiveSubtitlePreview(entry: ZipSubtitleEntry) {
+  async function openStoredSubtitlePreview(subtitle: Subtitle) {
+    const video = params.selectedVideo;
+    if (video) {
+      await openPreview(subtitle.fileName, () => params.onPreviewSubtitle(video, subtitle));
+    }
+  }
+
+  function openArchiveSubtitlePreview(entry: ZipSubtitleEntry) {
     const source = entry.sourceFile || zipPickFile;
     const entryPath = entry.archiveEntry || entry.path;
-    const generation = ++previewGeneration;
-    const sessionGen = videoSessionGeneration;
-    if (!source || !entryPath) {
-      previewDialogOpen = true;
-      previewTitle = entry.fileName || entry.path || "-";
-      previewStatus = "error";
-      previewError = i18n.t("details.parseArchiveFailed", { error: i18n.t("details.missingArchiveEntry") });
-      return;
-    }
-    previewDialogOpen = true;
-    previewTitle = entry.fileName || entry.path || "-";
-    previewStatus = "loading";
-    previewError = "";
-    try {
-      const buffer = await extractArchiveSubtitleEntry(source, entryPath);
-      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
-        return;
+    return openPreview(entry.fileName || entry.path, () => {
+      if (!source || !entryPath) {
+        throw new Error(i18n.t("details.parseArchiveFailed", { error: i18n.t("details.missingArchiveEntry") }));
       }
-      openPreviewFromBuffer(entry.fileName || entry.path || "-", buffer);
-    } catch (error) {
-      if (generation !== previewGeneration || sessionGen !== videoSessionGeneration || !previewDialogOpen) {
-        return;
-      }
-      const errText = error instanceof Error ? error.message : String(error);
-      previewStatus = "error";
-      previewError = errText;
-    }
+      return extractArchiveSubtitleEntry(source, entryPath);
+    });
   }
 
-  async function openZipPicker(file: File, mode: "upload" | "replace", targetSubtitle: Subtitle | null) {
+  async function openZipPicker(file: File, targetSubtitle: Subtitle | null) {
     const generation = ++zipGeneration;
-    const sessionGen = videoSessionGeneration;
-    const isStale = () => generation !== zipGeneration || sessionGen !== videoSessionGeneration;
+    const isStale = () => generation !== zipGeneration;
 
     zipLoading = true;
     zipPickError = "";
@@ -276,9 +194,8 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
         return;
       }
 
-      zipPickMode = mode;
       zipPickTargetSubtitle = targetSubtitle;
-      if (mode === "upload") {
+      if (!targetSubtitle) {
         const preferred =
           entries.map((entry) => inferUploadLanguageLabel(`${entry.path} ${entry.fileName}`)).find((label) => label.includes("&")) ||
           inferUploadLanguageLabel(file.name) ||
@@ -286,11 +203,9 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
           "zh&en";
         zipUploadLabel = preferred;
       }
-      zipPickFileName = file.name;
       zipPickFile = file;
       zipPickEntries = entries;
       selectedZipEntryId = "";
-      zipPickDialogOpen = true;
     } catch (error) {
       if (isStale()) {
         return;
@@ -309,9 +224,14 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     }
   }
 
-  async function handlePickedFile(file: File, mode: "upload" | "replace", targetSubtitle: Subtitle | null) {
+  async function handlePickedFile(event: Event, targetSubtitle: Subtitle | null) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+
     if (isArchiveFileName(file.name)) {
-      await openZipPicker(file, mode, targetSubtitle);
+      await openZipPicker(file, targetSubtitle);
       return;
     }
 
@@ -325,54 +245,17 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
       return;
     }
 
-    if (mode === "upload") {
+    if (!targetSubtitle) {
       pendingUploadFile = file;
       uploadLabel = inferUploadLanguageLabel(file.name);
       uploadConvertToAss = false;
       uploadSourceEncoding = "auto";
-      uploadDialogOpen = true;
       return;
     }
 
-    const selectedVideo = params.selectedVideo;
-    if (!selectedVideo || !targetSubtitle) {
-      return;
-    }
-
-    if (params.confirmReplace) {
+    if (params.selectedVideo) {
       pendingReplace = { subtitle: targetSubtitle, file };
-      return;
     }
-
-    const success = await params.onReplace(selectedVideo, targetSubtitle, file);
-    if (success) {
-      zipPickError = "";
-      params.onMutationSuccess?.();
-    }
-  }
-
-  function onUploadFileChange(event: Event) {
-    const input = event.currentTarget as HTMLInputElement | null;
-    const file = input?.files?.[0] ?? null;
-    if (input) {
-      input.value = "";
-    }
-    if (!file) {
-      return;
-    }
-    void handlePickedFile(file, "upload", null);
-  }
-
-  async function onReplaceFilePicked(subtitle: Subtitle, event: Event) {
-    const input = event.currentTarget as HTMLInputElement | null;
-    const file = input?.files?.[0] ?? null;
-    if (input) {
-      input.value = "";
-    }
-    if (!file) {
-      return;
-    }
-    await handlePickedFile(file, "replace", subtitle);
   }
 
   async function confirmUpload() {
@@ -387,7 +270,7 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     if (success) {
       resetUploadState();
       zipPickError = "";
-      params.onMutationSuccess?.();
+      onMutationSuccess?.();
     }
   }
 
@@ -400,35 +283,7 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     const success = await params.onReplace(selectedVideo, subtitle, file);
     if (success) {
       pendingReplace = null;
-      params.onMutationSuccess?.();
-    }
-  }
-
-  async function onZipEntryPicked(entry: ZipSubtitleEntry) {
-    const selectedVideo = params.selectedVideo;
-    if (!selectedVideo || !zipPickFile) {
-      return;
-    }
-
-    const archiveEntry = entry.archiveEntry || entry.path;
-    if (zipPickMode === "upload") {
-      const success = await params.onUpload(selectedVideo, zipPickFile, zipUploadLabel.trim(), { archiveEntry });
-      if (success) {
-        resetZipPickState();
-        params.onMutationSuccess?.();
-      }
-      return;
-    }
-
-    if (!zipPickTargetSubtitle) {
-      zipPickError = i18n.t("details.missingReplaceTarget");
-      return;
-    }
-
-    const success = await params.onReplace(selectedVideo, zipPickTargetSubtitle, zipPickFile, { archiveEntry });
-    if (success) {
-      resetZipPickState();
-      params.onMutationSuccess?.();
+      onMutationSuccess?.();
     }
   }
 
@@ -438,7 +293,17 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
       zipPickError = i18n.t("details.selectArchiveEntryFirst");
       return;
     }
-    await onZipEntryPicked(entry);
+    const video = params.selectedVideo;
+    if (!video || !zipPickFile) return;
+
+    const archiveEntry = entry.archiveEntry || entry.path;
+    const success = zipPickTargetSubtitle
+      ? await params.onReplace(video, zipPickTargetSubtitle, zipPickFile, { archiveEntry })
+      : await params.onUpload(video, zipPickFile, zipUploadLabel.trim(), { archiveEntry });
+    if (success) {
+      resetZipPickState();
+      onMutationSuccess?.();
+    }
   }
 
   async function confirmDeleteSubtitle(subtitle: Subtitle) {
@@ -449,7 +314,7 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     const success = await params.onRemove(selectedVideo, subtitle);
     if (success) {
       deleteDialogSubtitleId = null;
-      params.onMutationSuccess?.();
+      onMutationSuccess?.();
     }
   }
 
@@ -462,7 +327,7 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     if (success) {
       pendingConvertSubtitle = null;
       convertSourceEncoding = "auto";
-      params.onMutationSuccess?.();
+      onMutationSuccess?.();
     }
   }
 
@@ -475,60 +340,60 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     if (success) {
       pendingOffsetSubtitle = null;
       offsetSeconds = "";
-      params.onMutationSuccess?.();
+      onMutationSuccess?.();
     }
   }
 
   return {
-    get t() {
-      return i18n.t;
+    get canPlayPreview() {
+      return canPlayPreview;
+    },
+    get actionDialog() {
+      return actionDialog;
+    },
+    setActionDialog(dialog: ActionDialog, open = true) {
+      if (open || actionDialog === dialog) actionDialog = open ? dialog : null;
+    },
+    get uploadPending() {
+      return currentAction === "upload";
+    },
+    get downloadPending() {
+      return currentAction === "download";
     },
     uploadInputRef,
-    replaceInputRef,
-    setUploadInputNode,
-    setReplaceInputNode,
     openUploadPicker,
     get uploadDialogOpen() {
-      return uploadDialogOpen;
-    },
-    setUploadDialogOpen(value: SetStateAction<boolean>) {
-      uploadDialogOpen = resolveNext(value, uploadDialogOpen);
+      return pendingUploadFile !== null;
     },
     get pendingUploadFile() {
       return pendingUploadFile;
     },
-    setPendingUploadFile(value: SetStateAction<File | null>) {
-      pendingUploadFile = resolveNext(value, pendingUploadFile);
-    },
     get uploadLabel() {
       return uploadLabel;
     },
-    setUploadLabel(value: SetStateAction<string>) {
-      uploadLabel = resolveNext(value, uploadLabel);
+    setUploadLabel(value: string) {
+      uploadLabel = value;
     },
     get uploadConvertToAss() {
       return uploadConvertToAss;
     },
-    setUploadConvertToAss(value: SetStateAction<boolean>) {
-      uploadConvertToAss = resolveNext(value, uploadConvertToAss);
+    setUploadConvertToAss(value: boolean) {
+      uploadConvertToAss = value;
     },
     get uploadSourceEncoding() {
       return uploadSourceEncoding;
     },
-    setUploadSourceEncoding(value: SetStateAction<SubtitleSourceEncoding>) {
-      uploadSourceEncoding = resolveNext(value, uploadSourceEncoding);
+    setUploadSourceEncoding(value: SubtitleSourceEncoding) {
+      uploadSourceEncoding = value;
     },
     get zipPickDialogOpen() {
-      return zipPickDialogOpen;
+      return zipPickFile !== null;
     },
-    setZipPickDialogOpen(value: SetStateAction<boolean>) {
-      zipPickDialogOpen = resolveNext(value, zipPickDialogOpen);
-    },
-    get zipPickMode() {
-      return zipPickMode;
+    get zipPickMode(): "upload" | "replace" {
+      return zipPickTargetSubtitle ? "replace" : "upload";
     },
     get zipPickFileName() {
-      return zipPickFileName;
+      return zipPickFile?.name ?? "";
     },
     get zipPickEntries() {
       return zipPickEntries;
@@ -536,20 +401,18 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     get zipUploadLabel() {
       return zipUploadLabel;
     },
-    setZipUploadLabel(value: SetStateAction<string>) {
-      zipUploadLabel = resolveNext(value, zipUploadLabel);
+    setZipUploadLabel(value: string) {
+      zipUploadLabel = value;
     },
     get selectedZipEntryId() {
       return selectedZipEntryId;
     },
-    setSelectedZipEntryId(value: SetStateAction<string>) {
-      selectedZipEntryId = resolveNext(value, selectedZipEntryId);
+    setSelectedZipEntryId(value: string) {
+      selectedZipEntryId = value;
+      zipPickError = "";
     },
     get zipPickError() {
       return zipPickError;
-    },
-    setZipPickError(value: SetStateAction<string>) {
-      zipPickError = resolveNext(value, zipPickError);
     },
     get zipLoading() {
       return zipLoading;
@@ -557,48 +420,49 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     get deleteDialogSubtitleId() {
       return deleteDialogSubtitleId;
     },
-    setDeleteDialogSubtitleId(value: SetStateAction<string | null>) {
-      deleteDialogSubtitleId = resolveNext(value, deleteDialogSubtitleId);
+    setDeleteDialogSubtitleId(value: string | null) {
+      deleteDialogSubtitleId = value;
     },
     get pendingConvertSubtitle() {
       return pendingConvertSubtitle;
     },
-    setPendingConvertSubtitle(value: SetStateAction<Subtitle | null>) {
-      pendingConvertSubtitle = resolveNext(value, pendingConvertSubtitle);
+    setPendingConvertSubtitle(value: Subtitle | null) {
+      pendingConvertSubtitle = value;
+      convertSourceEncoding = "auto";
     },
     get convertSourceEncoding() {
       return convertSourceEncoding;
     },
-    setConvertSourceEncoding(value: SetStateAction<SubtitleSourceEncoding>) {
-      convertSourceEncoding = resolveNext(value, convertSourceEncoding);
+    setConvertSourceEncoding(value: SubtitleSourceEncoding) {
+      convertSourceEncoding = value;
     },
     get pendingOffsetSubtitle() {
       return pendingOffsetSubtitle;
     },
-    setPendingOffsetSubtitle(value: SetStateAction<Subtitle | null>) {
-      pendingOffsetSubtitle = resolveNext(value, pendingOffsetSubtitle);
+    setPendingOffsetSubtitle(value: Subtitle | null) {
+      pendingOffsetSubtitle = value;
+      offsetSeconds = "";
     },
     get offsetSeconds() {
       return offsetSeconds;
     },
-    setOffsetSeconds(value: SetStateAction<string>) {
-      offsetSeconds = resolveNext(value, offsetSeconds);
+    setOffsetSeconds(value: string) {
+      offsetSeconds = value;
     },
     get pendingReplace() {
       return pendingReplace;
     },
-    setPendingReplace(value: SetStateAction<{ subtitle: Subtitle; file: File } | null>) {
-      pendingReplace = resolveNext(value, pendingReplace);
+    cancelReplace() {
+      pendingReplace = null;
     },
     get previewDialogOpen() {
       return previewDialogOpen;
     },
-    setPreviewDialogOpen(value: SetStateAction<boolean>) {
-      const next = resolveNext(value, previewDialogOpen);
-      if (!next) {
+    setPreviewDialogOpen(value: boolean) {
+      if (!value) {
         previewGeneration += 1;
       }
-      previewDialogOpen = next;
+      previewDialogOpen = value;
     },
     get previewTitle() {
       return previewTitle;
@@ -620,10 +484,8 @@ export function useSubtitleFileWorkflow(params: UseSubtitleFileWorkflowParams) {
     },
     resetUploadState,
     resetZipPickState,
-    resetPreviewState,
-    onUploadFileChange,
-    onReplaceFilePicked,
-    handlePickedFile,
+    onUploadFileChange: (event: Event) => handlePickedFile(event, null),
+    onReplaceFilePicked: (subtitle: Subtitle, event: Event) => handlePickedFile(event, subtitle),
     confirmUpload,
     confirmReplaceSubtitle,
     confirmZipEntrySelection,

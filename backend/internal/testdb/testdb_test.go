@@ -1,4 +1,4 @@
-package store
+package testdb
 
 import (
 	"database/sql"
@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-func TestTestDSNUsesIsolatedSearchPath(t *testing.T) {
-	dsnA := TestDSN(t)
-	dsnB := TestDSN(t)
+func TestDSNUsesIsolatedSearchPath(t *testing.T) {
+	dsnA := DSN(t)
+	dsnB := DSN(t)
 
 	dbA, err := sql.Open("pgx", dsnA)
 	if err != nil {

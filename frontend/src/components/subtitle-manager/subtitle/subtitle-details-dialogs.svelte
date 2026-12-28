@@ -1,12 +1,5 @@
 <script lang="ts">
   import { emitToast } from "@/lib/toast";
-  import type {
-    PendingSubtitleAction,
-    SubHDDownloadOptions,
-    SubHDSearchPage,
-    Subtitle,
-    Video
-  } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
 
   import ArchiveEntryPickerDialog from "./dialogs/archive-entry-picker-dialog.svelte";
@@ -17,55 +10,16 @@
   import TimingOffsetDialog from "./dialogs/timing-offset-dialog.svelte";
   import UploadSubtitleDialog from "./dialogs/upload-subtitle-dialog.svelte";
   import VideoSubtitlePreviewDialog from "./dialogs/video-subtitle-preview-dialog.svelte";
-  import { isSRTFileName } from "./file-guards";
-  import type { useSubtitleFileWorkflow } from "./use-subtitle-file-workflow.svelte.ts";
+  import { ACCEPTED_SUBTITLE_UPLOAD_TYPES, isSRTFileName } from "./file-guards";
+  import type { SubtitleWorkspaceProps } from "../types";
+  import type { SubtitleFileWorkflow } from "./use-subtitle-file-workflow.svelte.ts";
 
-  type Workflow = ReturnType<typeof useSubtitleFileWorkflow>;
-
-  interface SubtitleDetailsDialogsProps {
-    workflow: Workflow;
-    selectedVideo: Video | null;
-    busy: boolean;
-    uploading: boolean;
-    subtitleAction: PendingSubtitleAction | null;
-    uploadPending: boolean;
-    downloadPending: boolean;
-    canPlayPreview: boolean;
-    canAutoDownload: boolean;
-    playPreviewOpen: boolean;
-    setPlayPreviewOpen: (open: boolean) => void;
-    downloadDialogOpen: boolean;
-    setDownloadDialogOpen: (open: boolean) => void;
-    showUploadButton: boolean;
+  let { workflow, workspace, searchKeyword }: {
+    workflow: SubtitleFileWorkflow;
+    workspace: SubtitleWorkspaceProps;
     searchKeyword?: string;
-    onPreviewSubtitle: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-    onSearchSubHD?: (
-      video: Video,
-      opts?: { query?: string; page?: number; providerId?: string; signal?: AbortSignal }
-    ) => Promise<SubHDSearchPage>;
-    onDownloadSubHD?: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
-  }
-
-  let {
-    workflow,
-    selectedVideo,
-    busy,
-    uploading,
-    subtitleAction,
-    uploadPending,
-    downloadPending,
-    canPlayPreview,
-    canAutoDownload,
-    playPreviewOpen,
-    setPlayPreviewOpen,
-    downloadDialogOpen,
-    setDownloadDialogOpen,
-    showUploadButton,
-    searchKeyword,
-    onPreviewSubtitle,
-    onSearchSubHD,
-    onDownloadSubHD
-  }: SubtitleDetailsDialogsProps = $props();
+  } = $props();
+  const { selectedVideo, busy, uploading, subtitleAction, onSearchSubHD, onDownloadSubHD } = $derived(workspace);
 
   const i18n = useI18n();
   const replacePending = $derived(
@@ -91,6 +45,16 @@
   );
 </script>
 
+<input
+  bind:this={workflow.uploadInputRef.current}
+  type="file"
+  accept={ACCEPTED_SUBTITLE_UPLOAD_TYPES}
+  class="hidden"
+  tabindex={-1}
+  aria-hidden="true"
+  onchange={workflow.onUploadFileChange}
+/>
+
 <ReplaceSubtitleDialog
   open={workflow.pendingReplace !== null}
   onOpenChange={(open) => {
@@ -102,7 +66,7 @@
         });
         return;
       }
-      workflow.setPendingReplace(null);
+      workflow.cancelReplace();
     }
   }}
   subtitle={workflow.pendingReplace?.subtitle ?? null}
@@ -116,18 +80,14 @@
 <UploadSubtitleDialog
   open={workflow.uploadDialogOpen}
   onOpenChange={(open) => {
-    if (!open && (uploading || uploadPending)) {
+    if (!open && (uploading || workflow.uploadPending)) {
       emitToast({
         level: "info",
         message: i18n.t("toast.uploadInProgressTitle")
       });
       return;
     }
-    if (!open) {
-      workflow.resetUploadState();
-      return;
-    }
-    workflow.setUploadDialogOpen(open);
+    if (!open) workflow.resetUploadState();
   }}
   pendingUploadFile={workflow.pendingUploadFile}
   uploadLabel={workflow.uploadLabel}
@@ -139,19 +99,13 @@
   onSourceEncodingChange={workflow.setUploadSourceEncoding}
   onConfirm={() => void workflow.confirmUpload()}
   busy={busy || !selectedVideo}
-  uploadPending={uploadPending}
+  uploadPending={workflow.uploadPending}
 />
 
 <ConvertSubtitleDialog
   open={workflow.pendingConvertSubtitle !== null}
   onOpenChange={(open) => {
-    if (!open) {
-      if (convertPending) {
-        return;
-      }
-      workflow.setPendingConvertSubtitle(null);
-      workflow.setConvertSourceEncoding("auto");
-    }
+    if (!open && !convertPending) workflow.setPendingConvertSubtitle(null);
   }}
   subtitle={workflow.pendingConvertSubtitle}
   sourceEncoding={workflow.convertSourceEncoding}
@@ -163,15 +117,7 @@
 <TimingOffsetDialog
   open={workflow.pendingOffsetSubtitle !== null}
   onOpenChange={(open) => {
-    if (!open) {
-      if (offsetPending) {
-        return;
-      }
-      workflow.setPendingOffsetSubtitle(null);
-      workflow.setOffsetSeconds("");
-      return;
-    }
-    workflow.setPendingOffsetSubtitle(workflow.pendingOffsetSubtitle);
+    if (!open && !offsetPending) workflow.setPendingOffsetSubtitle(null);
   }}
   subtitle={workflow.pendingOffsetSubtitle}
   offsetSeconds={workflow.offsetSeconds}
@@ -192,11 +138,7 @@
       });
       return;
     }
-    if (!open) {
-      workflow.resetZipPickState();
-      return;
-    }
-    workflow.setZipPickDialogOpen(true);
+    if (!open) workflow.resetZipPickState();
   }}
   mode={workflow.zipPickMode}
   zipPickFileName={workflow.zipPickFileName}
@@ -204,10 +146,7 @@
   zipUploadLabel={workflow.zipUploadLabel}
   onZipUploadLabelChange={workflow.setZipUploadLabel}
   selectedZipEntryId={workflow.selectedZipEntryId}
-  onSelectZipEntryId={(value) => {
-    workflow.setSelectedZipEntryId(value);
-    workflow.setZipPickError("");
-  }}
+  onSelectZipEntryId={workflow.setSelectedZipEntryId}
   onPreviewEntry={workflow.openArchiveSubtitlePreview}
   onConfirm={() => void workflow.confirmZipEntrySelection()}
   busy={busy}
@@ -226,26 +165,23 @@
   previewTruncated={workflow.previewTruncated}
 />
 
-{#if canPlayPreview}
+{#if workflow.canPlayPreview}
   <VideoSubtitlePreviewDialog
-    open={playPreviewOpen}
-    onOpenChange={setPlayPreviewOpen}
+    open={workflow.actionDialog === "preview"}
+    onOpenChange={(open) => workflow.setActionDialog("preview", open)}
     video={selectedVideo}
-    onLoadSubtitleContent={onPreviewSubtitle}
   />
 {/if}
 
-{#if canAutoDownload && onSearchSubHD && onDownloadSubHD}
-  <SubHDDownloadDialog
-    open={downloadDialogOpen}
-    onOpenChange={setDownloadDialogOpen}
-    video={selectedVideo}
-    busy={busy || workflow.zipLoading}
-    downloading={downloadPending}
-    onSearch={onSearchSubHD}
-    onDownload={onDownloadSubHD}
-    {searchKeyword}
-    onUploadLocal={showUploadButton ? workflow.openUploadPicker : undefined}
-    uploadLocalPending={uploadPending || workflow.zipLoading}
-  />
-{/if}
+<SubHDDownloadDialog
+  open={workflow.actionDialog === "download"}
+  onOpenChange={(open) => workflow.setActionDialog("download", open)}
+  video={selectedVideo}
+  busy={busy || workflow.zipLoading}
+  downloading={workflow.downloadPending}
+  onSearch={onSearchSubHD}
+  onDownload={onDownloadSubHD}
+  {searchKeyword}
+  onUploadLocal={workflow.openUploadPicker}
+  uploadLocalPending={workflow.uploadPending || workflow.zipLoading}
+/>

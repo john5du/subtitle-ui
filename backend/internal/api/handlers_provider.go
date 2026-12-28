@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -71,7 +70,7 @@ func (s *Server) handleSubtitleProviderSearch(w http.ResponseWriter, r *http.Req
 		Page:  page,
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -90,7 +89,7 @@ func (s *Server) handleSubtitleProviderSeasonPacks(w http.ResponseWriter, r *htt
 		Season: season,
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -98,11 +97,7 @@ func (s *Server) handleSubtitleProviderSeasonPacks(w http.ResponseWriter, r *htt
 
 func (s *Server) handleSubtitleProviderDownload(w http.ResponseWriter, r *http.Request, providerID string, videoID string) {
 	var req subtitleProviderDownloadRequest
-	if r.Body != nil {
-		defer r.Body.Close()
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
 	subtitle, err := s.service.InstallFromSubtitleProvider(r.Context(), providerID, videoID, req.SID, app.SubtitleInstallOptions{
@@ -111,7 +106,7 @@ func (s *Server) handleSubtitleProviderDownload(w http.ResponseWriter, r *http.R
 		ArchiveEntry: strings.TrimSpace(req.ArchiveEntry),
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, subtitle)
@@ -123,11 +118,7 @@ func (s *Server) handleSubtitleProviderSeasonPrepare(w http.ResponseWriter, r *h
 		return
 	}
 	var req subtitleProviderSeasonPrepareRequest
-	if r.Body != nil {
-		defer r.Body.Close()
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
 	result, err := s.service.PrepareSubtitlePack(r.Context(), app.SubtitlePackPrepareOptions{
@@ -141,7 +132,7 @@ func (s *Server) handleSubtitleProviderSeasonPrepare(w http.ResponseWriter, r *h
 		Label:              strings.TrimSpace(req.Label),
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -153,11 +144,7 @@ func (s *Server) handleSubtitleProviderSeasonInstall(w http.ResponseWriter, r *h
 		return
 	}
 	var req subtitleProviderSeasonInstallRequest
-	if r.Body != nil {
-		defer r.Body.Close()
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
 	result, err := s.service.InstallSubtitlePack(r.Context(), app.SubtitlePackInstallOptions{
@@ -166,7 +153,7 @@ func (s *Server) handleSubtitleProviderSeasonInstall(w http.ResponseWriter, r *h
 		Mappings:   req.Mappings,
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)

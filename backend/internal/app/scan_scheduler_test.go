@@ -9,7 +9,7 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func newScanSchedulerService(t *testing.T) *Service {
@@ -34,7 +34,7 @@ func newScanSchedulerService(t *testing.T) *Service {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot:  movieRoot,
 		TVMediaRoot:     tvRoot,
-		DatabaseURL:     store.TestDSN(t),
+		DatabaseURL:     testdb.DSN(t),
 		ScanAutoEnabled: true,
 		ScanInterval:    time.Hour,
 	})
@@ -56,7 +56,7 @@ func TestRunScheduledScanWritesSystemAudit(t *testing.T) {
 		t.Fatalf("videoCount=%d want 1", status.VideoCount)
 	}
 
-	item, ok := latestLogByAction(svc.ListLogs(20), "scan")
+	item, ok := latestLogByAction(t, svc, "scan")
 	if !ok {
 		t.Fatal("expected scan log")
 	}
@@ -70,7 +70,7 @@ func TestRunScheduledScanSkipsWhenBusy(t *testing.T) {
 	if status := svc.RunScan(context.Background()); status.Error != "" {
 		t.Fatalf("seed scan: %s", status.Error)
 	}
-	before := len(svc.ListLogs(50))
+	before := len(testLogs(t, svc, "", 50))
 
 	svc.scanRunMu.Lock()
 	status := svc.runScheduledScan(context.Background())
@@ -79,7 +79,7 @@ func TestRunScheduledScanSkipsWhenBusy(t *testing.T) {
 	if status.Error != "scan already running" {
 		t.Fatalf("expected already running, got %q", status.Error)
 	}
-	after := svc.ListLogs(50)
+	after := testLogs(t, svc, "", 50)
 	if len(after) != before {
 		t.Fatalf("busy skip should not write logs, before=%d after=%d", before, len(after))
 	}
@@ -100,7 +100,7 @@ func TestScanSchedulerLoopTicksAndStops(t *testing.T) {
 	ticks <- time.Now()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		item, ok := latestLogByAction(svc.ListLogs(20), "scan")
+		item, ok := latestLogByAction(t, svc, "scan")
 		if ok && item.Tool == "auto_scan" {
 			break
 		}
@@ -127,7 +127,7 @@ func TestScanSchedulerLoopIgnoresBufferedTickAfterCancel(t *testing.T) {
 	ticks := make(chan time.Time, 1)
 	ticks <- time.Now()
 	svc.runScanSchedulerLoop(parent, loopCtx, ticks)
-	if _, ok := latestLogByAction(svc.ListLogs(20), "scan"); ok {
+	if _, ok := latestLogByAction(t, svc, "scan"); ok {
 		t.Fatal("canceled loop should not scan a buffered tick")
 	}
 }

@@ -18,13 +18,13 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 		// /api/logs/{id}/rollback
 		parts := strings.Split(path, "/")
 		if len(parts) == 2 && parts[1] == "rollback" && r.Method == http.MethodPost {
-			s.handleLogRollback(w, r, parts[0])
+			s.handleLogRollback(w, parts[0])
 			return
 		}
 		if len(parts) == 1 && r.Method == http.MethodGet {
 			log, err := s.service.GetOperationLog(parts[0])
 			if err != nil {
-				s.writeAppError(w, err)
+				writeAppError(w, err)
 				return
 			}
 			writeJSON(w, http.StatusOK, log)
@@ -49,7 +49,7 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 			Tool:    strings.TrimSpace(q.Get("tool")),
 		})
 		if err != nil {
-			s.writeAppError(w, err)
+			writeAppError(w, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, pageData)
@@ -61,7 +61,7 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else if err := s.service.ClearLogsByAction(action); err != nil {
-			s.writeAppError(w, err)
+			writeAppError(w, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -77,7 +77,7 @@ func (s *Server) handleLogActions(w http.ResponseWriter, r *http.Request) {
 	}
 	actions, err := s.service.ListLogActions()
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	if actions == nil {
@@ -86,10 +86,10 @@ func (s *Server) handleLogActions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"actions": actions})
 }
 
-func (s *Server) handleLogRollback(w http.ResponseWriter, r *http.Request, opID string) {
+func (s *Server) handleLogRollback(w http.ResponseWriter, opID string) {
 	result, err := s.service.RollbackOperation(opID)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)

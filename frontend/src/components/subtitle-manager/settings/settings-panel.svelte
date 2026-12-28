@@ -17,7 +17,7 @@
     SonarrSettingsPanel,
     SubHDSettingsPanel,
     SubtitleConversionSettingsPanel
-  } from "../shared/settings-controls.ts";
+  } from "../shared/settings";
   import SettingsActionRow from "../shared/settings-action-row.svelte";
   import ThemeToggle from "../shared/theme-toggle.svelte";
 

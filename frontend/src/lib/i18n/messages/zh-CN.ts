@@ -46,8 +46,6 @@ export const zhCNMessages: MessageDictionary = {
   "sidebar.nav": "主导航",
   "sidebar.githubAria": "打开 Subtitle UI v{version} 的 GitHub 仓库",
 
-  "auth.loginTitle": "管理员登录",
-  "auth.loginDescription": "请输入服务端环境变量 ADMIN_TOKEN 配置的管理员令牌。",
   "auth.tokenLabel": "管理员令牌",
   "auth.tokenPlaceholder": "输入管理员令牌",
   "auth.tokenRequired": "请输入令牌",
@@ -276,7 +274,6 @@ export const zhCNMessages: MessageDictionary = {
   "error.offsetFailed": "调整时间轴失败",
   "error.deleteFailed": "删除失败",
   "error.previewFailed": "加载字幕预览失败",
-  "error.subhdDownloadFailed": "SubHD 下载失败",
   "error.providerDownloadFailed": "字幕下载失败",
   "error.completenessFailed": "加载季度完整度失败",
   "error.appTitle": "页面出错了",
@@ -388,7 +385,6 @@ export const zhCNMessages: MessageDictionary = {
   "language.japanese": "日语",
   "language.korean": "韩语",
   "language.unknown": "未知",
-  "batch.source.subhd": "SubHD",
   "batch.subhd.queryPlaceholder": "剧名 + S01",
   "batch.subhd.searching": "搜索中…",
   "batch.subhd.prepare": "下载并映射",
@@ -499,7 +495,6 @@ export const zhCNMessages: MessageDictionary = {
   "details.parseArchiveFailed": "解析压缩包失败：{error}",
   "details.missingArchiveEntry": "缺少压缩包内文件路径",
   "details.unsupportedFileType": "不支持的文件类型。请选择字幕文件或压缩包文件（.zip/.7z/.rar）。",
-  "details.missingReplaceTarget": "替换操作缺少目标字幕。",
 
   "download.action": "下载",
   "download.downloading": "下载中...",
@@ -513,7 +508,6 @@ export const zhCNMessages: MessageDictionary = {
   "download.searchPlaceholder": "搜索关键词",
   "download.resultsTotal": "共 {total} 条",
   "download.notInstallable": "不可安装",
-  "download.openOnSubHD": "在 SubHD 打开",
   "download.version": "版本",
   "download.langs": "语言",
   "download.downloads": "下载量",
@@ -538,12 +532,8 @@ export const zhCNMessages: MessageDictionary = {
 
   "info.title": "标题",
   "info.year": "年份",
-  "info.mediaType": "媒体类型",
-  "info.metadata": "元数据",
-  "info.path": "路径",
   "info.updated": "更新时间",
   "info.movie": "电影",
-  "info.tv": "剧集",
 
   "pager.prev": "上一页",
   "pager.next": "下一页",

@@ -17,7 +17,7 @@ import (
 	"subtitle-ui/backend/internal/app"
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestWithRequestLoggingLogsFailedRequests(t *testing.T) {
@@ -356,7 +356,7 @@ func TestHandleOffsetSubtitleTiming(t *testing.T) {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -557,7 +557,7 @@ func newPosterTestFixture(t *testing.T) posterTestFixture {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -763,7 +763,7 @@ func TestVideoStreamTicketAndRange(t *testing.T) {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot:     movieRoot,
 		TVMediaRoot:        tvRoot,
-		DatabaseURL:        store.TestDSN(t),
+		DatabaseURL:        testdb.DSN(t),
 		AdminToken:         "stream-test-token",
 		StreamTicketSecret: "stream-secret",
 		JellyfinEnabled:    true,
@@ -919,7 +919,7 @@ func TestVideoHLSSegmentPathBinding(t *testing.T) {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot:     movieRoot,
 		TVMediaRoot:        tvRoot,
-		DatabaseURL:        store.TestDSN(t),
+		DatabaseURL:        testdb.DSN(t),
 		AdminToken:         "stream-test-token",
 		StreamTicketSecret: "stream-secret",
 		StreamTicketTTL:    time.Minute,
@@ -1013,7 +1013,7 @@ func TestVideoStreamTicketDisabledWithoutJellyfin(t *testing.T) {
 	service, err := app.NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 		AdminToken:     "stream-test-token",
 	})
 	if err != nil {

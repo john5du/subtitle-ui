@@ -99,7 +99,7 @@ func (s *Server) handleVideoPoster(w http.ResponseWriter, r *http.Request, video
 
 	path, info, err := s.service.ResolveVideoPoster(videoID)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	version := scanner.PosterFileVersion(path, info)

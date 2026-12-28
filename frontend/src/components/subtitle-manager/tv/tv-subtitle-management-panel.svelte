@@ -3,7 +3,7 @@
   import { SvelteURLSearchParams } from "svelte/reactivity";
   import { Download } from "@lucide/svelte";
 
-  import type { MissingEpisode, PendingSubtitleAction, SeasonCompleteness, TvSeasonOption, TvSeriesSummary, Video } from "@/lib/types";
+  import type { MissingEpisode, SeasonCompleteness, TvSeasonOption, TvSeriesSummary, Video } from "@/lib/types";
   import { useI18n } from "@/lib/i18n";
   import { ApiRequestError, requestPayload } from "@/lib/subtitle-manager/api-client";
   import { tvSeriesSearchTitle } from "@/lib/subtitle-manager/media-metadata";
@@ -13,38 +13,20 @@
   import { ScrollArea } from "@/components/ui/scroll-area";
   import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-  import type { SubtitleDetailsPanelProps } from "../types";
+  import type { SubtitleWorkspaceProps } from "../types";
   import { InlinePending, PanelLoadingOverlay } from "../shared/pending-state";
   import PlaybackStatusMark from "../shared/playback-status-mark.svelte";
   import SubtitleDetailsPanel from "../subtitle/subtitle-details-panel.svelte";
   import { formatSeasonEpisodeText, parseVideoSeasonEpisode } from "./batch-utils";
 
-  interface TvSubtitleManagementPanelProps {
+  interface TvSubtitleManagementPanelProps extends SubtitleWorkspaceProps {
     selectedSeries: TvSeriesSummary | null;
     selectedSeason: string;
     seasonOptions: TvSeasonOption[];
     videos: Video[];
-    selectedVideo: Video | null;
     selectedVideoId: string;
     onSelectVideo: (video: Video) => void;
-    onSeasonChange: (value: string) => void;
-    onUpload: SubtitleDetailsPanelProps["onUpload"];
-    onReplace: SubtitleDetailsPanelProps["onReplace"];
-    onConvertSubtitle: SubtitleDetailsPanelProps["onConvertSubtitle"];
-    onOffsetSubtitle: SubtitleDetailsPanelProps["onOffsetSubtitle"];
-    onRemove: SubtitleDetailsPanelProps["onRemove"];
-    onPreviewSubtitle: SubtitleDetailsPanelProps["onPreviewSubtitle"];
-    onSearchSubHD?: SubtitleDetailsPanelProps["onSearchSubHD"];
-    onDownloadSubHD?: SubtitleDetailsPanelProps["onDownloadSubHD"];
-    onRefreshVideo?: (video: Video) => Promise<void>;
-    onRefreshSeriesVideos?: (seriesPath: string) => Promise<void>;
-    formatTime: SubtitleDetailsPanelProps["formatTime"];
-    busy: boolean;
-    uploading: boolean;
-    uploadingMessage: string;
     episodesPending: boolean;
-    subtitleAction: PendingSubtitleAction | null;
-    variant?: "dialog" | "drawer";
     className?: string;
   }
 
@@ -56,7 +38,6 @@
     selectedVideo,
     selectedVideoId,
     onSelectVideo,
-    onSeasonChange: _onSeasonChange,
     onUpload,
     onReplace,
     onConvertSubtitle,
@@ -65,15 +46,12 @@
     onPreviewSubtitle,
     onSearchSubHD,
     onDownloadSubHD,
-    onRefreshVideo: _onRefreshVideo,
-    onRefreshSeriesVideos: _onRefreshSeriesVideos,
     formatTime,
     busy,
     uploading,
     uploadingMessage,
     episodesPending,
     subtitleAction,
-    variant = "dialog",
     className
   }: TvSubtitleManagementPanelProps = $props();
 
@@ -89,15 +67,10 @@
   let completenessLoading = $state(false);
   let searching = $state(false);
 
-  const useWideLayout = $derived(variant === "drawer" && isWide);
   const seriesKey = $derived(selectedSeries?.key ?? "");
   const seriesPath = $derived(selectedSeries?.path ?? "");
 
   $effect(() => {
-    if (variant !== "drawer") {
-      isWide = false;
-      return;
-    }
     const el = workspaceEl;
     if (!el) return;
     const syncWidth = (width: number) => {
@@ -517,17 +490,16 @@
       {uploading}
       {uploadingMessage}
       {subtitleAction}
-      showSearchLinks={true}
       {searchKeyword}
     />
   </div>
 {/snippet}
 
 <div bind:this={workspaceEl} class={cn("tv-workspace flex h-full w-full min-h-0 flex-col overflow-hidden", className)}>
-  {#if !useWideLayout}
+  {#if !isWide}
     <div class="shrink-0 pb-2">
       <Tabs value={activeStep} onValueChange={handleStepChange}>
-        <TabsList class={cn("w-full p-0.5", variant !== "drawer" && "sm:max-w-[360px]")}>
+        <TabsList class="w-full p-0.5">
           <TabsTrigger value="episodes" class="h-7 min-w-0 flex-1 px-2">
             {i18n.t("tv.stepEpisodes")}
           </TabsTrigger>
@@ -539,19 +511,19 @@
     </div>
   {/if}
 
-  <div class={cn("flex min-h-0 flex-1 overflow-hidden", useWideLayout ? "flex-row gap-3 xl:gap-6" : "flex-col")}>
-    {#if useWideLayout || activeStep === "episodes"}
+  <div class={cn("flex min-h-0 flex-1 overflow-hidden", isWide ? "flex-row gap-3 xl:gap-6" : "flex-col")}>
+    {#if isWide || activeStep === "episodes"}
       <div
         class={cn(
           "flex h-full min-h-0 flex-col overflow-hidden",
-          useWideLayout ? "surface-panel w-60 shrink-0 lg:w-[296px] xl:w-[324px]" : "surface-panel flex-1"
+          isWide ? "surface-panel w-60 shrink-0 lg:w-[296px] xl:w-[324px]" : "surface-panel flex-1"
         )}
       >
         {@render episodesPane()}
       </div>
     {/if}
 
-    {#if useWideLayout || activeStep === "subtitles"}
+    {#if isWide || activeStep === "subtitles"}
       <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {@render subtitlesPane()}
       </div>

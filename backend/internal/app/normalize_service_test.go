@@ -10,7 +10,7 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestNormalizeSubtitlesPlanAndApply(t *testing.T) {
@@ -47,7 +47,7 @@ func TestNormalizeSubtitlesPlanAndApply(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -171,7 +171,7 @@ The weather is nice today
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -249,7 +249,7 @@ func TestNormalizeRestoresFilesWhenIndexUpdateFails(t *testing.T) {
 	svc, err := NewService(config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -304,7 +304,7 @@ func TestNormalizeRestoresFilesWhenIndexUpdateFails(t *testing.T) {
 	if _, err := os.Stat(legacySub); err != nil {
 		t.Fatalf("original subtitle was not restored: %v", err)
 	}
-	entry, ok := latestLogByAction(svc.ListLogs(50), "normalize")
+	entry, ok := latestLogByAction(t, svc, "normalize")
 	if !ok || entry.Status != "error" || !strings.Contains(entry.Message, "index down") {
 		t.Fatalf("expected normalization error in log, got %+v", entry)
 	}

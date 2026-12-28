@@ -123,7 +123,7 @@ export interface SubtitleManagerSelectors {
   showTvScanPrompt: boolean;
 }
 
-export interface SubtitleManagerCore {
+interface SubtitleManagerCore {
   activeTab: ActiveTab;
   pending: UiPendingState;
   uploading: boolean;
@@ -131,7 +131,7 @@ export interface SubtitleManagerCore {
   formatTime: (value: string | undefined | null) => string;
 }
 
-export interface SubtitleManagerDashboardDomain {
+interface SubtitleManagerDashboardDomain {
   scanStatus: ScanStatus | null;
   directoryScan: DirectoryScanResult;
   logs: OperationLog[];
@@ -146,7 +146,7 @@ export interface SubtitleManagerDashboardDomain {
   setLogsDialogOpen: (open: boolean) => void;
 }
 
-export interface SubtitleManagerMovieDomain {
+interface SubtitleManagerMovieDomain {
   query: string;
   setQuery: (value: string) => void;
   videos: Video[];
@@ -154,7 +154,6 @@ export interface SubtitleManagerMovieDomain {
   sortBy: MovieSortBy;
   sortOrder: SortOrder;
   selectedVideo: Video | null;
-  selectedVideoId: string;
   selectVideo: (video: Video) => void;
   setPage: (nextPage: number) => void;
   setPageSize: (pageSize: number) => void;
@@ -162,7 +161,7 @@ export interface SubtitleManagerMovieDomain {
   toggleSortOrder: () => void;
 }
 
-export interface SubtitleManagerTvDomain {
+interface SubtitleManagerTvDomain {
   query: string;
   setQuery: (value: string) => void;
   rows: TvSeriesSummary[];
@@ -188,7 +187,7 @@ export interface SubtitleManagerTvDomain {
   loadBatchCandidates: () => Promise<Video[]>;
 }
 
-export interface SubtitleManagerActions {
+interface SubtitleManagerActions {
   switchTab: (tab: ActiveTab) => Promise<void>;
   triggerScan: () => Promise<void>;
   refreshActiveTab: () => Promise<void>;

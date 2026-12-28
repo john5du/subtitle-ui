@@ -48,7 +48,7 @@ func (c *Client) Download(ctx context.Context, sid string) (*DownloadedFile, err
 		return nil, ErrEmptySID
 	}
 
-	c.limiter.wait()
+	c.limiter.Wait()
 	c.downloadMu.Lock()
 	defer c.downloadMu.Unlock()
 	defer c.persistCookies()
@@ -69,7 +69,7 @@ func (c *Client) Download(ctx context.Context, sid string) (*DownloadedFile, err
 	if err != nil {
 		return nil, err
 	}
-	c.limiter.markSuccess()
+	c.limiter.MarkSuccess()
 	if fileName == "" {
 		fileName = path.Base(fileURL)
 	}
@@ -113,7 +113,7 @@ func (c *Client) prepareDownloadSession(ctx context.Context, httpClient *http.Cl
 	if res.StatusCode == http.StatusInternalServerError {
 		log.Printf("subhd prepare-download rate limited sid=%s http=%d bodySample=%q",
 			sid, res.StatusCode, truncateForLog(string(data), 200))
-		c.limiter.markRateLimited()
+		c.limiter.MarkRateLimited()
 		return "", ErrRateLimited
 	}
 	var parsed prepareDownloadResponse
@@ -193,13 +193,13 @@ func (c *Client) resolveDownloadURL(ctx context.Context, httpClient *http.Client
 		if apiRes.Message != "" && strings.Contains(apiRes.Message, "服务器内部错误") {
 			log.Printf("subhd down api rate limited sid=%s attempt=%d reason=message message=%q",
 				sid, attempt+1, truncateForLog(apiRes.Message, 120))
-			c.limiter.markRateLimited()
+			c.limiter.MarkRateLimited()
 			return "", ErrRateLimited
 		}
 		if apiRes.Error != "" && strings.Contains(strings.ToLower(apiRes.Error), "internal") {
 			log.Printf("subhd down api rate limited sid=%s attempt=%d reason=error error=%q",
 				sid, attempt+1, truncateForLog(apiRes.Error, 120))
-			c.limiter.markRateLimited()
+			c.limiter.MarkRateLimited()
 			return "", ErrRateLimited
 		}
 		if apiRes.Success && apiRes.Pass && apiRes.URL != nil && strings.TrimSpace(*apiRes.URL) != "" {
@@ -327,7 +327,7 @@ func (c *Client) postDownAPI(ctx context.Context, httpClient *http.Client, sid, 
 	if res.StatusCode == http.StatusInternalServerError {
 		log.Printf("subhd down api rate limited sid=%s http=%d bodySample=%q",
 			sid, res.StatusCode, truncateForLog(string(data), 200))
-		c.limiter.markRateLimited()
+		c.limiter.MarkRateLimited()
 		return nil, ErrRateLimited
 	}
 	var parsed downAPIResponse
@@ -343,7 +343,7 @@ func (c *Client) postDownAPI(ctx context.Context, httpClient *http.Client, sid, 
 		if res.StatusCode >= 500 {
 			log.Printf("subhd down api rate limited sid=%s http=%d error=%q message=%q",
 				sid, res.StatusCode, truncateForLog(parsed.Error, 120), truncateForLog(parsed.Message, 120))
-			c.limiter.markRateLimited()
+			c.limiter.MarkRateLimited()
 			return nil, ErrRateLimited
 		}
 		log.Printf("subhd down api http failed sid=%s http=%d success=%v pass=%v error=%q message=%q msg=%q",

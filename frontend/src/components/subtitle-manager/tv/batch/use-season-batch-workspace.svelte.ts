@@ -37,7 +37,8 @@ import {
 import type { BatchSourceMode, TvSeasonBatchUploadWorkspaceProps } from "./types";
 import { ROW_SELECT_PENDING, ROW_SELECT_SKIPPED } from "./types";
 
-export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspaceProps, "className">) {
+export function useSeasonBatchWorkspace(getProps: () => TvSeasonBatchUploadWorkspaceProps) {
+  const props = $derived(getProps());
   const i18n = useI18n();
   const t = i18n.t;
   const batchInputRef: { current: HTMLInputElement | null } = { current: null };
@@ -59,9 +60,6 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
   const seasonPackEnabled = $derived(
     seasonCallbacksEnabled && providersLoaded && seasonPackProviders.length > 0
   );
-  const providerName = $derived(
-    seasonPackProviders.find((provider) => provider.id === selectedProviderId)?.name || "SubHD"
-  );
 
   let sourceMode = $state<BatchSourceMode>("local");
   let batchPreparing = $state(false);
@@ -77,7 +75,8 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
   let batchResult = $state.raw<BatchSubtitleUploadResult | null>(null);
   let batchFilter = $state<SeasonBatchMappingFilter>("all");
 
-  const initialDefaultQuery = untrack(() => buildDefaultSeasonQuery(selectedSeries, selectedSeason, seasonVideos));
+  const defaultQuery = $derived(buildDefaultSeasonQuery(selectedSeries, selectedSeason, seasonVideos));
+  const initialDefaultQuery = untrack(() => defaultQuery);
   let subhdQuery = $state(initialDefaultQuery);
   let subhdSearching = $state(false);
   let subhdResults = $state.raw<SubHDSearchResult[]>([]);
@@ -89,11 +88,7 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
   let skipExisting = $state(true);
 
   const seasonNumber = $derived(parseSeasonNumber(selectedSeason));
-  const externalSearchLinks = $derived(
-    buildSubtitleSearchLinksByKeyword(
-      subhdQuery || buildDefaultSeasonQuery(selectedSeries, selectedSeason, seasonVideos)
-    )
-  );
+  const externalSearchLinks = $derived(buildSubtitleSearchLinksByKeyword(subhdQuery || defaultQuery));
 
   $effect(() => {
     if (providersRequested || !seasonCallbacksEnabled) {
@@ -141,7 +136,6 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
 
   let previousDefaultQuery = initialDefaultQuery;
   $effect(() => {
-    const defaultQuery = buildDefaultSeasonQuery(selectedSeries, selectedSeason, seasonVideos);
     if (previousDefaultQuery !== defaultQuery) {
       previousDefaultQuery = defaultQuery;
       subhdQuery = defaultQuery;
@@ -540,21 +534,15 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     }
   }
 
-  const autoSearchQuery = $derived(buildDefaultSeasonQuery(selectedSeries, selectedSeason, seasonVideos));
-
   $effect(() => {
-    void autoSearchOnMount;
-    void providersLoaded;
-    void seasonPackEnabled;
-    void selectedProviderId;
-    void (selectedSeries?.key ?? "");
+    // A new series or season may have the same query as the previous one.
+    void selectedSeries?.key;
     void selectedSeason;
-    void autoSearchQuery;
     if (!autoSearchOnMount || !providersLoaded || !seasonPackEnabled || !selectedProviderId || autoSearchStarted) {
       return;
     }
     autoSearchStarted = true;
-    const query = autoSearchQuery;
+    const query = defaultQuery;
     untrack(() => {
       sourceMode = "provider";
       subhdQuery = query;
@@ -841,9 +829,6 @@ export function useSeasonBatchWorkspace(props: Omit<TvSeasonBatchUploadWorkspace
     },
     get selectedProviderId() {
       return selectedProviderId;
-    },
-    get providerName() {
-      return providerName;
     },
     switchSeasonProvider,
     get externalSearchLinks() {

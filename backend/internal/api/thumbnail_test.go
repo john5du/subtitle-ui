@@ -17,7 +17,7 @@ func TestPosterThumbnailsAndCacheInvalidation(t *testing.T) {
 	fixture := newPosterTestFixture(t)
 	defer fixture.cleanup()
 	server := fixture.server
-	path, err := server.service.ResolveVideoPosterPath(fixture.movieID)
+	path, _, err := server.service.ResolveVideoPoster(fixture.movieID)
 	if err != nil {
 		t.Fatal(err)
 	}

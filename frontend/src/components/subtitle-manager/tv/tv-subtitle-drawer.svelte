@@ -17,7 +17,6 @@
     BatchSubtitleDeleteItem,
     BatchSubtitleUploadItem,
     BatchSubtitleUploadResult,
-    PendingSubtitleAction,
     SubHDSeasonInstallOptions,
     SubHDSeasonPacksResult,
     SubHDSeasonPrepareOptions,
@@ -26,41 +25,24 @@
     TvSeriesSummary,
     Video
   } from "@/lib/types";
-  import type { SubtitleDetailsPanelProps, TvDrawerMode } from "../types";
+  import type { SubtitleWorkspaceProps, TvDrawerMode } from "../types";
   import { tvSeriesDisplayTitleParts } from "@/lib/subtitle-manager/media-metadata";
+  import type { NormalizeDialogScope } from "../subtitle/dialogs/normalize-subtitles-types";
   import NormalizeSubtitlesDialog from "../subtitle/dialogs/normalize-subtitles-dialog.svelte";
   import TvBatchDeleteDialog from "./tv-batch-delete-dialog.svelte";
   import TvSubtitleManagementPanel from "./tv-subtitle-management-panel.svelte";
 
-  type NormalizeDialogScope =
-    | { kind: "video"; videoId: string }
-    | { kind: "season"; path?: string; key?: string; season: number };
-
-  interface TvSubtitleDrawerProps {
+  interface TvSubtitleDrawerProps extends SubtitleWorkspaceProps {
     selectedSeries: TvSeriesSummary | null;
     selectedSeason: string;
     seasonOptions: TvSeasonOption[];
     videos: Video[];
     seriesVideos: Video[];
-    selectedVideo: Video | null;
     selectedVideoId: string;
     onSelectVideo: (video: Video) => void;
     onSeasonChange: (value: string) => void;
     onBack?: () => void;
-    onUpload: SubtitleDetailsPanelProps["onUpload"];
-    onReplace: SubtitleDetailsPanelProps["onReplace"];
-    onConvertSubtitle: SubtitleDetailsPanelProps["onConvertSubtitle"];
-    onOffsetSubtitle: SubtitleDetailsPanelProps["onOffsetSubtitle"];
-    onRemove: SubtitleDetailsPanelProps["onRemove"];
-    onPreviewSubtitle: SubtitleDetailsPanelProps["onPreviewSubtitle"];
-    onSearchSubHD?: SubtitleDetailsPanelProps["onSearchSubHD"];
-    onDownloadSubHD?: SubtitleDetailsPanelProps["onDownloadSubHD"];
-    formatTime: SubtitleDetailsPanelProps["formatTime"];
-    busy: boolean;
-    uploading: boolean;
-    uploadingMessage: string;
     episodesPending: boolean;
-    subtitleAction: PendingSubtitleAction | null;
     drawerMode: TvDrawerMode;
     onModeChange: (mode: TvDrawerMode) => void;
     onLoadBatchCandidates: () => Promise<Video[]>;
@@ -365,9 +347,9 @@
   {:else if drawerMode === "batch"}
     <div class="flex min-h-[max(22rem,65dvh)] flex-1 flex-col bg-background lg:min-h-[22rem] lg:overflow-hidden">
       {#key `${selectedSeries.path}:${selectedSeason}`}
-        {#await import("./tv-season-batch-upload-dialog.svelte")}
+        {#await import("./batch/season-batch-workspace.svelte")}
           <PanelPending />
-        {:then { TvSeasonBatchUploadWorkspace }}
+        {:then { default: TvSeasonBatchUploadWorkspace }}
           <TvSeasonBatchUploadWorkspace
             className="min-h-0 flex-1"
             {busy}
@@ -391,7 +373,6 @@
     <div class="mx-auto flex min-h-[max(22rem,65dvh)] w-full max-w-6xl flex-1 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-3 lg:min-h-[22rem] lg:overflow-hidden xl:px-6 xl:py-4">
       <TvSubtitleManagementPanel
         className="min-h-0 h-full flex-1 overflow-hidden"
-        variant="drawer"
         {selectedSeries}
         {selectedSeason}
         {seasonOptions}
@@ -399,7 +380,6 @@
         {selectedVideo}
         {selectedVideoId}
         {onSelectVideo}
-        {onSeasonChange}
         {onUpload}
         {onReplace}
         {onConvertSubtitle}
@@ -408,8 +388,6 @@
         {onPreviewSubtitle}
         {onSearchSubHD}
         {onDownloadSubHD}
-        {onRefreshVideo}
-        {onRefreshSeriesVideos}
         {formatTime}
         {busy}
         {uploading}

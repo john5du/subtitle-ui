@@ -51,30 +51,27 @@ export interface RowActionItem {
   external?: boolean;
 }
 
-export interface SubtitleDetailsPanelProps {
+export interface SubtitleWorkspaceProps {
   selectedVideo: Video | null;
-  emptyText: string;
+  busy: boolean;
   onUpload: (video: Video, file: File, label: string, options?: SubtitleUploadOptions) => Promise<boolean>;
   onReplace: (video: Video, subtitle: Subtitle, file: File, options?: SubtitleReplaceOptions) => Promise<boolean>;
   onConvertSubtitle: (video: Video, subtitle: Subtitle, sourceEncoding?: SubtitleSourceEncoding) => Promise<boolean>;
   onOffsetSubtitle: (video: Video, subtitle: Subtitle, offsetMs: number) => Promise<boolean>;
   onRemove: (video: Video, subtitle: Subtitle) => Promise<boolean>;
   onPreviewSubtitle: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-  onSearchSubHD?: (
+  onSearchSubHD: (
     video: Video,
     opts?: { query?: string; page?: number; providerId?: string; signal?: AbortSignal }
   ) => Promise<SubHDSearchPage>;
-  onDownloadSubHD?: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
+  onDownloadSubHD: (video: Video, sid: string, options?: SubHDDownloadOptions) => Promise<boolean>;
   formatTime: (value: string | undefined | null) => string;
-  busy: boolean;
   uploading: boolean;
   uploadingMessage: string;
   subtitleAction: PendingSubtitleAction | null;
-  showSearchLinks: boolean;
-  searchKeyword?: string;
-  showUploadButton?: boolean;
 }
 
-export interface SubtitleDetailsPanelHandle {
-  openUploadPicker: () => void;
+export interface SubtitleDetailsPanelProps extends SubtitleWorkspaceProps {
+  emptyText: string;
+  searchKeyword?: string;
 }

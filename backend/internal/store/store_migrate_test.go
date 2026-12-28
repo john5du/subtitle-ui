@@ -6,10 +6,11 @@ import (
 	"testing"
 
 	"subtitle-ui/backend/internal/domain"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestConcurrentOpenAppliesMigrationsOnce(t *testing.T) {
-	dsn := TestDSN(t)
+	dsn := testdb.DSN(t)
 
 	const workers = 8
 	var wg sync.WaitGroup
@@ -40,7 +41,7 @@ func TestConcurrentOpenAppliesMigrationsOnce(t *testing.T) {
 	opened := 0
 	for st := range stores {
 		opened++
-		if err := st.Ping(nil); err != nil {
+		if err := st.Ping(t.Context()); err != nil {
 			t.Fatalf("ping after concurrent migrate: %v", err)
 		}
 		_ = st.Close()
@@ -68,7 +69,7 @@ func TestConcurrentOpenAppliesMigrationsOnce(t *testing.T) {
 }
 
 func TestMigrateUpgradesExistingPostgresSchema(t *testing.T) {
-	db, err := sql.Open("pgx", TestDSN(t))
+	db, err := sql.Open("pgx", testdb.DSN(t))
 	if err != nil {
 		t.Fatalf("open postgres: %v", err)
 	}
@@ -82,7 +83,7 @@ func TestMigrateUpgradesExistingPostgresSchema(t *testing.T) {
 		t.Fatalf("create schema migrations: %v", err)
 	}
 	for version, script := range []string{migrationV1, migrationV2, migrationV3, migrationV4} {
-		if err := st.execScript(script); err != nil {
+		if err := execScript(db, script); err != nil {
 			t.Fatalf("apply legacy migration v%d: %v", version+1, err)
 		}
 		if _, err := st.exec(`INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)`, version+1, "2024-01-01T00:00:00Z"); err != nil {

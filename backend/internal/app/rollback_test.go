@@ -12,7 +12,7 @@ import (
 
 	"subtitle-ui/backend/internal/config"
 	"subtitle-ui/backend/internal/domain"
-	"subtitle-ui/backend/internal/store"
+	"subtitle-ui/backend/internal/testdb"
 )
 
 func TestRollbackDeleteViaBackup(t *testing.T) {
@@ -29,7 +29,7 @@ func TestRollbackDeleteViaBackup(t *testing.T) {
 		t.Fatalf("expected file removed")
 	}
 
-	logs := svc.ListLogs(20)
+	logs := testLogs(t, svc, "", 20)
 	var opID string
 	for _, log := range logs {
 		if log.Action == "delete" && log.Status == "ok" && log.BackupPath != "" {
@@ -65,7 +65,7 @@ func TestRollbackRejectsRecreatedDeleteTarget(t *testing.T) {
 	if err := svc.DeleteSubtitle(video.ID, sub.ID); err != nil {
 		t.Fatal(err)
 	}
-	log, ok := latestLogByAction(svc.ListLogs(20), "delete")
+	log, ok := latestLogByAction(t, svc, "delete")
 	if !ok {
 		t.Fatal("missing delete log")
 	}
@@ -89,7 +89,7 @@ func TestRollbackUploadChecksCurrentVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	log, ok := latestLogByAction(svc.ListLogs(20), "upload")
+	log, ok := latestLogByAction(t, svc, "upload")
 	if !ok {
 		t.Fatal("missing upload log")
 	}
@@ -124,7 +124,7 @@ func TestRollbackReplacementRestoresOriginalSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	log, ok := latestLogByAction(svc.ListLogs(20), "replace")
+	log, ok := latestLogByAction(t, svc, "replace")
 	if !ok {
 		t.Fatal("missing replace log")
 	}
@@ -213,7 +213,7 @@ func TestConfirmTokenReplayRejectedAcrossRestart(t *testing.T) {
 	tvRoot := filepath.Join(base, "tv")
 	_ = os.MkdirAll(movieRoot, 0o755)
 	_ = os.MkdirAll(tvRoot, 0o755)
-	dsn := store.TestDSN(t)
+	dsn := testdb.DSN(t)
 	cfg := config.Config{
 		MovieMediaRoot: movieRoot,
 		TVMediaRoot:    tvRoot,
@@ -249,7 +249,7 @@ func configFromRoots(t *testing.T, movie, tv string) config.Config {
 	return config.Config{
 		MovieMediaRoot: movie,
 		TVMediaRoot:    tv,
-		DatabaseURL:    store.TestDSN(t),
+		DatabaseURL:    testdb.DSN(t),
 		AdminToken:     "secret",
 	}
 }

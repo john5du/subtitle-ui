@@ -19,7 +19,6 @@
 
   type ArtInstance = {
     destroy: (removeHtml?: boolean) => void;
-    switchUrl: (url: string) => Promise<unknown>;
     switchQuality: (url: string) => Promise<unknown>;
     muted: boolean;
     volume: number;

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -42,7 +41,7 @@ func (s *Server) handleVideos(w http.ResponseWriter, r *http.Request) {
 		pageData, err = s.service.ListVideosPage(query, mediaType, directory, page, pageSize, sortBy, sortOrder)
 	}
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	s.attachVideoPosterURLs(r, pageData.Items)
@@ -65,7 +64,7 @@ func (s *Server) handleVideoRoute(w http.ResponseWriter, r *http.Request) {
 	case len(segments) == 1 && r.Method == http.MethodGet:
 		video, err := s.service.GetVideo(videoID)
 		if err != nil {
-			s.writeAppError(w, err)
+			writeAppError(w, err)
 			return
 		}
 		s.attachVideoPosterURL(r, &video)
@@ -137,7 +136,7 @@ func (s *Server) handleVideoRoute(w http.ResponseWriter, r *http.Request) {
 	case len(segments) == 3 && segments[1] == "subtitles" && r.Method == http.MethodDelete:
 		err := s.service.DeleteSubtitle(videoID, segments[2])
 		if err != nil {
-			s.writeAppError(w, err)
+			writeAppError(w, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -173,7 +172,7 @@ func (s *Server) handleUploadSubtitle(w http.ResponseWriter, r *http.Request, vi
 		ArchiveEntry:   archiveEntry,
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, subtitle)
@@ -181,12 +180,8 @@ func (s *Server) handleUploadSubtitle(w http.ResponseWriter, r *http.Request, vi
 
 func (s *Server) handleConvertSubtitle(w http.ResponseWriter, r *http.Request, videoID string, subtitleID string) {
 	req := subtitleConvertRequest{TargetFormat: "ass"}
-	if r.Body != nil && r.ContentLength != 0 {
-		defer r.Body.Close()
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid json body")
-			return
-		}
+	if r.Body != nil && r.ContentLength != 0 && !decodeJSONBody(w, r, &req) {
+		return
 	}
 	if strings.TrimSpace(req.TargetFormat) == "" {
 		req.TargetFormat = "ass"
@@ -200,7 +195,7 @@ func (s *Server) handleConvertSubtitle(w http.ResponseWriter, r *http.Request, v
 		SourceEncoding: strings.TrimSpace(req.SourceEncoding),
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, subtitle)
@@ -208,11 +203,7 @@ func (s *Server) handleConvertSubtitle(w http.ResponseWriter, r *http.Request, v
 
 func (s *Server) handleOffsetSubtitleTiming(w http.ResponseWriter, r *http.Request, videoID string, subtitleID string) {
 	req := subtitleTimingOffsetRequest{}
-	if r.Body != nil {
-		defer r.Body.Close()
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
 
@@ -220,7 +211,7 @@ func (s *Server) handleOffsetSubtitleTiming(w http.ResponseWriter, r *http.Reque
 		OffsetMS: req.OffsetMS,
 	})
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, subtitle)
@@ -233,7 +224,7 @@ func (s *Server) handleEmbeddedSubtitles(w http.ResponseWriter, r *http.Request,
 	}
 	list, err := s.service.ListEmbeddedSubtitles(r.Context(), videoID)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
@@ -246,7 +237,7 @@ func (s *Server) handleVideoNormalizePlan(w http.ResponseWriter, r *http.Request
 	}
 	plan, err := s.service.PlanNormalizeVideoSubtitles(videoID)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, plan)
@@ -260,11 +251,7 @@ func (s *Server) handleVideoNormalizeApply(w http.ResponseWriter, r *http.Reques
 	var req struct {
 		Items []appdomain.SubtitleNormalizeApplyItem `json:"items"`
 	}
-	if r.Body != nil {
-		defer r.Body.Close()
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json body")
+	if !decodeJSONBody(w, r, &req) {
 		return
 	}
 	if len(req.Items) == 0 {
@@ -273,7 +260,7 @@ func (s *Server) handleVideoNormalizeApply(w http.ResponseWriter, r *http.Reques
 	}
 	result, err := s.service.ApplyNormalizeVideoSubtitles(videoID, req.Items)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -282,7 +269,7 @@ func (s *Server) handleVideoNormalizeApply(w http.ResponseWriter, r *http.Reques
 func (s *Server) handleSubtitleContent(w http.ResponseWriter, _ *http.Request, videoID string, subtitleID string) {
 	content, err := s.service.ReadSubtitleContent(videoID, subtitleID)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 
@@ -309,7 +296,7 @@ func (s *Server) handlePlayback(w http.ResponseWriter, r *http.Request) {
 	}
 	status, err := s.service.VideoPlayback(r.Context(), req.VideoIDs)
 	if err != nil {
-		s.writeAppError(w, err)
+		writeAppError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, status)

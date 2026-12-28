@@ -54,10 +54,6 @@ func opAuditFrom(ctx context.Context) OpAudit {
 	return OpAudit{}
 }
 
-func (s *Service) ListLogsPage(page int, pageSize int) (domain.OperationLogPage, error) {
-	return s.ListLogsPageFiltered(page, pageSize, domain.OperationLogFilter{})
-}
-
 func (s *Service) ListLogsPageFiltered(page int, pageSize int, filter domain.OperationLogFilter) (domain.OperationLogPage, error) {
 	if page <= 0 {
 		page = 1
@@ -86,18 +82,6 @@ func (s *Service) ListLogsPageFiltered(page int, pageSize int, filter domain.Ope
 		PageSize:   pageSize,
 		TotalPages: totalPages,
 	}, nil
-}
-
-func (s *Service) ListLogs(limit int) []domain.OperationLog {
-	if limit <= 0 {
-		limit = 50
-	}
-	page, err := s.ListLogsPage(1, limit)
-	if err != nil {
-		log.Printf("list operation logs failed: %v", err)
-		return nil
-	}
-	return page.Items
 }
 
 func (s *Service) GetOperationLog(id string) (domain.OperationLog, error) {

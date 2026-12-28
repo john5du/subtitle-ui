@@ -27,8 +27,6 @@ import type {
   SeasonBatchRowView
 } from "../types";
 
-export { detectSubtitleLanguageType };
-
 const BATCH_LANGUAGE_LABEL_KEYS: Record<DetectedBatchLanguageType, Parameters<TranslateFn>[0]> = {
   bilingual: "batch.language.bilingual",
   simplified: "batch.language.simplified",
@@ -167,7 +165,7 @@ export function getSubtitleFormatsFromEntries(entries: ZipSubtitleEntry[]) {
   return Array.from(set).sort(compareSubtitleFormats);
 }
 
-export { parseSeasonEpisode, parseVideoSeasonEpisode };
+export { parseVideoSeasonEpisode };
 
 export function formatSeasonEpisodeText(season: number | null, episode: number | null) {
   if (season === null || episode === null) {

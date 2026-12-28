@@ -297,12 +297,3 @@ func (s *Service) InstallSubHDSeasonPack(ctx context.Context, opts SubHDSeasonIn
 	opts.ProviderID = provider.IDSubHD
 	return s.InstallSubtitlePack(ctx, opts)
 }
-
-// installResolvedSubHD is kept for tests/callers that install an already-resolved SubHD subtitle.
-func (s *Service) installResolvedSubHD(ctx context.Context, videoID string, sid string, resolved *provider.ResolvedSubtitle, opts SubHDInstallOptions) (domain.Subtitle, error) {
-	pageURL := ""
-	if client := s.subhdClient(); client != nil {
-		pageURL = client.PageURL(sid)
-	}
-	return s.installResolvedSubtitle(ctx, provider.IDSubHD, pageURL, videoID, sid, resolved, opts)
-}

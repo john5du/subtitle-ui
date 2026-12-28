@@ -44,8 +44,6 @@ export const enMessages = {
   "sidebar.nav": "Main navigation",
   "sidebar.githubAria": "Open GitHub repository for Subtitle UI v{version}",
 
-  "auth.loginTitle": "Admin sign in",
-  "auth.loginDescription": "Enter the admin token configured on the server (ADMIN_TOKEN).",
   "auth.tokenLabel": "Admin token",
   "auth.tokenPlaceholder": "Enter admin token",
   "auth.tokenRequired": "Token is required",
@@ -274,7 +272,6 @@ export const enMessages = {
   "error.offsetFailed": "Adjust timing failed",
   "error.deleteFailed": "Delete failed",
   "error.previewFailed": "Load subtitle preview failed",
-  "error.subhdDownloadFailed": "SubHD download failed",
   "error.providerDownloadFailed": "Subtitle download failed",
   "error.completenessFailed": "Load season completeness failed",
   "error.appTitle": "Something went wrong",
@@ -386,7 +383,6 @@ export const enMessages = {
   "language.japanese": "Japanese",
   "language.korean": "Korean",
   "language.unknown": "Unknown",
-  "batch.source.subhd": "SubHD",
   "batch.subhd.queryPlaceholder": "Series name + S01",
   "batch.subhd.searching": "Searching…",
   "batch.subhd.prepare": "Download & map",
@@ -497,7 +493,6 @@ export const enMessages = {
   "details.parseArchiveFailed": "Parse archive failed: {error}",
   "details.missingArchiveEntry": "missing archive entry",
   "details.unsupportedFileType": "Unsupported file type. Please select subtitle files or archive files (.zip/.7z/.rar).",
-  "details.missingReplaceTarget": "Missing target subtitle for replace.",
 
   "download.action": "Download",
   "download.downloading": "Downloading...",
@@ -511,7 +506,6 @@ export const enMessages = {
   "download.searchPlaceholder": "Search keyword",
   "download.resultsTotal": "{total} results",
   "download.notInstallable": "Not installable",
-  "download.openOnSubHD": "Open on SubHD",
   "download.version": "Version",
   "download.langs": "Languages",
   "download.downloads": "Downloads",
@@ -536,12 +530,8 @@ export const enMessages = {
 
   "info.title": "Title",
   "info.year": "Year",
-  "info.mediaType": "Media Type",
-  "info.metadata": "Metadata",
-  "info.path": "Path",
   "info.updated": "Updated",
   "info.movie": "Movie",
-  "info.tv": "TV",
 
   "pager.prev": "Prev",
   "pager.next": "Next",

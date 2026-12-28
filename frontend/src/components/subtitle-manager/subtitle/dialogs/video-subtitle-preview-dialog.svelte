@@ -1,16 +1,3 @@
-<script module lang="ts">
-  import type { Subtitle, Video } from "@/lib/types";
-
-  export interface VideoSubtitlePreviewDialogProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    video: Video | null;
-    initialSubtitleId?: string;
-    /** Kept for call-site compatibility; dialog loads content with AbortSignal directly. */
-    onLoadSubtitleContent?: (video: Video, subtitle: Subtitle) => Promise<ArrayBuffer>;
-  }
-</script>
-
 <script lang="ts">
   import { untrack } from "svelte";
   import { Captions, CircleExclamationPoint, Play } from "@lucide/svelte";
@@ -31,6 +18,7 @@
     SelectValue
   } from "@/components/ui/select";
   import { useI18n } from "@/lib/i18n";
+  import type { Video } from "@/lib/types";
   import { requestBinary } from "@/lib/subtitle-manager/api-client";
   import { subtitleLanguageDisplayText } from "@/lib/subtitle-language";
 
@@ -43,7 +31,11 @@
   } from "../playback/subtitle-to-vtt";
   import { useVideoStreamUrl } from "../playback/use-video-stream-url.svelte.ts";
 
-  let { open, onOpenChange, video, initialSubtitleId }: VideoSubtitlePreviewDialogProps = $props();
+  let { open, onOpenChange, video }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    video: Video | null;
+  } = $props();
 
   const i18n = useI18n();
   let selectedSubtitleId = $state("__none__");
@@ -79,12 +71,7 @@
     const sessionKey = open && videoId ? videoId : "";
     if (previousSession !== sessionKey) {
       previousSession = sessionKey;
-      const preferred = sessionKey
-        ? (initialSubtitleId && subtitles.some((s) => s.id === initialSubtitleId) && initialSubtitleId) ||
-          subtitles[0]?.id ||
-          "__none__"
-        : "__none__";
-      selectedSubtitleId = preferred;
+      selectedSubtitleId = (sessionKey && subtitles[0]?.id) || "__none__";
       subtitleBlobUrl = "";
       subtitleStatus = "idle";
       subtitleError = "";

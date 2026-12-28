@@ -39,11 +39,6 @@ func (s *Service) assignPosterPaths(videos []domain.Video, movieCache map[string
 	return out
 }
 
-func (s *Service) ResolveVideoPosterPath(videoID string) (string, error) {
-	path, _, err := s.ResolveVideoPoster(videoID)
-	return path, err
-}
-
 func (s *Service) ResolveVideoPoster(videoID string) (string, os.FileInfo, error) {
 	video, found, err := s.store.GetPosterSource(videoID)
 	if err != nil {

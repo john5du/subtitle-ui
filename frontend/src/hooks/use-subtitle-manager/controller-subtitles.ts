@@ -19,5 +19,3 @@ export function createSubtitleActions(runtime: ControllerRuntime, load: LoadActi
     refreshSeriesVideos: refresh.refreshSeriesVideos
   };
 }
-
-export type SubtitleActions = ReturnType<typeof createSubtitleActions>;
